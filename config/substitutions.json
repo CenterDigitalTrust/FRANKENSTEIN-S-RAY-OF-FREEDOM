@@ -1,0 +1,5 @@
+{
+  "substitutions": [
+    { "key": "helpline_number", "from": "help-contacts.helpline.number", "fallback": "S11_WITHOUT_NUMBER" }
+  ]
+}

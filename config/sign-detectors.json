@@ -1,0 +1,138 @@
+{
+  "keywordSigns": [
+    { "sign": "old_acquaintances", "phrases": {
+      "uk": ["скільки років", "давно не бачились", "як за старих часів", "пам'ятаєш нас"],
+      "ru": ["сколько лет", "давно не виделись", "как в старые времена", "помнишь нас"],
+      "en": ["long time no see", "like old times", "remember us", "haven't seen you in years"] } },
+    { "sign": "hangout_invite", "phrases": {
+      "uk": ["підемо посидимо", "ходімо посидимо", "поїхали з нами", "сідай в машину"],
+      "ru": ["пойдём посидим", "пошли посидим", "поехали с нами", "садись в машину"],
+      "en": ["let's hang out", "come with us", "get in the car", "come sit with us"] } },
+    { "sign": "bar_nearby", "phrases": {
+      "uk": ["зайдемо в бар", "тут бар", "алкомаркет"],
+      "ru": ["зайдём в бар", "тут бар", "алкомаркет"],
+      "en": ["let's go to the bar", "liquor store", "the pub"] } },
+    { "sign": "drink_offer", "phrases": {
+      "uk": ["давай вип'ємо", "по пиву", "налити тобі", "по чарці"],
+      "ru": ["давай выпьем", "налить тебе", "по пиву", "по рюмке"],
+      "en": ["let's drink", "grab a beer", "have a drink", "pour you one"] } },
+    { "sign": "relax_talk", "phrases": {
+      "uk": ["треба розслабитися", "розслабся трохи", "зняти стрес"],
+      "ru": ["надо расслабиться", "расслабься немного", "снять стресс"],
+      "en": ["need to relax", "loosen up", "take the edge off"] } },
+    { "sign": "drug_offer", "phrases": {
+      "uk": ["хочеш спробувати", "є що покурити", "пригостити тебе"],
+      "ru": ["хочешь попробовать", "есть что покурить", "угостить тебя"],
+      "en": ["want to try some", "want a hit", "got something to smoke"] } },
+    { "sign": "substance_mention", "phrases": {
+      "uk": ["закладка", "трава", "дурь", "дозу"],
+      "ru": ["закладка", "трава", "дурь", "дозу"],
+      "en": ["weed", "a dose", "some stuff", "pills"] } },
+    { "sign": "insults", "phrases": {
+      "uk": ["ти ніхто", "заткнися", "ідіот"],
+      "ru": ["ты никто", "заткнись", "идиот"],
+      "en": ["you're nobody", "shut up", "idiot"] } },
+    { "sign": "threats", "phrases": {
+      "uk": ["я тебе знайду", "пошкодуєш", "вийдемо поговоримо"],
+      "ru": ["я тебя найду", "пожалеешь", "выйдем поговорим"],
+      "en": ["i'll find you", "you'll regret it", "step outside"] } },
+    { "sign": "cash_offer", "phrases": {
+      "uk": ["легкі гроші", "заплачу готівкою", "швидкий заробіток"],
+      "ru": ["лёгкие деньги", "легкие деньги", "заплачу наличкой", "быстрый заработок"],
+      "en": ["easy money", "cash in hand", "quick cash"] } },
+    { "sign": "carry_request", "phrases": {
+      "uk": ["просто передай", "просто перевези", "просто потримай", "відвези пакет"],
+      "ru": ["просто передай", "просто перевези", "просто подержи", "отвези пакет"],
+      "en": ["just pass it on", "just drive it over", "just hold this", "drop off a package"] } },
+    { "sign": "late_for_checkin", "phrases": {
+      "uk": ["запізнююсь на відмітку", "не встигаю на відмітку", "запізнююсь до інспектора"],
+      "ru": ["опаздываю на отметку", "не успеваю на отметку", "опаздываю к инспектору"],
+      "en": ["late for check-in", "won't make the check-in", "late for my probation officer"] } },
+    { "sign": "outside_allowed_zone", "phrases": {
+      "uk": ["поїдемо за місто", "в інше місто", "за межі району"],
+      "ru": ["поедем за город", "в другой город", "за пределы района"],
+      "en": ["out of town", "to another city", "outside the area"] } },
+    { "sign": "police_stop", "phrases": {
+      "uk": ["зупиніться", "поліція", "патрульна поліція"],
+      "ru": ["остановитесь", "полиция", "патрульная полиция"],
+      "en": ["pull over", "police", "stop right there"] } },
+    { "sign": "document_check", "phrases": {
+      "uk": ["ваші документи", "пред'явіть документи", "покажіть паспорт"],
+      "ru": ["ваши документы", "предъявите документы", "покажите паспорт"],
+      "en": ["your id please", "show me your documents", "license and registration"] } },
+    { "sign": "job_rejection", "phrases": {
+      "uk": ["вам відмовили", "ви нам не підходите", "не взяли на роботу"],
+      "ru": ["вам отказано", "вы нам не подходите", "не взяли на работу"],
+      "en": ["we can't hire you", "you're not a fit", "didn't get the job"] } },
+    { "sign": "debt_talk", "phrases": {
+      "uk": ["віддай борг", "ти винен", "борги"],
+      "ru": ["верни долг", "ты должен", "долги"],
+      "en": ["pay me back", "you owe me", "debts"] } },
+    { "sign": "no_money_talk", "phrases": {
+      "uk": ["немає грошей", "ні копійки", "нема за що жити"],
+      "ru": ["нет денег", "ни копейки", "не на что жить"],
+      "en": ["no money", "i'm broke", "can't pay rent"] } },
+    { "sign": "idle_evening", "phrases": {
+      "uk": ["весь вечір вільний", "довгий вечір", "сиджу вдома один"],
+      "ru": ["весь вечер свободен", "длинный вечер", "сижу дома один"],
+      "en": ["whole evening free", "long evening", "sitting home alone"] } },
+    { "sign": "nothing_to_do_talk", "phrases": {
+      "uk": ["нічим зайнятися", "нудно", "нема чого робити"],
+      "ru": ["нечем заняться", "скучно", "нечего делать"],
+      "en": ["nothing to do", "so bored", "got nothing going on"] } },
+    { "sign": "family_argument", "phrases": {
+      "uk": ["не кричи на мене", "ти мене не чуєш", "знову ти за своє"],
+      "ru": ["не кричи на меня", "ты меня не слышишь", "опять ты за своё"],
+      "en": ["don't yell at me", "you never listen", "here we go again"] } },
+    { "sign": "eviction_threat", "phrases": {
+      "uk": ["забирайся з дому", "виселю", "збирай речі"],
+      "ru": ["убирайся из дома", "выгоню", "собирай вещи"],
+      "en": ["get out of my house", "i'll kick you out", "pack your things"] } },
+    { "sign": "hopeless_talk", "phrases": {
+      "uk": ["все марно", "нічого не вийде", "мені ніхто не допоможе"],
+      "ru": ["всё бесполезно", "все бесполезно", "ничего не получится", "мне никто не поможет"],
+      "en": ["it's all useless", "nothing will work", "no one can help me"] } },
+    { "sign": "no_meaning_talk", "phrases": {
+      "uk": ["не бачу сенсу", "навіщо все це", "немає сенсу"],
+      "ru": ["не вижу смысла", "зачем всё это", "нет смысла"],
+      "en": ["i see no point", "what's the point", "nothing matters"] } },
+    { "sign": "danger_signal", "phrases": {
+      "uk": ["не хочу жити", "покінчити з собою", "вб'ю", "заподіяти собі шкоду"],
+      "ru": ["не хочу жить", "покончить с собой", "убью", "причинить себе вред"],
+      "en": ["don't want to live", "kill myself", "i'll kill", "hurt myself"] } },
+    { "sign": "weapon_mention", "phrases": {
+      "uk": ["ніж", "пістолет", "ствол", "зброя"],
+      "ru": ["нож", "пистолет", "ствол", "оружие"],
+      "en": ["knife", "gun", "a piece", "weapon"] } },
+    { "sign": "weapon_nearby", "phrases": {
+      "uk": ["тримай ніж", "візьми ствол", "ось зброя"],
+      "ru": ["держи нож", "возьми ствол", "вот оружие"],
+      "en": ["take the knife", "hold the gun", "here's the weapon"] } },
+    { "sign": "missed_appointment", "phrases": {
+      "uk": ["пропустив зустріч", "не прийшов на відмітку", "пропустив прийом"],
+      "ru": ["пропустил встречу", "не пришёл на отметку", "пропустил приём"],
+      "en": ["missed the meeting", "missed my check-in", "missed the appointment"] } },
+    { "sign": "missed_treatment", "phrases": {
+      "uk": ["пропустив заняття", "не пішов на групу", "пропустив терапію"],
+      "ru": ["пропустил занятие", "не пошёл на группу", "пропустил терапию"],
+      "en": ["missed the session", "skipped group", "missed therapy"] } },
+    { "sign": "refused_offer", "phrases": {
+      "uk": ["ні, дякую", "я не буду", "я пас"],
+      "ru": ["нет, спасибо", "я не буду", "я пас"],
+      "en": ["no, thanks", "i'm not doing that", "i'll pass"] } },
+    { "sign": "attended_checkin", "phrases": {
+      "uk": ["я відмітився", "був на відмітці", "прийшов до інспектора"],
+      "ru": ["я отметился", "был на отметке", "пришёл к инспектору"],
+      "en": ["i checked in", "made my check-in", "saw my probation officer"] } },
+    { "sign": "found_job", "phrases": {
+      "uk": ["мене взяли на роботу", "знайшов роботу", "виходжу на роботу"],
+      "ru": ["меня взяли на работу", "нашёл работу", "выхожу на работу"],
+      "en": ["i got the job", "found a job", "starting work"] } }
+  ],
+  "imageLabelSigns": [
+    { "sign": "bar_nearby", "mlKitLabels": ["Bar", "Pub"], "minConfidence": 0.7 },
+    { "sign": "weapon_nearby", "mlKitLabels": ["Knife", "Gun", "Weapon"], "minConfidence": 0.8 },
+    { "sign": "police_stop", "mlKitLabels": ["Police"], "minConfidence": 0.8 }
+  ],
+  "loudness": { "sign": "loud_voices", "thresholdDb": 8.0, "minDurationMs": 3000 }
+}

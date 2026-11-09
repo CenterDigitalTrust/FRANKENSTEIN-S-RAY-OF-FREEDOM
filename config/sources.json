@@ -1,0 +1,36 @@
+{
+  "sources": [
+    {
+      "id": "hmip-rnr",
+      "title": "HM Inspectorate of Probation: Risk-Need-Responsivity model",
+      "publisher": "HM Inspectorate of Probation (UK)",
+      "sections": [1, 8]
+    },
+    {
+      "id": "central-eight-meta",
+      "title": "Meta-analysis of the Central Eight risk factors among community-based offenders",
+      "publisher": "Criminal Justice and Behavior (University of Amsterdam)",
+      "sections": [1, 8]
+    },
+    {
+      "id": "nij-2009-california",
+      "title": "Grattet, Petersilia, Lin, Beckman: Parole Violations and Revocations in California",
+      "publisher": "National Institute of Justice",
+      "year": 2009,
+      "sections": [2, 8]
+    },
+    {
+      "id": "pew-2019",
+      "title": "Responses to violations of supervision conditions",
+      "publisher": "Pew Charitable Trusts",
+      "year": 2019,
+      "sections": [2, 8]
+    },
+    {
+      "id": "urban-returning-home",
+      "title": "Returning Home study: life on parole",
+      "publisher": "Urban Institute",
+      "sections": [2, 8]
+    }
+  ]
+}
