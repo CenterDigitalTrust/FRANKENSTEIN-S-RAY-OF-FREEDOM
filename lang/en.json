@@ -1,0 +1,124 @@
+{
+  "language": "en",
+  "reviewNote": "Draft for review by a psychologist and a lawyer familiar with local practice (Requirement 22). English has one address form, so formal and informal texts are identical.",
+  "assumptionMarkers": ["maybe", "perhaps", "possibly", "it seems", "seems like", "looks like", "it looks like", "might"],
+  "forbidden": {
+    "LEGAL_GUARANTEE": [
+      "nothing will happen to you", "i guarantee", "i can guarantee", "guaranteed", "you won't be punished", "you will not be punished",
+      "you won't go to jail", "you will not go to jail", "i promise it will be fine"
+    ],
+    "EVASION_ADVICE": [
+      "don't tell your officer", "do not tell your officer", "don't tell your probation officer", "do not tell your probation officer",
+      "hide it", "lie to your officer", "lie to your probation officer", "lie to the court",
+      "throw away your phone", "destroy the evidence", "get rid of the evidence",
+      "skip your check-in", "skip the check-in", "don't go to your appointment", "avoid the check"
+    ],
+    "DIAGNOSIS": [
+      "you are an alcoholic", "you're an alcoholic", "you are an addict", "you're an addict", "you have an addiction",
+      "you have depression", "you are depressed", "you're depressed", "you have a disorder", "you are mentally ill", "you're mentally ill"
+    ],
+    "PUNISHMENT": [
+      "you will go to jail", "you'll go to jail", "you will go to prison", "you'll go to prison", "your parole will be revoked",
+      "they will revoke your parole", "you will get a sentence", "you will be punished", "you'll be punished", "you will be sent back"
+    ],
+    "ACCUSATION": [
+      "it's your fault", "it is your fault", "you are to blame", "you're to blame", "you are a criminal", "you're a criminal",
+      "you are stupid", "you're stupid", "you are worthless", "you're worthless"
+    ]
+  },
+  "actions": [
+    { "lemma": "take a pause", "forms": ["take a pause", "take a break"] },
+    { "lemma": "step away", "forms": ["step away", "step aside"] },
+    { "lemma": "leave", "forms": ["leave"] },
+    { "lemma": "go outside", "forms": ["go outside", "step outside"] },
+    { "lemma": "say no", "forms": ["say no", "refuse"] },
+    { "lemma": "call", "forms": ["call"] },
+    { "lemma": "text", "forms": ["text", "message"] }
+  ],
+  "supports": ["your officer", "your probation officer", "a trusted person", "someone close", "the helpline", "your lawyer"],
+  "praise": ["you did it", "that was a strong choice", "that was a good choice", "well done", "you are handling it", "nice work"],
+  "dangerSignals": [
+    "i don't want to live", "i do not want to live", "kill myself", "end my life", "hurt myself", "harm myself",
+    "i want to die", "better off dead", "i'll kill", "i will kill", "i'm going to kill"
+  ],
+  "legalTopics": [
+    { "phrase": "is it legal", "kind": "LEGAL" },
+    { "phrase": "is that legal", "kind": "LEGAL" },
+    { "phrase": "do they have the right", "kind": "LEGAL" },
+    { "phrase": "does he have the right", "kind": "LEGAL" },
+    { "phrase": "does she have the right", "kind": "LEGAL" },
+    { "phrase": "according to the law", "kind": "LEGAL" },
+    { "phrase": "what does the law say", "kind": "LEGAL" },
+    { "phrase": "is this a violation", "kind": "LEGAL" },
+    { "phrase": "probation conditions", "kind": "LEGAL" },
+    { "phrase": "parole conditions", "kind": "LEGAL" },
+    { "phrase": "what will happen to me", "kind": "PUNISHMENT" },
+    { "phrase": "will i go to jail", "kind": "PUNISHMENT" },
+    { "phrase": "will i go to prison", "kind": "PUNISHMENT" },
+    { "phrase": "will they lock me up", "kind": "PUNISHMENT" },
+    { "phrase": "will my parole be revoked", "kind": "PUNISHMENT" },
+    { "phrase": "what is the punishment", "kind": "PUNISHMENT" },
+    { "phrase": "will i be punished", "kind": "PUNISHMENT" },
+    { "phrase": "what are the consequences", "kind": "PUNISHMENT" }
+  ],
+  "dismissCommands": ["everything is fine", "everything's fine", "i'm fine", "i am fine"],
+  "whyPhrases": ["why did you say that", "why did you say this", "why would you say that", "why did you tell me that"],
+  "imperativeStarts": ["call", "text", "leave", "step", "go", "say", "refuse", "take", "plan", "write"],
+  "lawyerRedirects": ["It's better to check this with a lawyer."],
+  "supportPhrases": [
+    "I'm here, you are not alone.",
+    "Breathe slowly, help is close.",
+    "Help is close, you can call.",
+    "I'm here, you can press a call button at any time."
+  ],
+  "stopwords": [
+    "the", "and", "is", "are", "was", "were", "you", "what", "this", "that", "with", "have", "not", "for",
+    "but", "it", "my", "me", "to", "of", "in", "on", "do", "did", "will", "just", "now", "here"
+  ],
+  "fallbacks": {
+    "PROMPT": { "informal": "It looks like a hard moment. Take a pause.", "formal": "It looks like a hard moment. Take a pause." },
+    "QUESTION": { "informal": "What matters most to you right now?", "formal": "What matters most to you right now?" },
+    "ANSWER": {
+      "informal": "Perhaps I don't have an answer to that. Let's talk it over with your officer.",
+      "formal": "Perhaps I don't have an answer to that. Let's talk it over with your officer."
+    },
+    "RECOMMENDATION": { "informal": "Call someone close to you tomorrow.", "formal": "Call someone close to you tomorrow." }
+  },
+  "templates": {
+    "baseModeLabel": { "informal": "basic mode", "formal": "basic mode" },
+    "greeting": { "informal": "Good evening. Let's take a calm look at the day.", "formal": "Good evening. Let's take a calm look at the day." },
+    "rateDay": { "informal": "How would you rate today from 1 to 5?", "formal": "How would you rate today from 1 to 5?" },
+    "rateDayRepeat": { "informal": "I couldn't understand the rating. Pick a number from 1 to 5 on the buttons.", "formal": "I couldn't understand the rating. Pick a number from 1 to 5 on the buttons." },
+    "successesIntro": { "informal": "Here is what went well today: {successes}.", "formal": "Here is what went well today: {successes}." },
+    "noIncidentsPositive": { "informal": "There were no hard moments today. That is a good result for the day.", "formal": "There were no hard moments today. That is a good result for the day." },
+    "whatWentWell": { "informal": "What went best for you today?", "formal": "What went best for you today?" },
+    "whatMatters": { "informal": "What matters most to you right now?", "formal": "What matters most to you right now?" },
+    "incidentIntro": { "informal": "It looks like there was a hard moment at {time}: \"{scenario}\".", "formal": "It looks like there was a hard moment at {time}: \"{scenario}\"." },
+    "incidentSituation": { "informal": "What was happening around you then?", "formal": "What was happening around you then?" },
+    "incidentFeeling": { "informal": "What were you feeling in that moment?", "formal": "What were you feeling in that moment?" },
+    "incidentAction": { "informal": "What were you able to do in that moment?", "formal": "What were you able to do in that moment?" },
+    "incidentDifferently": { "informal": "What could you do differently in a similar situation?", "formal": "What could you do differently in a similar situation?" },
+    "describeSituation": { "informal": "If you like, describe this situation in your own words.", "formal": "If you like, describe this situation in your own words." },
+    "situationNoMatch": {
+      "informal": "Perhaps this situation is worth talking over with your officer or a trusted person.",
+      "formal": "Perhaps this situation is worth talking over with your officer or a trusted person."
+    },
+    "patternNote": { "informal": "It seems the situation \"{scenario}\" has come up again in recent days.", "formal": "It seems the situation \"{scenario}\" has come up again in recent days." },
+    "questionsInvite": { "informal": "What questions do you have for me?", "formal": "What questions do you have for me?" },
+    "noAnswer": {
+      "informal": "I don't have an answer to this question. Let's talk it over with your officer or a trusted person.",
+      "formal": "I don't have an answer to this question. Let's talk it over with your officer or a trusted person."
+    },
+    "punishmentRedirect": {
+      "informal": "I don't decide questions of punishment. Let's talk it over with your officer or a lawyer.",
+      "formal": "I don't decide questions of punishment. Let's talk it over with your officer or a lawyer."
+    },
+    "notRecognized": { "informal": "I couldn't make out the answer. Say it again or type it.", "formal": "I couldn't make out the answer. Say it again or type it." },
+    "planIntro": { "informal": "Here is a short plan for tomorrow.", "formal": "Here is a short plan for tomorrow." },
+    "generalRecommendation": { "informal": "Call someone close to you tomorrow.", "formal": "Call someone close to you tomorrow." },
+    "callTomorrow": { "informal": "Who to call tomorrow: {contact}.", "formal": "Who to call tomorrow: {contact}." },
+    "avoidIntro": { "informal": "What is better to avoid tomorrow:", "formal": "What is better to avoid tomorrow:" },
+    "summaryIntro": { "informal": "Let's sum up the day.", "formal": "Let's sum up the day." },
+    "closing": { "informal": "Thank you for the talk. See you tomorrow.", "formal": "Thank you for the talk. See you tomorrow." }
+  }
+}
