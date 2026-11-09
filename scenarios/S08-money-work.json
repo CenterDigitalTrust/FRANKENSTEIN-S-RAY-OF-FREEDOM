@@ -1,0 +1,34 @@
+{
+  "id": "S08",
+  "name": { "uk": "Гроші та робота", "ru": "Деньги и работа", "en": "Money and work" },
+  "signs": [
+    { "id": "job_rejection", "label": { "uk": "можливо, відмова в роботі", "ru": "возможно, отказ в работе", "en": "possibly a job rejection" } },
+    { "id": "debt_talk", "label": { "uk": "розмова про борги", "ru": "разговор о долгах", "en": "talk about debts" } },
+    { "id": "no_money_talk", "label": { "uk": "слова «немає грошей»", "ru": "слова «нет денег»", "en": "saying \"no money\"" } }
+  ],
+  "baseLevel": "YELLOW",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, зараз важко з грошима, і злитися нормально. Зроби паузу, а ввечері складемо план.",
+      "formal": "Схоже, зараз важко з грошима, і злитися нормально. Зробіть паузу, а ввечері складемо план."
+    },
+    "ru": {
+      "informal": "Похоже, сейчас тяжело с деньгами, и злиться нормально. Сделай паузу, а вечером составим план.",
+      "formal": "Похоже, сейчас тяжело с деньгами, и злиться нормально. Сделайте паузу, а вечером составим план."
+    },
+    "en": {
+      "informal": "Looks like money is tight right now, and it's okay to feel angry. Take a pause, and tonight we'll make a plan."
+    }
+  },
+  "safeAction": { "uk": "Шукай легальні варіанти: служба зайнятості, куратор", "ru": "Ищи легальные варианты: служба занятости, куратор", "en": "Look for legal options: the employment service, your supervisor" },
+  "safeInaction": { "uk": "Не погоджуйся на сумнівні пропозиції", "ru": "Не соглашайся на сомнительные предложения", "en": "Don't agree to doubtful offers" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Що сьогодні було найважчим через гроші чи роботу?", "Який один крок ти міг би зробити завтра?"],
+    "ru": ["Что сегодня было самым тяжёлым из-за денег или работы?", "Какой один шаг ты мог бы сделать завтра?"],
+    "en": ["What was hardest today about money or work?", "What one step could you take tomorrow?"]
+  },
+  "sources": ["central-eight-meta", "urban-returning-home"],
+  "riskFactors": ["EDUCATION_WORK"],
+  "reviewStatus": "DRAFT"
+}

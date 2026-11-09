@@ -1,0 +1,33 @@
+{
+  "id": "S03",
+  "name": { "uk": "Наркотики", "ru": "Наркотики", "en": "Drugs" },
+  "signs": [
+    { "id": "drug_offer", "label": { "uk": "можливо, пропозиція наркотиків", "ru": "возможно, предложение наркотиков", "en": "possibly an offer of drugs" } },
+    { "id": "substance_mention", "label": { "uk": "згадка про речовину", "ru": "упоминание вещества", "en": "a mention of a substance" } }
+  ],
+  "baseLevel": "ORANGE",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Відмовся коротко і спокійно. Тобі не потрібно нічого пояснювати.",
+      "formal": "Відмовтеся коротко і спокійно. Вам не потрібно нічого пояснювати."
+    },
+    "ru": {
+      "informal": "Откажись коротко и спокойно. Тебе не нужно ничего объяснять.",
+      "formal": "Откажитесь коротко и спокойно. Вам не нужно ничего объяснять."
+    },
+    "en": {
+      "informal": "Say no briefly and calmly. You don't have to explain anything."
+    }
+  },
+  "safeAction": { "uk": "Відмовся", "ru": "Откажись", "en": "Say no" },
+  "safeInaction": { "uk": "Нічого не бери і не зберігай", "ru": "Ничего не бери и не храни", "en": "Don't take or keep anything" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Як склалася ця ситуація?", "Хто міг би підтримати тебе, коли таке повториться?"],
+    "ru": ["Как сложилась эта ситуация?", "Кто мог бы поддержать тебя, если такое повторится?"],
+    "en": ["How did this situation come about?", "Who could support you if it happens again?"]
+  },
+  "sources": ["central-eight-meta", "pew-2019"],
+  "riskFactors": ["SUBSTANCE_USE", "ANTISOCIAL_PEERS"],
+  "reviewStatus": "DRAFT"
+}

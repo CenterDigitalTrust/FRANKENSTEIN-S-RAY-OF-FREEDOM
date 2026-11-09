@@ -1,0 +1,34 @@
+{
+  "id": "S06",
+  "name": { "uk": "Порушення режиму", "ru": "Нарушение режима", "en": "Breaking supervision conditions" },
+  "signs": [
+    { "id": "late_for_checkin", "label": { "uk": "можливо, запізнення на відмітку", "ru": "возможно, опоздание на отметку", "en": "possibly running late for a check-in" } },
+    { "id": "outside_allowed_zone", "label": { "uk": "можливо, вихід за дозволену зону", "ru": "возможно, выход за разрешённую зону", "en": "possibly leaving the permitted area" } }
+  ],
+  "baseLevel": "YELLOW",
+  "elevation": { "level": "ORANGE", "elevatingSigns": ["outside_allowed_zone"] },
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, ти затримуєшся. Зателефонуй куратору зараз і чесно скажи про це.",
+      "formal": "Схоже, ви затримуєтеся. Зателефонуйте куратору зараз і чесно скажіть про це."
+    },
+    "ru": {
+      "informal": "Похоже, ты задерживаешься. Позвони куратору сейчас и честно скажи об этом.",
+      "formal": "Похоже, вы задерживаетесь. Позвоните куратору сейчас и честно скажите об этом."
+    },
+    "en": {
+      "informal": "Looks like you're running late. Call your supervisor now and tell them honestly."
+    }
+  },
+  "safeAction": { "uk": "Зателефонуй куратору", "ru": "Позвони куратору", "en": "Call your supervisor" },
+  "safeInaction": { "uk": "Не відкладай дзвінок", "ru": "Не откладывай звонок", "en": "Don't put off the call" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що завадило встигнути вчасно?", "Що могло б допомогти наступного разу?"],
+    "ru": ["Что помешало успеть вовремя?", "Что могло бы помочь в следующий раз?"],
+    "en": ["What got in the way of being on time?", "What could help next time?"]
+  },
+  "sources": ["nij-2009-california", "pew-2019"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

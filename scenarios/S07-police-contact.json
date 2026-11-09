@@ -1,0 +1,33 @@
+{
+  "id": "S07",
+  "name": { "uk": "Контакт з поліцією", "ru": "Контакт с полицией", "en": "Contact with police" },
+  "signs": [
+    { "id": "police_stop", "label": { "uk": "можливо, зупинка поліцією", "ru": "возможно, остановка полицией", "en": "possibly a police stop" } },
+    { "id": "document_check", "label": { "uk": "перевірка документів", "ru": "проверка документов", "en": "a document check" } }
+  ],
+  "baseLevel": "YELLOW",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, це перевірка документів, тож зберігай спокій і ввічливість. З питань прав зателефонуй адвокату.",
+      "formal": "Схоже, це перевірка документів, тож зберігайте спокій і ввічливість. З питань прав зателефонуйте адвокату."
+    },
+    "ru": {
+      "informal": "Похоже, это проверка документов, так что сохраняй спокойствие и вежливость. По вопросам прав позвони адвокату.",
+      "formal": "Похоже, это проверка документов, так что сохраняйте спокойствие и вежливость. По вопросам прав позвоните адвокату."
+    },
+    "en": {
+      "informal": "Looks like a document check, so stay calm and polite. For questions about your rights, call a lawyer."
+    }
+  },
+  "safeAction": { "uk": "Зберігай спокій і покажи документи", "ru": "Сохраняй спокойствие и покажи документы", "en": "Stay calm and show your documents" },
+  "safeInaction": { "uk": "Не сперечайся і не тікай", "ru": "Не спорь и не убегай", "en": "Don't argue or run" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Як минула перевірка і що ти відчував?", "Чи залишилися питання, які варто уточнити в адвоката?"],
+    "ru": ["Как прошла проверка и что ты чувствовал?", "Остались ли вопросы, которые стоит уточнить у адвоката?"],
+    "en": ["How did the check go, and what did you feel?", "Are there questions left that are worth asking a lawyer?"]
+  },
+  "sources": ["urban-returning-home"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

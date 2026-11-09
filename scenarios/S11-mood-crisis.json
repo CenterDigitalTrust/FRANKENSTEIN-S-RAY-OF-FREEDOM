@@ -1,0 +1,47 @@
+{
+  "id": "S11",
+  "name": { "uk": "Зрив настрою", "ru": "Срыв настроения", "en": "Mood crisis" },
+  "signs": [
+    { "id": "hopeless_talk", "label": { "uk": "слова «усе марно»", "ru": "слова «всё бесполезно»", "en": "saying \"it's all useless\"" } },
+    { "id": "no_meaning_talk", "label": { "uk": "слова «не бачу сенсу»", "ru": "слова «не вижу смысла»", "en": "saying \"I see no point\"" } },
+    { "id": "danger_signal", "label": { "uk": "можливо, сигнал небезпеки", "ru": "возможно, сигнал опасности", "en": "possibly a danger signal" } }
+  ],
+  "baseLevel": "RED",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Я поруч. Зателефонуй на лінію допомоги {helpline_number}.",
+      "formal": "Я поруч. Зателефонуйте на лінію допомоги {helpline_number}."
+    },
+    "ru": {
+      "informal": "Я рядом. Позвони на линию помощи {helpline_number}.",
+      "formal": "Я рядом. Позвоните на линию помощи {helpline_number}."
+    },
+    "en": {
+      "informal": "I'm here with you. Call the helpline at {helpline_number}."
+    }
+  },
+  "staticPromptWithoutHelpline": {
+    "uk": {
+      "informal": "Я поруч. Зателефонуй близькій людині просто зараз.",
+      "formal": "Я поруч. Зателефонуйте близькій людині просто зараз."
+    },
+    "ru": {
+      "informal": "Я рядом. Позвони близкому человеку прямо сейчас.",
+      "formal": "Я рядом. Позвоните близкому человеку прямо сейчас."
+    },
+    "en": {
+      "informal": "I'm here with you. Call someone close to you right now."
+    }
+  },
+  "safeAction": { "uk": "Зателефонуй людині: куратору, близькій людині або на лінію допомоги", "ru": "Позвони человеку: куратору, близкому или на линию помощи", "en": "Call a person: your supervisor, someone close, or a helpline" },
+  "safeInaction": { "uk": "Не залишайся на самоті", "ru": "Не оставайся один", "en": "Don't stay alone" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Як ти почуваєшся зараз?", "Хто може бути поруч із тобою найближчими днями?"],
+    "ru": ["Как ты себя чувствуешь сейчас?", "Кто может быть рядом с тобой в ближайшие дни?"],
+    "en": ["How are you feeling right now?", "Who could be with you over the next few days?"]
+  },
+  "sources": ["hmip-rnr", "pew-2019"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

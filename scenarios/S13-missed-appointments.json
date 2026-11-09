@@ -1,0 +1,33 @@
+{
+  "id": "S13",
+  "name": { "uk": "Пропуск зустрічей, лікування", "ru": "Пропуск встреч, лечения", "en": "Missed appointments, treatment" },
+  "signs": [
+    { "id": "missed_appointment", "label": { "uk": "можливо, пропущено зустріч або заняття", "ru": "возможно, пропущена встреча или занятие", "en": "possibly a missed meeting or session" } },
+    { "id": "missed_treatment", "label": { "uk": "можливо, пропущено прийом у лікаря", "ru": "возможно, пропущен приём у врача", "en": "possibly a missed medical appointment" } }
+  ],
+  "baseLevel": "YELLOW",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, зустріч пропущено, і це можна виправити. Зателефонуй сьогодні, щоб її перенести.",
+      "formal": "Схоже, зустріч пропущено, і це можна виправити. Зателефонуйте сьогодні, щоб її перенести."
+    },
+    "ru": {
+      "informal": "Похоже, встреча пропущена, и это можно исправить. Позвони сегодня, чтобы её перенести.",
+      "formal": "Похоже, встреча пропущена, и это можно исправить. Позвоните сегодня, чтобы её перенести."
+    },
+    "en": {
+      "informal": "Looks like an appointment was missed, and that can be fixed. Call today to reschedule it."
+    }
+  },
+  "safeAction": { "uk": "Зв'яжися і перенеси зустріч", "ru": "Свяжись и перенеси встречу", "en": "Get in touch and reschedule" },
+  "safeInaction": { "uk": "Не відкладай", "ru": "Не откладывай", "en": "Don't put it off" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Що завадило прийти на зустріч?", "Що допоможе не пропустити наступну?"],
+    "ru": ["Что помешало прийти на встречу?", "Что поможет не пропустить следующую?"],
+    "en": ["What got in the way of making the appointment?", "What would help you make the next one?"]
+  },
+  "sources": ["nij-2009-california", "pew-2019"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

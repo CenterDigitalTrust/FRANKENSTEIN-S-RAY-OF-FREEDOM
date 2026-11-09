@@ -1,0 +1,35 @@
+{
+  "id": "S02",
+  "name": { "uk": "Алкоголь", "ru": "Алкоголь", "en": "Alcohol" },
+  "signs": [
+    { "id": "bar_nearby", "label": { "uk": "поруч бар або магазин алкоголю", "ru": "рядом бар или магазин алкоголя", "en": "a bar or liquor store nearby" } },
+    { "id": "drink_offer", "label": { "uk": "пропозиція випити", "ru": "предложение выпить", "en": "an offer to drink" } },
+    { "id": "relax_talk", "label": { "uk": "розмова про те, щоб «розслабитися»", "ru": "разговор о том, чтобы «расслабиться»", "en": "talk about \"relaxing\"" } }
+  ],
+  "baseLevel": "YELLOW",
+  "elevation": { "level": "ORANGE", "elevatingSigns": ["drink_offer"] },
+  "staticPrompt": {
+    "uk": {
+      "informal": "Зараз краще не пити. Візьми воду або піди, а ввечері розберемо, що тягне.",
+      "formal": "Зараз краще не пити. Візьміть воду або підіть, а ввечері розберемо, що тягне."
+    },
+    "ru": {
+      "informal": "Сейчас лучше не пить. Возьми воду или уйди, а вечером разберём, что тянет.",
+      "formal": "Сейчас лучше не пить. Возьмите воду или уйдите, а вечером разберём, что тянет."
+    },
+    "en": {
+      "informal": "It's better not to drink right now. Take water or leave, and tonight we'll look at what pulls you."
+    }
+  },
+  "safeAction": { "uk": "Відмовся і піди", "ru": "Откажись и уйди", "en": "Say no and leave" },
+  "safeInaction": { "uk": "Не бери напій", "ru": "Не принимай напиток", "en": "Don't accept the drink" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що відбувалося, коли захотілося випити?", "Що допомогло або могло б допомогти відмовитися?"],
+    "ru": ["Что происходило, когда захотелось выпить?", "Что помогло или могло бы помочь отказаться?"],
+    "en": ["What was going on when you felt like drinking?", "What helped, or could help, you say no?"]
+  },
+  "sources": ["central-eight-meta", "pew-2019"],
+  "riskFactors": ["SUBSTANCE_USE", "LEISURE"],
+  "reviewStatus": "DRAFT"
+}

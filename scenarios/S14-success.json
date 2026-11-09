@@ -1,0 +1,34 @@
+{
+  "id": "S14",
+  "name": { "uk": "Успіх", "ru": "Успех", "en": "Success" },
+  "signs": [
+    { "id": "refused_offer", "label": { "uk": "відмовився від ризикованої пропозиції", "ru": "отказался от рискованного предложения", "en": "said no to a risky offer" } },
+    { "id": "attended_checkin", "label": { "uk": "прийшов на відмітку", "ru": "пришёл на отметку", "en": "made it to a check-in" } },
+    { "id": "found_job", "label": { "uk": "знайшов роботу", "ru": "нашёл работу", "en": "found a job" } }
+  ],
+  "baseLevel": "GREEN",
+  "staticPrompt": {
+    "uk": {
+      "informal": "У тебе вийшло, це сильний вибір. Якщо хочеться, зателефонуй близькій людині й поділися, а ввечері згадаємо це.",
+      "formal": "У вас вийшло, це сильний вибір. Якщо хочеться, зателефонуйте близькій людині й поділіться, а ввечері згадаємо це."
+    },
+    "ru": {
+      "informal": "У тебя получилось, это сильный выбор. Если хочется, позвони близкому и поделись, а вечером вспомним это.",
+      "formal": "У вас получилось, это сильный выбор. Если хочется, позвоните близкому и поделитесь, а вечером вспомним это."
+    },
+    "en": {
+      "informal": "You did it, that was a strong choice. If you like, call someone close and share it, and we'll come back to it tonight."
+    }
+  },
+  "safeAction": { "uk": "Закріпи успіх і похвали себе", "ru": "Закрепи успех и похвали себя", "en": "Build on it and give yourself credit" },
+  "safeInaction": { "uk": "Не знецінюй свій успіх", "ru": "Не обесценивай свой успех", "en": "Don't play down your success" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Що допомогло тобі сьогодні зробити цей вибір?", "Як ти можеш повторити це завтра?"],
+    "ru": ["Что помогло тебе сегодня сделать этот выбор?", "Как ты можешь повторить это завтра?"],
+    "en": ["What helped you make this choice today?", "How could you do it again tomorrow?"]
+  },
+  "sources": ["pew-2019"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

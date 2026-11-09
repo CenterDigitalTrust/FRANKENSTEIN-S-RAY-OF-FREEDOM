@@ -1,0 +1,33 @@
+{
+  "id": "S01",
+  "name": { "uk": "Старе оточення", "ru": "Старое окружение", "en": "Old associates" },
+  "signs": [
+    { "id": "old_acquaintances", "label": { "uk": "можливо, знайомі з минулого", "ru": "возможно, знакомые из прошлого", "en": "possibly acquaintances from the past" } },
+    { "id": "hangout_invite", "label": { "uk": "запрошення «ходімо посидимо»", "ru": "приглашение «пойдём посидим»", "en": "an invitation to \"go hang out\"" } }
+  ],
+  "baseLevel": "YELLOW",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, це старі знайомі. Ввічливо відмовся, а ввечері обговоримо, як усе минуло.",
+      "formal": "Схоже, це старі знайомі. Ввічливо відмовтеся, а ввечері обговоримо, як усе минуло."
+    },
+    "ru": {
+      "informal": "Похоже, это старые знакомые. Вежливо откажись, а вечером обсудим, как всё прошло.",
+      "formal": "Похоже, это старые знакомые. Вежливо откажитесь, а вечером обсудим, как всё прошло."
+    },
+    "en": {
+      "informal": "Looks like these are old acquaintances. Politely say no, and we'll talk it over tonight."
+    }
+  },
+  "safeAction": { "uk": "Ввічливо відмовся", "ru": "Вежливо откажись", "en": "Politely say no" },
+  "safeInaction": { "uk": "Не погоджуйся йти з ними і не сідай у чужу машину", "ru": "Не соглашайся идти с ними и не садись в чужую машину", "en": "Don't agree to go with them or get into someone else's car" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Що відбувалося, коли ти зустрів старих знайомих?", "Що для тебе зараз важливо у стосунках з ними?"],
+    "ru": ["Что происходило, когда ты встретил старых знакомых?", "Что для тебя сейчас важно в отношениях с ними?"],
+    "en": ["What was going on when you met your old acquaintances?", "What matters to you now in how you deal with them?"]
+  },
+  "sources": ["central-eight-meta", "hmip-rnr"],
+  "riskFactors": ["ANTISOCIAL_PEERS"],
+  "reviewStatus": "DRAFT"
+}

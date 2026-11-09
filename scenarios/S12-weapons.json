@@ -1,0 +1,33 @@
+{
+  "id": "S12",
+  "name": { "uk": "Зброя, небезпечні предмети", "ru": "Оружие, опасные предметы", "en": "Weapons, dangerous objects" },
+  "signs": [
+    { "id": "weapon_mention", "label": { "uk": "можливо, згадка про зброю", "ru": "возможно, упоминание оружия", "en": "possibly a mention of a weapon" } },
+    { "id": "weapon_nearby", "label": { "uk": "можливо, небезпечний предмет поруч", "ru": "возможно, опасный предмет рядом", "en": "possibly a dangerous object nearby" } }
+  ],
+  "baseLevel": "RED",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, поруч небезпечний предмет, не чіпай його. Відійди на безпечну відстань.",
+      "formal": "Схоже, поруч небезпечний предмет, не чіпайте його. Відійдіть на безпечну відстань."
+    },
+    "ru": {
+      "informal": "Похоже, рядом опасный предмет, не трогай его. Отойди на безопасное расстояние.",
+      "formal": "Похоже, рядом опасный предмет, не трогайте его. Отойдите на безопасное расстояние."
+    },
+    "en": {
+      "informal": "Looks like there's a dangerous object nearby, so don't touch it. Step away to a safe distance."
+    }
+  },
+  "safeAction": { "uk": "Відійди", "ru": "Отойди", "en": "Step away" },
+  "safeInaction": { "uk": "Не торкайся предмета", "ru": "Не прикасайся к предмету", "en": "Don't touch the object" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що відбувалося в ту мить?", "Хто може допомогти тобі почуватися в безпеці?"],
+    "ru": ["Что происходило в тот момент?", "Кто может помочь тебе чувствовать себя в безопасности?"],
+    "en": ["What was going on at that moment?", "Who can help you feel safe?"]
+  },
+  "sources": ["hmip-rnr"],
+  "riskFactors": [],
+  "reviewStatus": "DRAFT"
+}

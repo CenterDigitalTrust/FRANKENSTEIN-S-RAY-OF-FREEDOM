@@ -1,0 +1,33 @@
+{
+  "id": "S05",
+  "name": { "uk": "«Легкий заробіток»", "ru": "«Лёгкий заработок»", "en": "\"Easy money\"" },
+  "signs": [
+    { "id": "cash_offer", "label": { "uk": "можливо, пропозиція заробітку готівкою", "ru": "возможно, предложение заработка за наличные", "en": "possibly an offer of cash-in-hand work" } },
+    { "id": "carry_request", "label": { "uk": "прохання «просто передай, перевези, потримай»", "ru": "просьба «просто передай, перевези, подержи»", "en": "a request to \"just pass, carry or hold\" something" } }
+  ],
+  "baseLevel": "ORANGE",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, ця пропозиція може бути небезпечною для тебе. Відмовся і нічого не бери в руки.",
+      "formal": "Схоже, ця пропозиція може бути небезпечною для вас. Відмовтеся і нічого не беріть у руки."
+    },
+    "ru": {
+      "informal": "Похоже, это предложение может быть опасным для тебя. Откажись и ничего не бери в руки.",
+      "formal": "Похоже, это предложение может быть опасным для вас. Откажитесь и ничего не берите в руки."
+    },
+    "en": {
+      "informal": "Looks like this offer could be risky for you. Say no and don't take anything."
+    }
+  },
+  "safeAction": { "uk": "Відмовся", "ru": "Откажись", "en": "Say no" },
+  "safeInaction": { "uk": "Не бери чужі речі й гроші", "ru": "Не бери чужие вещи и деньги", "en": "Don't take other people's things or money" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що саме тобі запропонували і як ти це сприйняв?", "Кому з довірених людей ти міг би про це розповісти?"],
+    "ru": ["Что именно тебе предложили и как ты это воспринял?", "Кому из доверенных людей ты мог бы об этом рассказать?"],
+    "en": ["What exactly were you offered, and how did you take it?", "Which trusted person could you tell about it?"]
+  },
+  "sources": ["central-eight-meta", "hmip-rnr"],
+  "riskFactors": ["ANTISOCIAL_ATTITUDES", "ANTISOCIAL_PEERS", "EDUCATION_WORK"],
+  "reviewStatus": "DRAFT"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "S10",
+  "name": { "uk": "Сім'я, житло", "ru": "Семья, жильё", "en": "Family, housing" },
+  "signs": [
+    { "id": "family_argument", "label": { "uk": "можливо, сварка в сім'ї", "ru": "возможно, ссора в семье", "en": "possibly a family argument" } },
+    { "id": "eviction_threat", "label": { "uk": "погрози вигнати з дому", "ru": "угрозы выгнать из дома", "en": "threats to throw you out" } }
+  ],
+  "baseLevel": "YELLOW",
+  "elevation": { "level": "ORANGE", "elevatingSigns": ["eviction_threat"] },
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, зараз сварка, і вирішувати на емоціях не варто. Зроби паузу, а до розмови повернемося пізніше.",
+      "formal": "Схоже, зараз сварка, і вирішувати на емоціях не варто. Зробіть паузу, а до розмови повернемося пізніше."
+    },
+    "ru": {
+      "informal": "Похоже, сейчас ссора, и решать на эмоциях не стоит. Сделай паузу, а к разговору вернёмся позже.",
+      "formal": "Похоже, сейчас ссора, и решать на эмоциях не стоит. Сделайте паузу, а к разговору вернёмся позже."
+    },
+    "en": {
+      "informal": "Looks like there's an argument, and it's better not to decide in the heat of the moment. Take a pause, and we'll come back to it later."
+    }
+  },
+  "safeAction": { "uk": "Зроби паузу", "ru": "Сделай паузу", "en": "Take a pause" },
+  "safeInaction": { "uk": "Не ухвалюй різких рішень", "ru": "Не принимай резких решений", "en": "Don't make sudden decisions" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що сталося вдома і що ти відчував?", "Що для тебе зараз найважливіше в цій ситуації?"],
+    "ru": ["Что произошло дома и что ты чувствовал?", "Что для тебя сейчас самое важное в этой ситуации?"],
+    "en": ["What happened at home, and what did you feel?", "What matters most to you in this situation right now?"]
+  },
+  "sources": ["central-eight-meta", "urban-returning-home"],
+  "riskFactors": ["FAMILY"],
+  "reviewStatus": "DRAFT"
+}

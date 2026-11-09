@@ -1,0 +1,33 @@
+{
+  "id": "S09",
+  "name": { "uk": "Порожній час", "ru": "Пустое время", "en": "Empty time" },
+  "signs": [
+    { "id": "idle_evening", "label": { "uk": "можливо, довгий вільний вечір", "ru": "возможно, долгий свободный вечер", "en": "possibly a long, empty evening" } },
+    { "id": "nothing_to_do_talk", "label": { "uk": "слова «нема чим зайнятися»", "ru": "слова «нечем заняться»", "en": "saying \"nothing to do\"" } }
+  ],
+  "baseLevel": "YELLOW",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, зараз нема чим зайнятися, а порожній час буває ризикованим. Зателефонуй близькій людині.",
+      "formal": "Схоже, зараз нема чим зайнятися, а порожній час буває ризикованим. Зателефонуйте близькій людині."
+    },
+    "ru": {
+      "informal": "Похоже, сейчас нечем заняться, а пустое время бывает рискованным. Позвони близкому человеку.",
+      "formal": "Похоже, сейчас нечем заняться, а пустое время бывает рискованным. Позвоните близкому человеку."
+    },
+    "en": {
+      "informal": "Looks like there's nothing to do right now, and empty time can be risky. Call someone close to you."
+    }
+  },
+  "safeAction": { "uk": "Займи час корисним: прогулянка, спорт, дзвінок близькій людині", "ru": "Займи время полезным: прогулка, спорт, звонок близкому", "en": "Fill the time with something useful: a walk, sport, a call to someone close" },
+  "safeInaction": { "uk": "Не йди «просто так» до старої компанії", "ru": "Не иди «просто так» к старой компании", "en": "Don't drop in on the old crowd \"just because\"" },
+  "escalation": false,
+  "eveningQuestions": {
+    "uk": ["Як ти провів вільний час сьогодні?", "Яке заняття тобі хотілося б спробувати?"],
+    "ru": ["Как ты провёл свободное время сегодня?", "Какое занятие тебе хотелось бы попробовать?"],
+    "en": ["How did you spend your free time today?", "What activity would you like to try?"]
+  },
+  "sources": ["central-eight-meta"],
+  "riskFactors": ["LEISURE"],
+  "reviewStatus": "DRAFT"
+}

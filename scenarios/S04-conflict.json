@@ -1,0 +1,34 @@
+{
+  "id": "S04",
+  "name": { "uk": "Конфлікт, провокація", "ru": "Конфликт, провокация", "en": "Conflict, provocation" },
+  "signs": [
+    { "id": "loud_voices", "label": { "uk": "підвищені голоси", "ru": "повышенные голоса", "en": "raised voices" } },
+    { "id": "insults", "label": { "uk": "можливо, образи", "ru": "возможно, оскорбления", "en": "possibly insults" } },
+    { "id": "threats", "label": { "uk": "можливо, погрози", "ru": "возможно, угрозы", "en": "possibly threats" } }
+  ],
+  "baseLevel": "ORANGE",
+  "staticPrompt": {
+    "uk": {
+      "informal": "Схоже, розмова загострюється, і ти не мусиш нічого доводити. Відійди вбік.",
+      "formal": "Схоже, розмова загострюється, і ви не мусите нічого доводити. Відійдіть убік."
+    },
+    "ru": {
+      "informal": "Похоже, разговор накаляется, и ты не обязан ничего доказывать. Отойди в сторону.",
+      "formal": "Похоже, разговор накаляется, и вы не обязаны ничего доказывать. Отойдите в сторону."
+    },
+    "en": {
+      "informal": "Looks like things are heating up, and you don't have to prove anything. Step away."
+    }
+  },
+  "safeAction": { "uk": "Відійди вбік", "ru": "Отойди в сторону", "en": "Step away" },
+  "safeInaction": { "uk": "Не відповідай на провокацію і не штовхайся", "ru": "Не отвечай на провокацию и не толкайся", "en": "Don't respond to the provocation or push back physically" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що ти відчував, коли розмова загострилася?", "Що допомогло тобі зберегти спокій або могло б допомогти?"],
+    "ru": ["Что ты чувствовал, когда разговор накалился?", "Что помогло тебе сохранить спокойствие или могло бы помочь?"],
+    "en": ["What did you feel when things heated up?", "What helped you stay calm, or could help next time?"]
+  },
+  "sources": ["central-eight-meta", "hmip-rnr"],
+  "riskFactors": ["ANTISOCIAL_PERSONALITY"],
+  "reviewStatus": "DRAFT"
+}

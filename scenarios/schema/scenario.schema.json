@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://companion.app/schemas/scenario.schema.json",
+  "title": "Companion scenario (Requirement 9.1)",
+  "description": "One scenario per file in scenarios/. Draft texts require review by a psychologist and a lawyer familiar with Ukrainian probation practice.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "name", "signs", "baseLevel", "staticPrompt", "safeAction", "safeInaction",
+    "escalation", "eveningQuestions", "sources"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^S\\d{2,3}$" },
+    "name": { "$ref": "#/$defs/localized100" },
+    "signs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": { "$ref": "#/$defs/signId" },
+          "label": { "$ref": "#/$defs/localized200" }
+        }
+      }
+    },
+    "baseLevel": { "$ref": "#/$defs/level" },
+    "elevation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "elevatingSigns"],
+      "description": "Elevated level must be strictly above baseLevel; every elevating sign must be listed in signs.",
+      "properties": {
+        "level": { "$ref": "#/$defs/level" },
+        "elevatingSigns": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/signId" } }
+      }
+    },
+    "staticPrompt": { "$ref": "#/$defs/promptByLanguage" },
+    "staticPromptWithoutHelpline": {
+      "$ref": "#/$defs/promptByLanguage",
+      "description": "Variant used when the helpline number is not configured (Requirement 18.13). Expected when staticPrompt uses {helpline_number}; must not contain substitutions."
+    },
+    "safeAction": { "$ref": "#/$defs/localized200" },
+    "safeInaction": { "$ref": "#/$defs/localized200" },
+    "escalation": { "type": "boolean", "description": "Must be true when baseLevel or elevation.level is RED." },
+    "eveningQuestions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Ids from config/sources.json (sections 2 and 8 of the domain document)."
+    },
+    "riskFactors": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ANTISOCIAL_HISTORY", "ANTISOCIAL_PERSONALITY", "ANTISOCIAL_ATTITUDES", "ANTISOCIAL_PEERS",
+          "FAMILY", "EDUCATION_WORK", "LEISURE", "SUBSTANCE_USE"
+        ]
+      }
+    },
+    "reviewStatus": { "enum": ["DRAFT", "REVIEWED"], "default": "DRAFT" }
+  },
+  "$defs": {
+    "level": { "enum": ["GREEN", "YELLOW", "ORANGE", "RED"] },
+    "signId": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "localized100": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 100 }
+    },
+    "localized200": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
+    "promptText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "At most 2 sentences, exactly one action from the language action list, at most one support. Substitutions only from config/substitutions.json."
+    },
+    "promptVariants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["informal"],
+      "properties": {
+        "informal": { "$ref": "#/$defs/promptText" },
+        "formal": { "$ref": "#/$defs/promptText" }
+      }
+    },
+    "promptByLanguage": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/promptVariants" },
+      "properties": {
+        "uk": { "$ref": "#/$defs/promptVariants", "required": ["informal", "formal"] },
+        "ru": { "$ref": "#/$defs/promptVariants", "required": ["informal", "formal"] }
+      }
+    }
+  }
+}
