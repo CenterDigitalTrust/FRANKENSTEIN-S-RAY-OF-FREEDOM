@@ -15,6 +15,8 @@ data class Scenario(
     val sources: List<String>,                   // id из config/sources.json, непустой
     val riskFactors: List<RiskFactor>,           // необязательный, может быть пустым
     val reviewStatus: ReviewStatus = ReviewStatus.DRAFT,
+    /** Вариант без номера линии помощи (18.13), без подстановок. Необязательный. */
+    val staticPromptWithoutHelpline: Map<Language, PromptVariants>? = null,
 )
 
 data class Elevation(val level: Level, val elevatingSigns: List<SignId>)

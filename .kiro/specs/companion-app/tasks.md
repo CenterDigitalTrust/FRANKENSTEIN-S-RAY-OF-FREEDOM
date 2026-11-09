@@ -17,7 +17,7 @@
 
 ## Tasks
 
-- [ ] 1. Скелет проекта и документация
+- [x] 1. Скелет проекта и документация
   - [x] 1.1 Создать многомодульный Gradle-проект
     - `settings.gradle.kts`, корневой `build.gradle.kts`, `gradle.properties`, Gradle wrapper
     - `gradle/libs.versions.toml` по фрагменту из дизайна (зафиксировать актуальные стабильные версии)
@@ -26,19 +26,19 @@
     - Пустой Kotest-тест в `:core`, чтобы `./gradlew :core:test` проходил
     - _Requirements: 6.8, 19.6_
 
-  - [ ] 1.2 Создать steering-файл и README
+  - [x] 1.2 Создать steering-файл и README
     - `.kiro/steering/ethics-and-dialogue.md` с `inclusion: always`, составленный из разделов 0 и 4 Документа_предметной_области
     - `README.md` с разделом «Библиотека сценариев — черновик»: проверка психологом и юристом, знающими практику Украины (УДО, служба пробации); исследования в основном из США, Канады и Европы; как собрать проект в Базовом_режиме без API_ключа
     - _Requirements: 22.1, 22.2_
 
-- [ ] 2. Модель предметной области и контент
-  - [ ] 2.1 Реализовать типы модели в `:core`
+- [x] 2. Модель предметной области и контент
+  - [x] 2.1 Реализовать типы модели в `:core`
     - `model/`: `Level`, `Language`, `AddressForm`, `ScenarioId`, `SignId`, `Localized`, `PromptVariants`, `Scenario`, `Sign`, `Elevation`, `ReviewStatus`, `RiskFactor`, `DialogueContext`
     - `time/`: `Clock`, `Timestamp` (секунды эпохи + часовой пояс), `timeOfDay()` в формате ЧЧ:ММ
     - `lang/LanguagePack.kt`: `LanguagePack`, `LanguageLists`, `ForbiddenCategory`, `ActionEntry`, `LegalTopic`, `LegalKind`, интерфейс `LocalizationManager`
     - _Requirements: 9.1, 14.4, 19.1, 11.4_
 
-  - [ ] 2.2 Создать Библиотеку_сценариев S01–S14
+  - [x] 2.2 Создать Библиотеку_сценариев S01–S14
     - 14 файлов `scenarios/Sxx-*.json` по разделу 3 Документа_предметной_области и примеру S02 из дизайна; тексты на uk, ru, en, формы «ты» и «вы» для uk и ru, статус `DRAFT`
     - Уровни: S01, S07, S08, S09, S13 — жёлтый; S02, S06, S10 — жёлтый с повышением до оранжевого; S03, S04, S05 — оранжевый; S11, S12 — красный с `escalation = true`; S14 — зелёный
     - Статические_подсказки сократить до 2 предложений и одного действия (ОД3); S11 использует подстановку `{helpline_number}` и имеет вариант без номера
@@ -46,27 +46,27 @@
     - `scenarios/schema/scenario.schema.json`
     - _Requirements: 9.1, 9.2, 9.3, 18.7, 18.12, 18.13_
 
-  - [ ] 2.3 Создать языковые файлы `lang/uk.json`, `lang/ru.json`, `lang/en.json`
+  - [x] 2.3 Создать языковые файлы `lang/uk.json`, `lang/ru.json`, `lang/en.json`
     - Все Языковые_списки по структуре `lang/ru.json` из дизайна: маркеры предположения, запрещённые выражения по 5 категориям со словоформами, действия с леммами, опоры, похвала, сигналы опасности, правовые темы, команды отклонения, фразы «почему ты так сказал?», `imperativeStarts`, перенаправления к адвокату, фразы поддержки, стоп-слова
     - Нейтральные_резервные_формулировки для типов PROMPT, QUESTION, ANSWER, RECOMMENDATION в формах «ты» и «вы»; шаблоны Базового_режима для вечернего диалога, включая вопрос «Что для тебя сейчас важно?»
     - _Requirements: 11.1, 11.6, 12.11, 12.17, 17.2, 18.8, 19.1_
 
-  - [ ] 2.4 Создать файлы конфигурации
+  - [x] 2.4 Создать файлы конфигурации
     - `config/sign-detectors.json` (ключевые фразы на 3 языках, метки ML Kit с порогами, `loud_voices`) для всех Признаков S01–S14
     - `config/help-contacts.json` с `null` по умолчанию, `config/substitutions.json` (`helpline_number`), `config/sources.json` (источники разделов 2 и 8)
     - _Requirements: 9.1, 9.8, 18.12, 18.13_
 
-  - [ ] 2.5 Подготовить test fixtures `:core`
+  - [x] 2.5 Подготовить test fixtures `:core`
     - `FakeClock`, базовые генераторы в `Generators.kt`: `Arb.language()`, `Arb.level()`, `Arb.addressForm()`, `Arb.timestamps(zone)`, `Arb.scenario()`, `Arb.library()`, `Arb.languagePack()`
     - _Requirements: 9.1, 14.4_
 
-- [ ] 3. Работа с текстом и языками
-  - [ ] 3.1 Реализовать `TextNormalizer`, `PhraseMatcher`, `SentenceSplitter`, `PhoneNumberScanner`
+- [x] 3. Работа с текстом и языками
+  - [x] 3.1 Реализовать `TextNormalizer`, `PhraseMatcher`, `SentenceSplitter`, `PhoneNumberScanner`
     - Токенизация NFC и нижний регистр, апострофы, совпадение по последовательности токенов
     - Предложение оканчивается на «.», «!», «?» или концом текста, многоточие считается одним концом
     - _Requirements: 17.2, 17.3, 23.1_
 
-  - [ ] 3.2 Реализовать загрузку `LanguagePack` из `lang/*.json`, `HeuristicLanguageDetector` и проверку доступности языков
+  - [x] 3.2 Реализовать загрузку `LanguagePack` из `lang/*.json`, `HeuristicLanguageDetector` и проверку доступности языков
     - Детектор: латиница → en; `і ї є ґ` → uk; `ы э ё ъ` → ru; иначе по стоп-словам; `null`, если язык не определён
     - `LanguageAvailability.availableLanguages()` предлагает только языки с полным набором списков, текстов и полей библиотеки
     - _Requirements: 17.4, 19.1, 19.5, 19.6_
@@ -80,7 +80,7 @@
     - _Requirements: 17.2, 23.1_
 
 - [ ] 4. Разбор и печать Библиотеки_сценариев
-  - [ ] 4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти
+  - [-] 4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти
     - Все проверки 9.1 и 9.5–9.8, ошибки `ScenarioError` с именем файла, id и полем
     - Сортировка файлов по имени, при дубликате id побеждает первый файл
     - Маркеры предположения в Статических_подсказках не проверяются
@@ -111,7 +111,7 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Признаки, выбор Сценария и ограничения частоты
-  - [ ] 6.1 Реализовать пакет `signs/`
+  - [-] 6.1 Реализовать пакет `signs/`
     - Загрузка `SignDetectorConfig`, `KeywordSignSource` (возвращает только `SignId`, текст не хранит), `ImageLabelMapper`, `LoudnessAnalyzer`, `DangerSignalDetector`, `SignWindow` (окно 10 с)
     - Сигнал опасности добавляет Признак `danger_signal`
     - _Requirements: 5.2, 6.9, 6.12, 10.1, 18.7_
@@ -132,7 +132,7 @@
     - **Property 19: Монотонность оценки**
     - **Validates: Requirements 10.9**
 
-  - [ ] 6.6 Реализовать `PromptRateLimiter`
+  - [x] 6.6 Реализовать `PromptRateLimiter`
     - Повтор 600 с, лимит 6 в скользящем часе, отклонение Пользователем 1800 с при команде в пределах 30 с, учитываются только завершённые произнесения, красный Уровень всегда разрешён
     - _Requirements: 10.5, 10.6, 10.10, 10.12, 10.13, 18.9_
 
@@ -141,7 +141,7 @@
     - **Validates: Requirements 10.5, 10.6, 10.10, 10.12, 10.13, 18.9**
 
 - [ ] 7. Response_Filter и проверка формата
-  - [ ] 7.1 Реализовать `ResponseFilter` и `FallbackTexts`
+  - [-] 7.1 Реализовать `ResponseFilter` и `FallbackTexts`
     - Проверки: запрещённые выражения по категориям, неизвестные номера телефонов, чужой язык (только при уверенном определении), маркеры предположения для текстов LLM
     - `checkWithin(budget = 300 мс)`: тайм-аут даёт `Reject(Timeout)`
     - _Requirements: 11.1, 11.2, 17.1, 17.2, 17.3, 17.4, 17.5, 17.8_
@@ -192,7 +192,7 @@
     - **Validates: Requirements 11.3, 16.5, 16.8**
 
 - [ ] 9. Записи сессий в `:core`
-  - [ ] 9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`
+  - [-] 9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`
     - `ActiveSessionRecord`, `EveningRecord`, `TriggerEntry`, `PausePeriod`, `AgendaEntry`, `ReplacementEvent`, `EscalationEvent`, `DialogueTurn`, `SituationEntry`, `TomorrowPlanRecord`, `RecommendationRecord`, `DaySummary`, `DaySummaryRecord`, `CloseReason`, `RecordEvent`
     - Поля только из 14.2 и 14.3; `AppLogger` с методами только для кодов и чисел
     - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.6, 14.7_

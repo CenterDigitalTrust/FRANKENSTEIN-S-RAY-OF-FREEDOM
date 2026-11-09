@@ -30,3 +30,6 @@ captures/
 .DS_Store
 Thumbs.db
 build-verify.log
+*.err
+errs.tmp
+build-*.log

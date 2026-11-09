@@ -119,6 +119,14 @@ fun Arb.Companion.scenario(id: ScenarioId? = null): Arb<Scenario> = arbitrary {
         sources = Arb.subsequence(SOURCE_IDS).bind().ifEmpty { listOf(SOURCE_IDS.first()) },
         riskFactors = Arb.subsequence(RiskFactor.entries).bind(),
         reviewStatus = Arb.enum<ReviewStatus>().bind(),
+        staticPromptWithoutHelpline = if (Arb.boolean().bind()) {
+            SUPPORTED_LANGUAGES.associateWith { lang ->
+                val formal = if (lang in FORMAL_REQUIRED || Arb.boolean().bind()) Arb.sentences(lang, 2).bind() else null
+                PromptVariants(Arb.sentences(lang, 2).bind(), formal)
+            }
+        } else {
+            null
+        },
     )
 }
 

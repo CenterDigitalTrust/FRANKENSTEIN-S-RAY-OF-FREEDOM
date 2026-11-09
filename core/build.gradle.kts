@@ -11,4 +11,10 @@ tasks.withType<Test>().configureEach {
     val langDir = rootProject.layout.projectDirectory.dir("lang")
     inputs.dir(langDir).withPropertyName("langDir")
     systemProperty("companion.langDir", langDir.asFile.absolutePath)
+    val scenariosDir = rootProject.layout.projectDirectory.dir("scenarios")
+    inputs.dir(scenariosDir).withPropertyName("scenariosDir")
+    systemProperty("companion.scenariosDir", scenariosDir.asFile.absolutePath)
+    val configDir = rootProject.layout.projectDirectory.dir("config")
+    inputs.dir(configDir).withPropertyName("configDir")
+    systemProperty("companion.configDir", configDir.asFile.absolutePath)
 }

@@ -46,6 +46,11 @@
         "executionId": "7e151a7c-a3b4-4ba4-a017-d1304028d927",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794234814285
+      },
+      {
+        "executionId": "35110831-1a8e-41ee-b0b3-f0213b033abd",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794237552619
       }
     ],
     "1.2 Создать steering-файл и README": [
@@ -53,6 +58,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224975560
+      },
+      {
+        "executionId": "35110831-1a8e-41ee-b0b3-f0213b033abd",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794237575665
+      },
+      {
+        "executionId": "35110831-1a8e-41ee-b0b3-f0213b033abd",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794237631171
       }
     ],
     "2.1 Реализовать типы модели в `:core`": [
@@ -60,6 +75,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224979499
+      },
+      {
+        "executionId": "35110831-1a8e-41ee-b0b3-f0213b033abd",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794237637275
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794238278879
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794238631928
       }
     ],
     "2.2 Создать Библиотеку_сценариев S01–S14": [
@@ -67,6 +97,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224980253
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794238640018
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239065242
       }
     ],
     "2.3 Создать языковые файлы `lang/uk.json`, `lang/ru.json`, `lang/en.json`": [
@@ -74,6 +114,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224983404
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794238640768
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239065906
       }
     ],
     "2.4 Создать файлы конфигурации": [
@@ -81,6 +131,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224987686
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794238641273
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239066511
       }
     ],
     "2.5 Подготовить test fixtures `:core`": [
@@ -88,6 +148,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224992483
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239073306
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239764534
       }
     ],
     "3.1 Реализовать `TextNormalizer`, `PhraseMatcher`, `SentenceSplitter`, `PhoneNumberScanner`": [
@@ -95,6 +165,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224992914
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239073923
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239766021
       }
     ],
     "3.2 Реализовать загрузку `LanguagePack` из `lang/*.json`, `HeuristicLanguageDetector` и проверку доступности языков": [
@@ -102,6 +182,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224993432
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239772672
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240287648
       }
     ],
     "4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти": [
@@ -109,6 +199,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224993948
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240297046
       }
     ],
     "4.2 Реализовать `ScenarioPrinter`": [
@@ -137,6 +232,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224995358
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240297615
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247655912
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247668669
       }
     ],
     "6.2 Реализовать `ScenarioMatcher`": [
@@ -151,6 +261,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224995973
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240298300
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247661538
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247669334
       }
     ],
     "7.1 Реализовать `ResponseFilter` и `FallbackTexts`": [
@@ -158,6 +283,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224996342
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240299699
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247667024
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247669960
       }
     ],
     "7.2 Реализовать `FormatChecker`": [
@@ -193,6 +333,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224998199
+      },
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240300399
+      },
+      {
+        "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794247670660
       }
     ],
     "9.3 Реализовать `SessionStore`, `SessionRecorder` и `InMemorySessionStore`": [
@@ -557,6 +707,27 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225018646
+      }
+    ],
+    "1. Скелет проекта и документация": [
+      {
+        "executionId": "35110831-1a8e-41ee-b0b3-f0213b033abd",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794237631728
+      }
+    ],
+    "2. Модель предметной области и контент": [
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794239765099
+      }
+    ],
+    "3. Работа с текстом и языками": [
+      {
+        "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794240288222
       }
     ]
   }
