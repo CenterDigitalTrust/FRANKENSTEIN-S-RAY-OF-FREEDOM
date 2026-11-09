@@ -5,6 +5,8 @@ plugins {
 dependencies {
     // StateFlow в интерфейсах `:core` (LocalizationManager и др.) виден потребителям модуля.
     api(libs.kotlinx.coroutines.core)
+    // Виртуальное время для тестов таймингов эскалации (18.3–18.8).
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 /**

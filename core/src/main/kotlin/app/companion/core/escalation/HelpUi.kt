@@ -1,0 +1,21 @@
+package app.companion.core.escalation
+
+import kotlinx.coroutines.flow.Flow
+
+/** Уведомления и экран помощи (heads-up уведомление с кнопками и HelpScreen, конфликт 5). */
+interface HelpUi {
+    /** Оранжевый Уровень: уведомление с Кнопкой_звонка «Куратор» (18.3). */
+    fun showOrangeOffer(buttons: Set<ContactRole>)
+
+    /** Красный Уровень: уведомление высокого приоритета и экран помощи (18.4). null — отправка Куратору ещё идёт. */
+    fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?)
+
+    /** Сообщение «Куратор не уведомлён»; Кнопки_звонка остаются на экране (18.6). */
+    fun showCuratorNotNotified()
+
+    /** Нажата кнопка «Мне лучше». */
+    val userFeelsBetter: Flow<Unit>
+
+    /** Нажата Кнопка_звонка; набор номера запускает [EscalationManager] через [CallLauncher]. */
+    val dialedRoles: Flow<ContactRole>
+}
