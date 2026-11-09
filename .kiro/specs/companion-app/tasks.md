@@ -79,18 +79,18 @@
     - Апострофы, дефисы, совпадение внутри слова («пить» в «пропить»), многоточие, текст без конечной точки
     - _Requirements: 17.2, 23.1_
 
-- [ ] 4. Разбор и печать Библиотеки_сценариев
-  - [-] 4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти
+- [x] 4. Разбор и печать Библиотеки_сценариев
+  - [x] 4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти
     - Все проверки 9.1 и 9.5–9.8, ошибки `ScenarioError` с именем файла, id и полем
     - Сортировка файлов по имени, при дубликате id побеждает первый файл
     - Маркеры предположения в Статических_подсказках не проверяются
     - _Requirements: 9.1, 9.5, 9.6, 9.7, 9.8, 9.9, 9.13_
 
-  - [ ] 4.2 Реализовать `ScenarioPrinter`
+  - [x] 4.2 Реализовать `ScenarioPrinter`
     - Имя файла `{id}.json`, pretty JSON с фиксированным порядком ключей
     - _Requirements: 9.11_
 
-  - [ ] 4.3 Реализовать загрузчик библиотеки с резервной встроенной копией
+  - [x] 4.3 Реализовать загрузчик библиотеки с резервной встроенной копией
     - Задача Gradle `generateBuiltInLibrary` в `core/build.gradle.kts` генерирует `BuiltInLibrary.kt` из `scenarios/`; сборка падает, если копия не разбирается
     - `ScenarioLibraryLoader`: при отсутствии файлов или нуле загруженных Сценариев используется `BuiltInLibrary`, флаг `usedBuiltIn`
     - _Requirements: 9.3, 9.4, 9.10_
@@ -110,13 +110,13 @@
 - [ ] 5. Checkpoint — контент и библиотека
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Признаки, выбор Сценария и ограничения частоты
-  - [-] 6.1 Реализовать пакет `signs/`
+- [x] 6. Признаки, выбор Сценария и ограничения частоты
+  - [x] 6.1 Реализовать пакет `signs/`
     - Загрузка `SignDetectorConfig`, `KeywordSignSource` (возвращает только `SignId`, текст не хранит), `ImageLabelMapper`, `LoudnessAnalyzer`, `DangerSignalDetector`, `SignWindow` (окно 10 с)
     - Сигнал опасности добавляет Признак `danger_signal`
     - _Requirements: 5.2, 6.9, 6.12, 10.1, 18.7_
 
-  - [ ] 6.2 Реализовать `ScenarioMatcher`
+  - [x] 6.2 Реализовать `ScenarioMatcher`
     - Повышенный Уровень при повышающем Признаке, выбор по максимальному Уровню, при равенстве — наименьший id; `null` без совпадений
     - _Requirements: 10.1, 10.8, 10.9, 10.11_
 
@@ -140,13 +140,13 @@
     - **Property 22: Ограничения частоты подсказок**
     - **Validates: Requirements 10.5, 10.6, 10.10, 10.12, 10.13, 18.9**
 
-- [ ] 7. Response_Filter и проверка формата
-  - [-] 7.1 Реализовать `ResponseFilter` и `FallbackTexts`
+- [x] 7. Response_Filter и проверка формата
+  - [x] 7.1 Реализовать `ResponseFilter` и `FallbackTexts`
     - Проверки: запрещённые выражения по категориям, неизвестные номера телефонов, чужой язык (только при уверенном определении), маркеры предположения для текстов LLM
     - `checkWithin(budget = 300 мс)`: тайм-аут даёт `Reject(Timeout)`
     - _Requirements: 11.1, 11.2, 17.1, 17.2, 17.3, 17.4, 17.5, 17.8_
 
-  - [ ] 7.2 Реализовать `FormatChecker`
+  - [x] 7.2 Реализовать `FormatChecker`
     - `checkPrompt` (≤ 2 предложений, ровно одно действие по леммам, ≤ 1 опоры), `checkRecommendation` (одно действие, 1–30 слов, начинается со слова из `imperativeStarts`, называет ситуацию), `containsAction`
     - _Requirements: 12.6, 13.3, 23.1_
 
@@ -166,7 +166,7 @@
     - **Property 30: Чужой язык отклоняется**
     - **Validates: Requirements 17.4, 19.3**
 
-  - [ ] 7.7 Написать `ContentValidationTest` для реального контента
+  - [x] 7.7 Написать `ContentValidationTest` для реального контента
     - Читает `scenarios/`, `lang/`, `config/`: 14 Сценариев S01–S14 с Уровнями из 9.3, каждый в своём файле, разбор без ошибок
     - Все Нейтральные_резервные_формулировки всех языков проходят Response_Filter
     - Все Статические_подсказки проходят формат 23.1; Безопасные_действия начинаются со слова из `imperativeStarts`; нарушения выводятся списком для редактора
@@ -177,13 +177,13 @@
     - Медленный `LanguageDetector`: результат `Reject(Timeout)`, непроверенный текст не возвращается
     - _Requirements: 17.5, 17.8_
 
-- [ ] 8. Абстракция языковой модели в `:core`
-  - [ ] 8.1 Реализовать пакет `llm/` и типы вечера, нужные запросам
+- [x] 8. Абстракция языковой модели в `:core`
+  - [x] 8.1 Реализовать пакет `llm/` и типы вечера, нужные запросам
     - `LlmPayload` (только поля разрешённого перечня), `CommunicationRules`, `LlmTask`, `LlmResult`, `BaseModeReason`, DTO ответов, интерфейс `LlmClient`, `PromptTemplates` (4 шаблона и общий блок правил), `LlmRequestBuilder`, `DisabledLlmClient`
     - `evening/Stage.kt` и `evening/Agenda.kt` (`AgendaItem`), которые использует `LlmRequestBuilder`
     - _Requirements: 11.3, 16.1, 16.4, 16.5, 16.8_
 
-  - [ ] 8.2 Реализовать `FakeLlmClient` в test fixtures
+  - [x] 8.2 Реализовать `FakeLlmClient` в test fixtures
     - Программируемые ответы, задержки и ошибки, журнал полученных `LlmPayload`; генератор `Arb.llmBehavior()` в `gen/LlmArbs.kt`
     - _Requirements: 16.6, 23.5_
 
@@ -191,8 +191,8 @@
     - **Property 51: Разрешённый перечень полей запроса**
     - **Validates: Requirements 11.3, 16.5, 16.8**
 
-- [ ] 9. Записи сессий в `:core`
-  - [-] 9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`
+- [x] 9. Записи сессий в `:core`
+  - [x] 9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`
     - `ActiveSessionRecord`, `EveningRecord`, `TriggerEntry`, `PausePeriod`, `AgendaEntry`, `ReplacementEvent`, `EscalationEvent`, `DialogueTurn`, `SituationEntry`, `TomorrowPlanRecord`, `RecommendationRecord`, `DaySummary`, `DaySummaryRecord`, `CloseReason`, `RecordEvent`
     - Поля только из 14.2 и 14.3; `AppLogger` с методами только для кодов и чисел
     - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.6, 14.7_
@@ -201,7 +201,7 @@
     - **Property 44: Обратимость сериализации Записи_сессии**
     - **Validates: Requirements 12.13, 13.4, 14.4, 14.6**
 
-  - [ ] 9.3 Реализовать `SessionStore`, `SessionRecorder` и `InMemorySessionStore`
+  - [x] 9.3 Реализовать `SessionStore`, `SessionRecorder` и `InMemorySessionStore`
     - Идемпотентный `upsert`, журнал открытой записи, `closeOpenRecordsAfterCrash`, до 3 повторов с интервалом ≥ 1 с
     - `InMemorySessionStore` с инъекцией сбоев — в test fixtures
     - _Requirements: 5.5, 14.1, 14.8, 14.9, 14.10, 15.12_
@@ -214,8 +214,8 @@
     - **Property 47: Восстановление после аварии**
     - **Validates: Requirements 5.5, 14.10**
 
-- [ ] 10. Escalation_Manager в `:core`
-  - [ ] 10.1 Реализовать пакет `escalation/` и интерфейс `VoiceOutput`
+- [x] 10. Escalation_Manager в `:core`
+  - [x] 10.1 Реализовать пакет `escalation/` и интерфейс `VoiceOutput`
     - `VoiceOutput`, `SpeakResult`; `ContactRole`, `HelpContacts`, `VerifiedNumber`, `CuratorNotifier`, `CallLauncher`, `HelpUi`, `EscalationPolicy` (кнопки по заданным номерам, предупреждение о проверке старше 180 дней), `EscalationManager` (`onRed`, `afterSpoken`), `SupportPhraseScheduler`
     - Событие эскалации без номеров телефонов
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.8, 18.10, 18.11, 18.12, 18.13_
@@ -236,13 +236,13 @@
     - **Property 59: Расписание фраз поддержки**
     - **Validates: Requirements 18.8**
 
-- [ ] 11. Risk_Agent и дневная подсказка
-  - [ ] 11.1 Реализовать интерфейс `SpeechEngine` и `PromptSource`
+- [x] 11. Risk_Agent и дневная подсказка
+  - [x] 11.1 Реализовать интерфейс `SpeechEngine` и `PromptSource`
     - `dayPrompt`: LLM с тайм-аутом 3 с → фильтр, маркеры, формат → иначе Статическая_подсказка → иначе `RejectedFormat`; события замены
     - `staticPrompt`: форма обращения, подстановка `{helpline_number}` или вариант S11 без номера
     - _Requirements: 10.2, 10.4, 11.2, 11.4, 16.6, 16.7, 17.6, 17.7, 18.12, 18.13, 23.6_
 
-  - [ ] 11.2 Реализовать `RiskAgent` и `AgendaCollector`
+  - [x] 11.2 Реализовать `RiskAgent` и `AgendaCollector`
     - Порядок по диаграмме «Дневная подсказка»: красный Уровень без LLM и без ограничителя, не позднее 2 с; остальные — не позднее 4 с; запись срабатываний (произнесено, подавлено, не произнесено, отклонено по формату)
     - Команда «Всё в порядке» в течение 30 с; расшифровка отбрасывается сразу после поиска
     - Повестка_вечера и Положительные_отклики для зелёного Уровня

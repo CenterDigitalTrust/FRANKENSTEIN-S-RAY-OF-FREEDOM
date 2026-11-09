@@ -204,6 +204,21 @@
         "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794240297046
+      },
+      {
+        "executionId": "6603522c-3cfa-45e1-9324-ff5c3bda405c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250371925
+      },
+      {
+        "executionId": "4c9647df-02b3-406e-b031-a0770f48e693",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250431309
+      },
+      {
+        "executionId": "4c9647df-02b3-406e-b031-a0770f48e693",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251001299
       }
     ],
     "4.2 Реализовать `ScenarioPrinter`": [
@@ -211,6 +226,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224994243
+      },
+      {
+        "executionId": "31a31e30-2532-4537-9030-c6b1764113c1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251533498
+      },
+      {
+        "executionId": "31a31e30-2532-4537-9030-c6b1764113c1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251808341
       }
     ],
     "4.3 Реализовать загрузчик библиотеки с резервной встроенной копией": [
@@ -218,6 +243,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224994553
+      },
+      {
+        "executionId": "fce12367-8776-4964-ada3-da6b538ef684",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251849653
+      },
+      {
+        "executionId": "fce12367-8776-4964-ada3-da6b538ef684",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794252704433
       }
     ],
     "5. Checkpoint — контент и библиотека": [
@@ -247,6 +282,31 @@
         "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794247668669
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250152640
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250154473
+      },
+      {
+        "executionId": "669e0484-9bb2-4543-80f5-d853758c19be",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250318486
+      },
+      {
+        "executionId": "9f5d5556-b0fd-49a0-9247-8afafa0b178c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251034677
+      },
+      {
+        "executionId": "9f5d5556-b0fd-49a0-9247-8afafa0b178c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251122995
       }
     ],
     "6.2 Реализовать `ScenarioMatcher`": [
@@ -254,6 +314,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224995599
+      },
+      {
+        "executionId": "87aea982-e5b0-4651-8991-78086687972b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794252779731
+      },
+      {
+        "executionId": "87aea982-e5b0-4651-8991-78086687972b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794252980986
       }
     ],
     "6.6 Реализовать `PromptRateLimiter`": [
@@ -276,6 +346,11 @@
         "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794247669334
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250090162
       }
     ],
     "7.1 Реализовать `ResponseFilter` и `FallbackTexts`": [
@@ -298,6 +373,31 @@
         "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794247669960
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250153158
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250155053
+      },
+      {
+        "executionId": "669e0484-9bb2-4543-80f5-d853758c19be",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250319011
+      },
+      {
+        "executionId": "43759ca5-a96e-4e13-a030-1d606f0ed747",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251153134
+      },
+      {
+        "executionId": "43759ca5-a96e-4e13-a030-1d606f0ed747",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251256771
       }
     ],
     "7.2 Реализовать `FormatChecker`": [
@@ -305,6 +405,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224996734
+      },
+      {
+        "executionId": "41b361fe-c47c-4459-8be1-7f22f61e3f4d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253004009
+      },
+      {
+        "executionId": "41b361fe-c47c-4459-8be1-7f22f61e3f4d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253226631
       }
     ],
     "7.7 Написать `ContentValidationTest` для реального контента": [
@@ -312,6 +422,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224997141
+      },
+      {
+        "executionId": "00ddc905-83e2-4c01-997a-3a1121e74fb5",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794256855097
+      },
+      {
+        "executionId": "00ddc905-83e2-4c01-997a-3a1121e74fb5",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794257168060
       }
     ],
     "8.1 Реализовать пакет `llm/` и типы вечера, нужные запросам": [
@@ -319,6 +439,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224997400
+      },
+      {
+        "executionId": "bc3e9169-a70b-45c8-8541-4b53b4eb8e0f",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253725938
+      },
+      {
+        "executionId": "bc3e9169-a70b-45c8-8541-4b53b4eb8e0f",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794254111770
       }
     ],
     "8.2 Реализовать `FakeLlmClient` в test fixtures": [
@@ -326,6 +456,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224997771
+      },
+      {
+        "executionId": "4fc34f32-aa8c-4f52-baaa-7f36c64e5034",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794254177719
+      },
+      {
+        "executionId": "4fc34f32-aa8c-4f52-baaa-7f36c64e5034",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794254500109
       }
     ],
     "9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`": [
@@ -343,6 +483,26 @@
         "executionId": "f9e4537d-0f54-4175-8f6c-f002e00a9ff8",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794247670660
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250153823
+      },
+      {
+        "executionId": "94cefac3-0bc7-4283-959e-f42daaaac971",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794250155644
+      },
+      {
+        "executionId": "efa3f8e2-3f3c-436d-8f3f-df3381461cf4",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251299162
+      },
+      {
+        "executionId": "efa3f8e2-3f3c-436d-8f3f-df3381461cf4",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794251461959
       }
     ],
     "9.3 Реализовать `SessionStore`, `SessionRecorder` и `InMemorySessionStore`": [
@@ -350,6 +510,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224998551
+      },
+      {
+        "executionId": "014819d3-2fad-4d56-ae14-dbd0faa4774d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253258245
+      },
+      {
+        "executionId": "014819d3-2fad-4d56-ae14-dbd0faa4774d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253681927
       }
     ],
     "10.1 Реализовать пакет `escalation/` и интерфейс `VoiceOutput`": [
@@ -357,6 +527,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224998886
+      },
+      {
+        "executionId": "a703790a-c9f9-41dd-8f0c-2d3ba9001099",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794254528198
+      },
+      {
+        "executionId": "a703790a-c9f9-41dd-8f0c-2d3ba9001099",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794255849715
       }
     ],
     "11.1 Реализовать интерфейс `SpeechEngine` и `PromptSource`": [
@@ -364,6 +544,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224999434
+      },
+      {
+        "executionId": "360a6714-1103-4bd4-b27f-2643878c6f74",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794256056852
+      },
+      {
+        "executionId": "360a6714-1103-4bd4-b27f-2643878c6f74",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794256786144
       }
     ],
     "11.2 Реализовать `RiskAgent` и `AgendaCollector`": [
@@ -371,6 +561,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794224999774
+      },
+      {
+        "executionId": "5aea6113-af35-460a-801e-856cb5789896",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794257282116
+      },
+      {
+        "executionId": "5aea6113-af35-460a-801e-856cb5789896",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794257730174
       }
     ],
     "12. Checkpoint — дневной путь в Базовом_режиме": [
@@ -728,6 +928,55 @@
         "executionId": "8db982c7-aa3e-4d58-a839-7a8ef9c8ffd9",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794240288222
+      }
+    ],
+    "4. Разбор и печать Библиотеки_сценариев": [
+      {
+        "executionId": "fce12367-8776-4964-ada3-da6b538ef684",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794252704987
+      }
+    ],
+    "6. Признаки, выбор Сценария и ограничения частоты": [
+      {
+        "executionId": "87aea982-e5b0-4651-8991-78086687972b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794252981486
+      }
+    ],
+    "9. Записи сессий в `:core`": [
+      {
+        "executionId": "014819d3-2fad-4d56-ae14-dbd0faa4774d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794253682497
+      }
+    ],
+    "8. Абстракция языковой модели в `:core`": [
+      {
+        "executionId": "4fc34f32-aa8c-4f52-baaa-7f36c64e5034",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794254500627
+      }
+    ],
+    "10. Escalation_Manager в `:core`": [
+      {
+        "executionId": "a703790a-c9f9-41dd-8f0c-2d3ba9001099",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794255850456
+      }
+    ],
+    "7. Response_Filter и проверка формата": [
+      {
+        "executionId": "00ddc905-83e2-4c01-997a-3a1121e74fb5",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794257168606
+      }
+    ],
+    "11. Risk_Agent и дневная подсказка": [
+      {
+        "executionId": "5aea6113-af35-460a-801e-856cb5789896",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794257730719
       }
     ]
   }
