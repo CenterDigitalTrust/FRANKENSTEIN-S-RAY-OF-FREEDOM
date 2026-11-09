@@ -2,6 +2,8 @@ package app.companion.core
 
 import app.companion.core.evening.BaseModeTemplates
 import app.companion.core.filter.FallbackTexts
+import app.companion.core.filter.FormVariants
+import app.companion.core.filter.TextType
 import app.companion.core.lang.ActionEntry
 import app.companion.core.lang.ForbiddenCategory
 import app.companion.core.lang.LanguageLists
@@ -156,8 +158,15 @@ fun Arb.Companion.languagePack(language: Language? = null): Arb<LanguagePack> = 
         stopwords = words.take(6).toSet(),
     )
     val fallbacks = FallbackTexts(
-        AddressForm.entries.associate { "prompt.${it.name.lowercase()}" to Arb.sentences(lang, 1).bind() },
+        TextType.entries.associateWith { type ->
+            val end = if (type == TextType.QUESTION) '?' else '.'
+            FormVariants(Arb.sentences(lang, 1, end).bind(), Arb.sentences(lang, 1, end).bind())
+        },
     )
-    val templates = BaseModeTemplates(mapOf("question" to Arb.sentences(lang, 1, end = '?').bind()))
+    val templates = BaseModeTemplates(
+        BaseModeTemplates.REQUIRED_KEYS.associateWith {
+            FormVariants(Arb.sentences(lang, 1).bind(), Arb.sentences(lang, 1).bind())
+        },
+    )
     LanguagePack(lang, lists, fallbacks, templates, uiStringsComplete = true)
 }
