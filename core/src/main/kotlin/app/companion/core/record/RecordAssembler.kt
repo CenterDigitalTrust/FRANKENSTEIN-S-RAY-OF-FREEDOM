@@ -62,6 +62,13 @@ object RecordAssembler {
             else r.copy(pauses = r.pauses.dropLast(1) + last.copy(end = e.at, exit = e.exit))
         }
         is RecordEvent.Trigger -> r.copy(triggers = r.triggers + e.entry)
+        is RecordEvent.TriggerDismissed -> {
+            val idx = r.triggers.indexOfLast {
+                it.scenarioId == e.scenarioId && it.at == e.triggerAt && it.outcome == TriggerOutcome.SPOKEN
+            }
+            if (idx < 0) r
+            else r.copy(triggers = r.triggers.toMutableList().also { it[idx] = it[idx].copy(dismissedByUser = true) })
+        }
         is RecordEvent.Agenda -> r.copy(agenda = r.agenda + e.entry)
         is RecordEvent.Replacement -> r.copy(replacements = r.replacements + e.event)
         is RecordEvent.Escalation -> r.copy(escalations = r.escalations + e.event)

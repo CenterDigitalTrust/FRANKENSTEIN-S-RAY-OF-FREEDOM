@@ -21,6 +21,13 @@ sealed interface RecordEvent {
     @Serializable @SerialName("trigger")
     data class Trigger(val entry: TriggerEntry) : RecordEvent { override val at: Timestamp get() = entry.at }
 
+    /**
+     * Пользователь отклонил произнесённую Подсказку командой «Всё в порядке» (10.10): срабатывание
+     * [scenarioId] со временем [triggerAt] отмечается как «отклонено Пользователем».
+     */
+    @Serializable @SerialName("trigger_dismissed")
+    data class TriggerDismissed(override val at: Timestamp, val scenarioId: String, val triggerAt: Timestamp) : RecordEvent
+
     @Serializable @SerialName("agenda")
     data class Agenda(val entry: AgendaEntry) : RecordEvent { override val at: Timestamp get() = entry.at }
 
