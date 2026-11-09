@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# Локальные настройки машины (путь к Android SDK, ключи) — не коммитить
+local.properties
+*.keystore
+*.jks
+secrets.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Сборки и логи
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+*.log
+
+# ОС
+.DS_Store
+Thumbs.db

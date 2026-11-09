@@ -1,0 +1,2257 @@
+# Design Document: Companion («Спутник»)
+
+## Overview
+
+«Спутник» — Android-приложение на Kotlin, которое в фоне сопровождает Пользователя: получает кадры с камеры и звук с микрофона, на устройстве размывает лица, находит Признаки рискованных ситуаций, сопоставляет их со Сценариями S01–S14 и произносит короткую Подсказку. Вечером приложение ведёт разбор дня из шести этапов и сохраняет подписанный Итог_дня. Языковая модель OpenAI получает только текст из разрешённого перечня (Требование 16.5) и решает четыре задачи: дневная Подсказка, ведение вечернего диалога, разбор описанной ситуации, План_на_завтра.
+
+API-ключ будет предоставлен позже. Поэтому архитектура строится так, что каждый путь, зависящий от OpenAI, имеет рабочую замену в Базовом_режиме, а `LlmClient` — интерфейс с тремя реализациями: `OpenAiLlmClient` (боевая), `DisabledLlmClient` (нет ключа, нет согласия или сети) и `FakeLlmClient` (тесты).
+
+### Цели дизайна
+
+1. **Вся логика решений — в чистом Kotlin.** Разбор библиотеки, выбор Сценария, ограничения частоты, Response_Filter, анализ паттернов, План_на_завтра в Базовом_режиме, конечный автомат вечернего диалога, сериализация записей и каноническая сериализация Итога_дня живут в JVM-модуле `:core` без зависимостей от Android. Это позволяет проверять их property-based тестами Kotest за секунды.
+2. **Приватность обеспечивается типами, а не дисциплиной.** Необработанный кадр нельзя передать дальше `FaceAnonymizer`: тип `AnonymizedFrame` создаётся только внутри модуля `:sensors`. Запрос к OpenAI собирается только из DTO `LlmPayload`, в котором физически нет полей для кадров, аудио и расшифровок.
+3. **Базовый_режим — полноценный режим, а не заглушка.** Все четыре задачи OpenAI имеют детерминированную замену на устройстве.
+4. **Безопасность текста на последнем шаге.** Любой текст перед показом или произнесением проходит `ResponseFilter` и проверку формата. Отказ проверки всегда ведёт к утверждённой замене, а не к непроверенному тексту.
+
+### Ключевые решения и обоснования
+
+| Решение | Выбор | Обоснование |
+| --- | --- | --- |
+| minSdk | **33** (Android 13), targetSdk 35 | Пользователь предложил 31+. Поднимаем до 33: `SpeechRecognizer.checkRecognitionSupport()` (проверка установленного офлайн-языка, Требование 7.4) появился в API 33, разрешение `POST_NOTIFICATIONS` (Требование 2.6) — тоже в API 33. С minSdk 33 не нужны две ветки логики разрешений и проверки языка. `createOnDeviceSpeechRecognizer` (API 31) тоже доступен. |
+| Сборка | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, convention-плагины в `build-logic/` | Единые версии и настройки для 7 модулей. |
+| UI | Single-activity, Jetpack Compose, Navigation Compose, MVVM, `StateFlow` | Стандартный современный стек Android. |
+| DI | Hilt | Подмена `LlmClient`, `CuratorNotifier`, `Clock` в тестах через модули Hilt. |
+| Асинхронность | Coroutines + Flow | Тайм-ауты 3 с / 10 с / 300 мс выражаются через `withTimeout`. |
+| Сериализация | kotlinx.serialization (JSON) | Используется в `:core` (JVM) и на Android одинаково. |
+| Сценарии | JSON, один файл на Сценарий | kotlinx.serialization без дополнительной библиотеки YAML; JSON Schema для проверки в редакторе. |
+| HTTP | OkHttp + kotlinx.serialization | Меньше зависимостей, чем Ktor; `callTimeout` дублирует корутинный тайм-аут. |
+| Хранилище | Room (метаданные открыто, содержимое записи — AES-256-GCM) + DataStore для настроек | Сортировка и срок хранения требуют индексируемых дат; содержимое записи зашифровано. См. «Компромисс шифрования». |
+| Подпись | SHA-256 канонического JSON + ECDSA P-256 (`SHA256withECDSA`) неэкспортируемым ключом Android Keystore | Аппаратно защищённый ключ, проверка открытым ключом вне приложения (экспорт). |
+| Тесты | Kotest (`kotest-property`) в `:core`, JUnit4 + Robolectric / instrumented в Android-модулях | PBT для чистой логики, примеры и интеграционные тесты для платформы. |
+| Вечернее_напоминание | `AlarmManager.setExactAndAllowWhileIdle` при `canScheduleExactAlarms()`, иначе `setAndAllowWhileIdle`; логика в чистом `ReminderPolicy` | WorkManager не гарантирует минуту; будильник с разрешением гарантирует. Автомат состояний в `:core` проверяется PBT без устройства. |
+
+### Компромисс шифрования (Требование 15.1)
+
+Room хранит в открытом виде только служебные колонки: идентификатор записи, тип (сессия или вечер), время начала, время окончания, статус (открыта, закрыта). Всё содержимое Записи_сессии (Сценарии, Подсказки, реплики, План_на_завтра, Итог_дня) лежит в колонке `payload` как шифротекст AES-256-GCM. Время начала и окончания нужно для сортировки (15.4) и удаления по сроку (15.8) без расшифровки каждой записи. База лежит в приватной папке приложения и исключена из резервного копирования. Альтернатива — SQLCipher для всей базы: закрывает и метаданные, но добавляет нативную библиотеку и управление паролем базы. Если юрист (О7) сочтёт метаданные чувствительными, переход на SQLCipher меняет только `:data`.
+
+### Решённые технические конфликты
+
+1. **Микрофон делят SpeechRecognizer и анализ громкости (5.2).** На Android два одновременных захвата микрофона внутри одного приложения ненадёжны, а `SpeechRecognizer` сам владеет микрофоном. Решение: громкость берётся из колбэка `RecognitionListener.onRmsChanged(rmsdB)` того же распознавателя. Отдельного `AudioRecord` нет. `LoudnessAnalyzer` в `:core` превращает поток значений RMS в Признак `loud_voices` (порог и длительность — в `config/sign-detectors.json`).
+2. **Тишина при воспроизведении Подсказки (8.2) и непрерывность распознавания (7.1).** Требование 8.2 запрещает передавать в распознавание звук во время Подсказки и 500 мс после неё. Единственный честный способ — остановить распознаватель (`cancel()`) на время произнесения и перезапустить через 500 мс. Пауза в приёме при этом может превышать 2 секунды. **Решено (ОД1):** Требование 7.1 явно называет остановку на время Подсказки + 500 мс вторым разрешённым исключением наряду с перезапуском по 7.3.
+3. **Непрерывное распознавание.** Офлайн-распознаватель завершает сеанс после паузы в речи. `OnDeviceSpeechEngine` перезапускает его сразу после `onResults`/`onEndOfSegmentedSession` (на API 33 используется `EXTRA_SEGMENTED_SESSION`, чтобы сеанс не обрывался на каждой фразе). Коды `ERROR_NO_MATCH` и `ERROR_SPEECH_TIMEOUT` — штатное окончание, а не ошибка по 7.3/7.5.
+4. **Несмахиваемый индикатор (4.1) на Android 14+.** С API 34 Пользователь может смахнуть уведомление сервиса переднего плана. Полностью запретить это нельзя. Решение: уведомление ставится `setOngoing(true)`, а `deleteIntent` ведёт в сервис и выполняет действие по 4.10 (остановка захвата за 1 с, завершение сессии). Скрытой работы без индикатора не бывает.
+5. **Экран помощи красного Уровня из фона (18.4).** Android запрещает запуск Activity из фона, а `USE_FULL_SCREEN_INTENT` на API 34 ограничено и отсутствует в перечне 2.5. Решение: уведомление в канале с `IMPORTANCE_HIGH` (heads-up) с кнопками звонка прямо в уведомлении; если приложение на переднем плане — сразу открывается `HelpScreen`. Голосовая поддержка (18.8) работает в обоих случаях.
+6. **Вечернее_напоминание как будильник (12.1, 12.19–12.25). Решено (ОД2).** Разрешение `SCHEDULE_EXACT_ALARM` входит в перечень 2.5. Если `AlarmManager.canScheduleExactAlarms()` возвращает `true`, напоминание планируется через `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` и срабатывает в заданную минуту даже в Doze. Иначе используется `setAndAllowWhileIdle` (Android может сдвинуть срабатывание на несколько минут), а в настройках показывается предупреждение по 12.24. При первой настройке напоминания без разрешения показывается экран пояснения с кнопкой `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` и `package:`-URI (12.23). На Android 14+ это разрешение для новых установок по умолчанию не выдано, поэтому экран пояснения будет виден большинству Пользователей. `USE_EXACT_ALARM` не используется: Google Play разрешает его только приложениям-будильникам и календарям.
+   - **Перезагрузка устройства.** Android сбрасывает все будильники при перезагрузке, а `RECEIVE_BOOT_COMPLETED` нет в перечне 2.5. Поэтому после перезагрузки напоминание не восстановится, пока Пользователь не откроет Companion_App. Компенсация: план напоминаний пересчитывается при каждом запуске процесса Companion_App, при `ACTION_TIMEZONE_CHANGED`, `ACTION_TIME_CHANGED` (эти широковещательные сообщения разрешено получать через манифест) и при `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. В настройках рядом со временем напоминания показывается пояснение: «После перезагрузки телефона откройте приложение, чтобы напоминание снова работало». Если владелец проекта разрешит `RECEIVE_BOOT_COMPLETED`, достаточно добавить ещё один фильтр в `ReminderReceiver`. Тот же сброс происходит при принудительной остановке приложения в настройках Android.
+   - **Во время Активной_сессии** Sensor_Service сам показывает напоминание по корутинному таймеру в запланированную минуту (12.25). Будильник `AlarmManager` при этом не отменяется заранее: он страхует случай, когда сервис остановлен. Оба источника вызывают общий `ReminderController.fire(day, ordinal)`, который атомарно «занимает» показ в Журнале_напоминаний. Второй источник получает отказ и ничего не показывает; после показа запланированный будильник для этого номера отменяется. Каждое напоминание показывается ровно один раз.
+   - **Переход через полночь.** Напоминание и все его отложения относятся к календарным суткам D исходного запланированного времени в часовом поясе, действовавшем при планировании. Отложенное напоминание, срабатывающее после 00:00, остаётся напоминанием суток D, и его отложения расходуют лимит суток D. Срок «не начат до 23:59» (12.21) считается для суток D; если на 23:59 ещё ожидается отложенное напоминание суток D, срок продлевается до его показа плюс 60 минут (длина одного отложения). Вечерний диалог, начатый до фиксации итога суток D, засчитывается как «начат» для суток D. Напоминание суток D+1 планируется независимо на своё время.
+7. **Номер экстренных служб.** Требование 18.13 описывает отсутствие номера линии помощи. Для номера экстренных служб дизайн применяет то же правило: без номера в Конфигурации_контактов_помощи кнопка «Экстренные службы» не показывается, в настройках — сообщение «Номер экстренных служб не настроен». Номера не берутся из памяти модели.
+
+### Открытые вопросы дизайна
+
+- **ОД1 (решено).** Распознаватель останавливается (`cancel()`) на время произнесения Подсказки и 500 мс после неё. Это разрешённое исключение из Требования 7.1 (конфликт 2).
+- **ОД2 (решено).** Вечернее_напоминание работает как будильник с `SCHEDULE_EXACT_ALARM`, отложениями и Журналом_напоминаний (конфликт 6, Требования 12.1, 12.19–12.25). Остаётся ограничение: без `RECEIVE_BOOT_COMPLETED` напоминание после перезагрузки восстанавливается только при открытии Companion_App.
+- **ОД3.** Тексты Документа_предметной_области для S01, S03–S13 содержат три предложения или несколько действий и не проходят Требования 9.1 и 23.1. Встроенная библиотека содержит сокращённые черновые тексты (статус «черновик»), которые должен отредактировать психолог (О6).
+- **ОД4.** О1 (модель): по умолчанию в настройках предлагается идентификатор `gpt-4o-mini`, запросы отправляются с `store: false`. Окончательный выбор за владельцем ключа.
+
+## Architecture
+
+### Модули
+
+```mermaid
+graph TD
+    app[":app<br/>Application, MainActivity, Hilt-модули, манифест"]
+    ui[":ui<br/>Compose-экраны и ViewModel"]
+    sensors[":sensors<br/>SensorService, CameraX, FaceAnonymizer, ImageLabeling"]
+    speech[":speech<br/>OnDeviceSpeechEngine, VoiceOutput"]
+    llm[":llm<br/>OpenAiLlmClient, OkHttp"]
+    data[":data<br/>Room, Keystore, DataStore, экспорт, подпись"]
+    core[":core (JVM)<br/>вся доменная логика"]
+    content["scenarios/, lang/, config/<br/>контент в корне проекта"]
+
+    app --> ui
+    app --> sensors
+    app --> speech
+    app --> llm
+    app --> data
+    ui --> core
+    sensors --> core
+    speech --> core
+    llm --> core
+    data --> core
+    content -. "копирование в assets<br/>и генерация BuiltInLibrary" .-> app
+    content -. "читается тестами" .-> core
+```
+
+Правило зависимостей: Android-модули зависят только от `:core`, но не друг от друга (кроме `:app`, который собирает граф). Компоненты общаются через интерфейсы из `:core`.
+
+### Потоки данных во время Активной_сессии
+
+```mermaid
+graph LR
+    cam["CameraX ImageAnalysis<br/>2 к/с (1 к/с при экономии)"] --> fa["FaceAnonymizer<br/>ML Kit Face Detection + пикселизация"]
+    fa -- "AnonymizedFrame" --> il["ImageLabelSignSource<br/>ML Kit Image Labeling"]
+    fa -. "сбой или > 500 мс: кадр отброшен" .-> drop["удаление ≤ 100 мс"]
+    mic["SpeechRecognizer on-device"] -- "фрагмент текста" --> kw["KeywordSignSource"]
+    mic -- "onRmsChanged" --> ld["LoudnessAnalyzer"]
+    mic -- "фрагмент текста" --> ds["DangerSignalDetector"]
+    il -- "SignId" --> win["SignWindow (10 с)"]
+    kw -- "SignId" --> win
+    ld -- "SignId" --> win
+    ds -- "danger_signal" --> win
+    win -- "Set<SignId>" --> ra["RiskAgent"]
+    ra --> sm["ScenarioMatcher"]
+    ra --> rl["PromptRateLimiter"]
+    ra --> ps["PromptSource<br/>LLM или статическая"]
+    ps --> rf["ResponseFilter + FormatChecker"]
+    rf --> vo["VoiceOutput (TTS)"]
+    ra --> em["EscalationManager"]
+    ra --> rec["SessionRecorder → Session_Store"]
+    em --> rec
+```
+
+Расшифровка речи живёт только внутри `KeywordSignSource` и `DangerSignalDetector` и обнуляется сразу после поиска (6.9). Наружу уходят только идентификаторы Признаков.
+
+### Основные состояния сессии
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Running: Start (согласие есть, хотя бы один датчик доступен)
+    Running --> Paused: Pause / PauseFor(15|30|60)
+    Paused --> Running: Resume / таймер истёк (датчики включились ≤ 2 с)
+    Paused --> Paused: Resume не удался (датчик не включился)
+    Running --> Ended: Stop / индикатор исчез / оба разрешения отозваны / согласие отозвано
+    Paused --> Ended: Stop
+    Running --> Ended: Система остановила сервис (запись «прервано системой»)
+    Ended --> [*]
+```
+
+`SessionStateMachine` в `:core` — чистая функция `(state, event, now) -> (state, effects)`. `SensorService` исполняет эффекты (включить камеру, выключить микрофон, записать событие).
+
+### Дневная подсказка (включая красный путь)
+
+```mermaid
+sequenceDiagram
+    participant SW as SignWindow
+    participant RA as RiskAgent
+    participant SM as ScenarioMatcher
+    participant RL as PromptRateLimiter
+    participant LLM as LlmClient
+    participant RF as ResponseFilter/FormatChecker
+    participant VO as VoiceOutput
+    participant EM as EscalationManager
+    participant REC as SessionRecorder
+
+    SW->>RA: onSigns(Set<SignId>, t0)
+    RA->>SM: select(signs)
+    alt нет совпадений
+        SM-->>RA: null
+        Note over RA: ничего не произносится и не записывается (10.11)
+    else Уровень = красный
+        SM-->>RA: Match(S11, RED)
+        RA->>EM: escalate(RED, S11)
+        par не позднее t0 + 2 с
+            RA->>RF: check(staticPrompt S11 с номером линии помощи)
+            RF-->>RA: ok
+            RA->>VO: speak(static)
+        and
+            EM->>EM: heads-up уведомление + HelpScreen + кнопки звонка
+            EM->>EM: CuratorNotifier.notify() при согласии (≤ 10 с)
+        end
+        EM->>REC: EscalationEvent(статус уведомления Куратора)
+        loop пока открыт HelpScreen, раз в 60 с, ≤ 10 раз
+            EM->>VO: speak(фраза поддержки)
+        end
+    else Уровень зелёный / жёлтый / оранжевый
+        SM-->>RA: Match(Sxx, level)
+        RA->>RL: check(Sxx, now)
+        alt ограничение действует
+            RL-->>RA: Suppressed(reason)
+            RA->>REC: Trigger(подавлено, reason)
+        else разрешено
+            RA->>LLM: daytimePrompt(payload) [тайм-аут 3 с]
+            alt ответ получен
+                LLM-->>RA: text
+                RA->>RF: filter + format + маркеры предположения
+                alt отклонено
+                    RA->>REC: ReplacementEvent
+                    RA->>RF: проверить staticPrompt
+                end
+            else нет ключа / сети / тайм-аут / ошибка
+                LLM-->>RA: BaseModeRequired
+                RA->>RF: проверить staticPrompt
+            end
+            alt итоговый текст проходит формат
+                RA->>VO: speak(text) [≤ t0 + 4 с]
+                VO-->>RA: completed
+                RA->>RL: recordCompleted(Sxx)
+                RA->>REC: Trigger(spoken, source)
+                RA->>EM: afterSpoken(level)
+                Note over EM: оранжевый: голосом предложить Куратора + кнопка ≤ 2 с
+            else статическая тоже не проходит
+                RA->>REC: Trigger(отклонено: нарушены ограничения формата)
+            end
+        end
+    end
+```
+
+### Вечерний диалог
+
+```mermaid
+sequenceDiagram
+    actor U as Пользователь
+    participant UI as EveningScreen/ViewModel
+    participant ED as EveningDialogueMachine
+    participant PA as PatternAnalyzer
+    participant LLM as LlmClient
+    participant RF as ResponseFilter
+    participant EM as EscalationManager
+    participant SS as SummarySigner
+    participant ST as SessionStore
+
+    U->>UI: «Начать» / нажатие на Вечернее_напоминание / открыть вечер в приложении
+    UI->>UI: ReminderController.onDialogueStarted() — отменить оставшиеся напоминания суток, итог «начат» (12.22)
+    UI->>ST: записи за сутки и 30 дней
+    UI->>PA: analyze(records, now)
+    PA-->>UI: Patterns + HistorySummary (≤ 2000 символов)
+    UI->>ED: start(agenda, patterns, summary, yesterdayPlan)
+    ED-->>UI: Stage1: оценка 1..5 (кнопки)
+    U->>UI: оценка
+    loop этапы 2–4
+        ED->>LLM: eveningTurn(stage, agenda, userText, summary) [10 с]
+        alt LLM недоступен
+            ED->>ED: шаблон Базового_режима
+        end
+        ED->>RF: filter + маркеры + баланс 4:1
+        ED-->>UI: реплика агента
+        U->>UI: ответ голосом/текстом / «Пропустить» / «Завершить»
+        UI->>ED: UserReply
+        alt сигнал опасности (список или dangerSignal=true)
+            ED->>EM: escalate(RED, S11)
+            Note over ED: этап прерван, только фразы 18.8
+        else правовой вопрос
+            ED-->>UI: «Это лучше уточнить у адвоката» (без LLM)
+        else описание ситуации (этап 3)
+            ED->>LLM: analyzeSituation(text) [10 с]
+            alt недоступен
+                ED->>ED: совпадение по Признакам → Безопасное_действие/бездействие
+            end
+        end
+    end
+    ED->>LLM: planTomorrow(...) [10 с]
+    alt отклонён проверкой 13.3 или недоступен
+        ED->>ED: BasePlanBuilder
+    end
+    ED->>ST: сохранить План_на_завтра (≤ 2 с, до 3 повторов)
+    ED-->>UI: Stage6: Итог_дня, «Сохранить с подписью» / «Без подписи»
+    U->>UI: выбор
+    opt с подписью
+        UI->>SS: sign(canonical(summary))
+        SS-->>UI: hash, signature, signedAt
+    end
+    UI->>ST: saveEveningRecord (атомарно, до 3 повторов)
+```
+
+### Вечернее напоминание
+
+Состояния `ReminderPolicy` для одних календарных суток D (n — номер показанного напоминания, s — число использованных отложений):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Scheduled: план на D, firstAt = D + Время_вечернего_диалога
+    Scheduled --> Shown1: Fire(D, 1)
+    Shown1 --> Snoozed1: Snooze (s = 1), nextAt = нажатие + 60 мин
+    Snoozed1 --> Shown2: Fire(D, 2)
+    Shown2 --> Snoozed2: Snooze (s = 2), nextAt = нажатие + 60 мин
+    Snoozed2 --> Shown3: Fire(D, 3), без кнопки «Отложить»
+    Shown1 --> Missed: Dismiss без отложения
+    Shown2 --> Missed: Dismiss без отложения
+    Shown3 --> Missed: Dismiss третьего
+    Scheduled --> Started: DialogueStarted
+    Shown1 --> Started: Start / DialogueStarted
+    Snoozed1 --> Started: DialogueStarted
+    Shown2 --> Started: Start / DialogueStarted
+    Snoozed2 --> Started: DialogueStarted
+    Shown3 --> Started: Start / DialogueStarted
+    Scheduled --> Missed: DeadlineReached
+    Shown1 --> Missed: DeadlineReached
+    Shown2 --> Missed: DeadlineReached
+    Shown3 --> Missed: DeadlineReached
+    Started --> [*]
+    Missed --> [*]
+```
+
+`Snoozed1` и `Snoozed2` не переходят в `Missed` по сроку, пока отложенное напоминание не показано: срок продлевается (конфликт 6, «Переход через полночь»).
+
+```mermaid
+sequenceDiagram
+    actor U as Пользователь
+    participant AM as AlarmManager
+    participant SS as SensorService (таймер сессии)
+    participant RR as ReminderReceiver
+    participant RC as ReminderController
+    participant RP as ReminderPolicy
+    participant LOG as ReminderLogStore
+
+    Note over RC: запуск процесса / смена пояса или времени / смена разрешения
+    RC->>RP: plan(settings, now, log)
+    RP-->>RC: ScheduleAlarm(D, n, at)
+    RC->>AM: setExactAndAllowWhileIdle или setAndAllowWhileIdle
+    par Активная_сессия идёт
+        SS->>RC: fire(D, n) в минуту at
+    and
+        AM->>RR: ALARM_FIRED(D, n)
+        RR->>RC: fire(D, n) (goAsync)
+    end
+    Note over SS,RR: оба источника могут сработать, показ один
+    RC->>LOG: claimShow(D, n)
+    alt занято впервые
+        LOG-->>RC: true
+        RC->>RP: reduce(Fire(D, n))
+        RP-->>RC: ShowNotification(snoozeAllowed = n ≤ 2), Log(shown)
+        RC->>AM: cancel(D, n)
+        RC->>U: уведомление «Начать» [+ «Отложить на 1 час»]
+    else уже показано другим источником
+        LOG-->>RC: false
+        Note over RC: ничего не показывается (12.25)
+    end
+    alt «Отложить на 1 час»
+        U->>RR: SNOOZE(D, n)
+        RR->>RC: snooze
+        RC->>RP: reduce(Snooze)
+        RP-->>RC: CancelNotification, ScheduleAlarm(D, n+1, нажатие + 60 мин), Log(snoozed)
+    else «Начать» или нажатие на уведомление
+        U->>RC: PendingIntent.getActivity → MainActivity → onDialogueStarted
+        RP-->>RC: Started, CancelAlarm, Log(«начат»)
+    else смахнуто
+        U->>RR: DISMISSED(D, n) (deleteIntent)
+        RP-->>RC: Missed, Log(«пропущен»)
+    end
+```
+
+## Components and Interfaces
+
+Пакет верхнего уровня — `app.companion`. Ниже — интерфейсы и ключевые сигнатуры. Все типы из `:core` не зависят от Android.
+
+### Структура проекта
+
+```
+PROJECT KIRO/
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle.properties
+├── gradle/libs.versions.toml
+├── build-logic/                       # convention-плагины: android-library, jvm-core, compose
+│   └── src/main/kotlin/*.gradle.kts
+├── README.md                          # раздел «Библиотека сценариев — черновик» (22.1)
+├── .kiro/steering/ethics-and-dialogue.md   # из разделов 0 и 4 документа (22.2)
+├── scenarios/                         # Библиотека_сценариев, один JSON на Сценарий (9.2)
+│   ├── S01-old-associates.json
+│   ├── S02-alcohol.json
+│   ├── ... S03..S13 ...
+│   ├── S14-success.json
+│   └── schema/scenario.schema.json
+├── lang/                              # Языковые_списки, резервные формулировки, шаблоны
+│   ├── uk.json
+│   ├── ru.json
+│   └── en.json
+├── config/
+│   ├── sign-detectors.json            # как обнаруживается каждый Признак
+│   ├── help-contacts.json             # Конфигурация_контактов_помощи (по умолчанию пустая)
+│   ├── substitutions.json             # утверждённые подстановки: {helpline_number}
+│   └── sources.json                   # каталог источников из разделов 2 и 8
+├── core/                              # JVM, без Android
+│   ├── build.gradle.kts               # задача generateBuiltInLibrary
+│   └── src/
+│       ├── main/kotlin/app/companion/core/
+│       │   ├── model/        Level.kt, Language.kt, AddressForm.kt, Scenario.kt, Sign.kt, Localized.kt
+│       │   ├── scenario/     ScenarioDto.kt, ScenarioParser.kt, ScenarioPrinter.kt, ScenarioValidator.kt, ScenarioLibrary.kt
+│       │   ├── lang/         LanguageLists.kt, LanguagePack.kt, TextNormalizer.kt, PhraseMatcher.kt, LanguageDetector.kt
+│       │   ├── signs/        SignDetectorConfig.kt, KeywordSignSource.kt, LoudnessAnalyzer.kt, ImageLabelMapper.kt, SignWindow.kt, DangerSignalDetector.kt
+│       │   ├── risk/         ScenarioMatcher.kt, PromptRateLimiter.kt, RiskAgent.kt, PromptSource.kt
+│       │   ├── filter/       ResponseFilter.kt, FormatChecker.kt, SentenceSplitter.kt, PhoneNumberScanner.kt, FallbackTexts.kt
+│       │   ├── llm/          LlmClient.kt, LlmPayload.kt, LlmResults.kt, PromptTemplates.kt, LlmRequestBuilder.kt, DisabledLlmClient.kt
+│       │   ├── escalation/   EscalationManager.kt, EscalationPolicy.kt, CuratorNotifier.kt, HelpContacts.kt, CallLauncher.kt
+│       │   ├── evening/      EveningDialogueMachine.kt, Stage.kt, Agenda.kt, FeedbackBalance.kt, LegalRouter.kt, WhyExplainer.kt, SituationAdvisor.kt, BaseModeTemplates.kt
+│       │   ├── plan/         BasePlanBuilder.kt, RecommendationChecker.kt, PlanExclusions.kt, HomePlanSelector.kt
+│       │   ├── history/      PatternAnalyzer.kt, HistorySummaryBuilder.kt
+│       │   ├── record/       SessionRecord.kt, EveningRecord.kt, RecordCodec.kt, RecordInvariants.kt, SessionRecorder.kt, SessionStore.kt
+│       │   ├── signing/      CanonicalJson.kt, DaySummaryCanonicalizer.kt, SummarySigner.kt, SignatureVerifier.kt
+│       │   ├── privacy/      Pixelator.kt, FaceBox.kt
+│       │   ├── session/      SessionStateMachine.kt, SessionEvent.kt
+│       │   ├── consent/      ConsentState.kt, ConsentPolicy.kt
+│       │   ├── retention/    RetentionPolicy.kt
+│       │   ├── reminder/     ReminderPolicy.kt, ReminderState.kt, ReminderLog.kt, ReminderLogStore.kt, ReminderController.kt
+│       │   └── time/         Clock.kt, TimeOfDay.kt
+│       ├── main/generated/   BuiltInLibrary.kt (генерируется из scenarios/ и lang/)
+│       ├── testFixtures/kotlin/app/companion/core/   Generators.kt (Arb), FakeLlmClient.kt, FakeClock.kt, InMemorySessionStore.kt
+│       └── test/kotlin/app/companion/core/            *PropertyTest.kt, *Test.kt, ContentValidationTest.kt
+├── data/                              # Android library
+│   └── src/main/kotlin/app/companion/data/
+│       ├── db/          CompanionDatabase.kt, RecordEntity.kt, RecordDao.kt, PlanMarkEntity.kt
+│       ├── crypto/      KeystoreAesCipher.kt, KeystoreEcSigner.kt
+│       ├── store/       EncryptedSessionStore.kt, OpenRecordJournal.kt, EncryptedReminderLogStore.kt
+│       ├── settings/    SettingsRepository.kt, SecretStore.kt, ConsentRepository.kt
+│       ├── export/      RecordExporter.kt
+│       └── work/        RetentionWorker.kt
+├── sensors/                           # Android library
+│   └── src/main/kotlin/app/companion/sensors/
+│       ├── SensorService.kt, SensorIndicator.kt, ServiceActions.kt
+│       ├── camera/      CameraController.kt, FrameThrottle.kt, BatteryMonitor.kt
+│       ├── privacy/     FaceAnonymizer.kt, AnonymizedFrame.kt
+│       └── labeling/    ImageLabelSignSource.kt
+├── speech/                            # Android library
+│   └── src/main/kotlin/app/companion/speech/
+│       ├── OnDeviceSpeechEngine.kt, RecognitionGate.kt
+│       ├── VoiceOutput.kt, TtsVoiceOutput.kt, AudioRouteMonitor.kt
+│       └── LanguageSupportChecker.kt
+├── llm/                               # Android library (OkHttp)
+│   └── src/main/kotlin/app/companion/llm/
+│       ├── OpenAiLlmClient.kt, OpenAiTransport.kt, OpenAiDto.kt, JsonSchemas.kt
+│       └── LlmClientSelector.kt
+├── ui/                                # Android library (Compose)
+│   └── src/main/kotlin/app/companion/ui/
+│       ├── language/ consent/ permissions/ home/ session/ evening/ records/ settings/ about/ help/
+│       └── theme/
+└── app/
+    ├── build.gradle.kts               # задача copyContentAssets: scenarios/, lang/, config/ → assets
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── res/xml/data_extraction_rules.xml, backup_rules.xml
+        └── kotlin/app/companion/
+            ├── CompanionApplication.kt, MainActivity.kt
+            ├── di/  CoreModule.kt, LlmModule.kt, DataModule.kt, SensorsModule.kt, EscalationModule.kt
+            ├── escalation/ AndroidCallLauncher.kt, HelpNotifier.kt, NoOpCuratorNotifier.kt
+            └── reminder/   EveningReminderScheduler.kt, ReminderReceiver.kt, ReminderNotifier.kt, AndroidReminderEffects.kt
+```
+
+**Встроенная библиотека (9.3, 9.10).** Источник истины — папка `scenarios/` в корне. Задача Gradle `copyContentAssets` кладёт её в assets APK, откуда `ScenarioLibrary` читает файлы при запуске (9.4). Задача `generateBuiltInLibrary` в `:core` встраивает те же JSON-строки в сгенерированный `BuiltInLibrary.kt`. Если assets не читаются или ни один Сценарий не загрузился, используется `BuiltInLibrary` (9.10). Сборка падает, если сгенерированная копия не разбирается без ошибок.
+
+### Фрагмент `gradle/libs.versions.toml`
+
+Версии указаны ориентировочно; при создании проекта фиксируются актуальные стабильные.
+
+```toml
+[versions]
+agp = "8.7.3"
+kotlin = "2.0.21"
+ksp = "2.0.21-1.0.28"
+coroutines = "1.9.0"
+serialization = "1.7.3"
+composeBom = "2024.12.01"
+hilt = "2.53"
+camerax = "1.4.1"
+mlkitFace = "16.1.7"
+mlkitLabel = "17.0.9"
+room = "2.6.1"
+datastore = "1.1.1"
+okhttp = "4.12.0"
+work = "2.10.0"
+kotest = "5.9.1"
+
+[libraries]
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+mlkit-face = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFace" }
+mlkit-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkitLabel" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+kotest-runner = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
+kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
+kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+```
+
+Модели ML Kit берутся в бандлированном варианте (`face-detection`, `image-labeling`), а не через Google Play Services: модель в APK и работает в режиме полёта с первого запуска (6.7).
+
+### Манифест (разрешения и сервис)
+
+```xml
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+<!-- Нет CALL_PHONE: звонки через ACTION_DIAL (2.5). Нет READ_PHONE_STATE: звонок определяется через AudioManager. -->
+<!-- Нет RECEIVE_BOOT_COMPLETED (нет в 2.5): после перезагрузки план напоминаний восстанавливается при запуске приложения. -->
+<!-- Нет USE_EXACT_ALARM: только для приложений-будильников и календарей. -->
+
+<application
+    android:allowBackup="false"
+    android:fullBackupContent="@xml/backup_rules"
+    android:dataExtractionRules="@xml/data_extraction_rules">
+    <service
+        android:name="app.companion.sensors.SensorService"
+        android:foregroundServiceType="camera|microphone"
+        android:exported="false"/>
+    <receiver
+        android:name="app.companion.reminder.ReminderReceiver"
+        android:exported="false">
+        <!-- Системные сообщения, разрешённые для получателей из манифеста. -->
+        <intent-filter>
+            <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            <action android:name="android.intent.action.TIME_SET"/>
+            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+        </intent-filter>
+    </receiver>
+</application>
+```
+
+`data_extraction_rules.xml` исключает домены `root`, `file`, `database`, `sharedpref`, `external` и для `cloud-backup`, и для `device-transfer` (15.2).
+
+### Время
+
+```kotlin
+// :core time/Clock.kt
+interface Clock {
+    fun now(): Instant          // java.time.Instant
+    fun zone(): ZoneId
+}
+data class Timestamp(val epochSeconds: Long, val zoneId: String)   // 14.4: точность 1 с + часовой пояс
+fun Timestamp.timeOfDay(): String   // "ЧЧ:ММ" для LLM и Повестки_вечера
+```
+
+### Модель контента и локализация
+
+```kotlin
+// :core model
+enum class Level(val rank: Int) { GREEN(0), YELLOW(1), ORANGE(2), RED(3) }
+@JvmInline value class Language(val tag: String)        // "uk", "ru", "en"
+enum class AddressForm { INFORMAL, FORMAL }              // «ты» / «вы»
+@JvmInline value class ScenarioId(val value: String)    // ^S\d{2,3}$
+@JvmInline value class SignId(val value: String)        // глобальный id Признака, напр. "drink_offer"
+typealias Localized = Map<Language, String>
+
+data class PromptVariants(val informal: String, val formal: String?)   // formal обязателен для uk и ru
+```
+
+```kotlin
+// :core lang/LanguagePack.kt — загружается из lang/{tag}.json
+data class LanguagePack(
+    val language: Language,
+    val lists: LanguageLists,
+    val fallbacks: FallbackTexts,          // Нейтральные_резервные_формулировки по типу и форме обращения
+    val templates: BaseModeTemplates,      // вопросы и реплики вечера в Базовом_режиме
+    val uiStringsComplete: Boolean,        // проверяется при сборке по ресурсам Android
+)
+
+data class LanguageLists(
+    val assumptionMarkers: List<String>,            // Список_маркеров_предположения
+    val forbidden: Map<ForbiddenCategory, List<String>>,  // Список_запрещённых_выражений, все словоформы
+    val actions: List<ActionEntry>,                 // Список_действий: лемма + словоформы
+    val supports: List<String>,                     // Список_опор
+    val praise: List<String>,                       // Список_похвалы
+    val dangerSignals: List<String>,                // Список_сигналов_опасности
+    val legalTopics: List<LegalTopic>,              // Список_правовых_тем (тема PUNISHMENT для 11.7)
+    val dismissCommands: List<String>,              // «Всё в порядке»
+    val whyPhrases: List<String>,                   // «Почему ты так сказал?»
+    val imperativeStarts: List<String>,             // глаголы повелительного наклонения для 13.3 (расширение дизайна)
+    val lawyerRedirects: List<String>,              // «Это лучше уточнить у адвоката»
+    val supportPhrases: List<String>,               // фразы поддержки красного экрана (18.8), по одному предложению
+    val stopwords: Set<String>,                     // для LanguageDetector
+)
+enum class ForbiddenCategory { LEGAL_GUARANTEE, EVASION_ADVICE, DIAGNOSIS, PUNISHMENT, ACCUSATION }
+data class ActionEntry(val lemma: String, val forms: List<String>)
+data class LegalTopic(val phrase: String, val kind: LegalKind)
+enum class LegalKind { LEGAL, PUNISHMENT }
+
+interface LocalizationManager {
+    val selected: StateFlow<Language>
+    val addressForm: StateFlow<AddressForm>
+    fun availableLanguages(): List<Language>       // 19.5: только языки с полным набором
+    fun pack(language: Language = selected.value): LanguagePack
+    suspend fun select(language: Language)          // 19.4
+    suspend fun selectAddressForm(form: AddressForm) // 11.4
+}
+```
+
+`imperativeStarts` — расширение Языковых_списков, нужное для проверки «начинается с глагола в повелительном наклонении» (13.3) на устройстве без морфологического анализатора.
+
+### Сопоставление фраз
+
+```kotlin
+// :core lang/TextNormalizer.kt, PhraseMatcher.kt
+object TextNormalizer {
+    /** NFC, нижний регистр по Locale.ROOT, апострофы ’ʼ' → ', дефисы сохраняются, прочая пунктуация → пробел. */
+    fun tokens(text: String): List<String>
+}
+class PhraseMatcher(phrases: Collection<String>) {
+    /** Совпадение — непрерывная последовательность токенов фразы среди токенов текста. */
+    fun findAll(text: String): List<String>
+    fun containsAny(text: String): Boolean
+}
+```
+
+Сравнение по токенам, а не по подстроке, исключает ложные срабатывания внутри слов («пить» в «пропить»). Словоформы перечислены явно в списках (17.2), поэтому стемминг не нужен.
+
+### Библиотека сценариев
+
+```kotlin
+// :core model/Scenario.kt
+data class Scenario(
+    val id: ScenarioId,
+    val name: Localized,
+    val signs: List<Sign>,                       // 1..50
+    val baseLevel: Level,
+    val elevation: Elevation?,                   // повышенный Уровень + повышающие Признаки
+    val staticPrompt: Map<Language, PromptVariants>,
+    val safeAction: Localized,
+    val safeInaction: Localized,
+    val escalation: Boolean,
+    val eveningQuestions: Map<Language, List<String>>,  // 1..5
+    val sources: List<String>,                   // id из config/sources.json, непустой
+    val riskFactors: List<RiskFactor>,           // необязательный, может быть пустым
+    val reviewStatus: ReviewStatus = ReviewStatus.DRAFT,
+)
+data class Sign(val id: SignId, val label: Localized)
+data class Elevation(val level: Level, val elevatingSigns: List<SignId>)
+enum class ReviewStatus { DRAFT, REVIEWED }
+enum class RiskFactor { ANTISOCIAL_HISTORY, ANTISOCIAL_PERSONALITY, ANTISOCIAL_ATTITUDES, ANTISOCIAL_PEERS, FAMILY, EDUCATION_WORK, LEISURE, SUBSTANCE_USE }
+```
+
+```kotlin
+// :core scenario
+data class ScenarioFile(val fileName: String, val content: String)
+
+sealed interface ScenarioError {
+    val fileName: String; val scenarioId: String?
+    data class Syntax(override val fileName: String, override val scenarioId: String?, val message: String) : ScenarioError
+    data class MissingField(override val fileName: String, override val scenarioId: String?, val field: String) : ScenarioError
+    data class OutOfBounds(override val fileName: String, override val scenarioId: String?, val field: String, val detail: String) : ScenarioError
+    data class MissingTranslation(override val fileName: String, override val scenarioId: String?, val field: String, val language: Language) : ScenarioError
+    data class InvalidElevation(override val fileName: String, override val scenarioId: String?, val detail: String) : ScenarioError
+    data class RedWithoutEscalation(override val fileName: String, override val scenarioId: String?) : ScenarioError
+    data class ForbiddenInPrompt(override val fileName: String, override val scenarioId: String?, val language: Language, val category: ForbiddenCategory) : ScenarioError
+    data class UnknownSubstitution(override val fileName: String, override val scenarioId: String?, val language: Language, val placeholder: String) : ScenarioError
+    data class DuplicateId(override val fileName: String, override val scenarioId: String, val files: List<String>) : ScenarioError
+}
+
+data class ParseResult(val scenarios: List<Scenario>, val errors: List<ScenarioError>)
+
+class ScenarioParser(
+    private val requiredLanguages: Set<Language>,          // Обязательные_языки
+    private val languagePacks: Map<Language, LanguagePack>,// для проверки запрещённых выражений (9.8)
+    private val allowedSubstitutions: Set<String>,         // {helpline_number}
+    private val knownSources: Set<String>,
+) {
+    /** Файлы сортируются по имени лексикографически; при дубликате id побеждает первый (9.9). */
+    fun parse(files: List<ScenarioFile>): ParseResult
+}
+
+class ScenarioPrinter {
+    /** Имя файла: "{id}.json"; вывод — pretty JSON с фиксированным порядком ключей. */
+    fun print(scenarios: List<Scenario>): List<ScenarioFile>
+}
+
+interface ScenarioLibrary {
+    val scenarios: List<Scenario>            // отсортированы по id
+    val loadErrors: List<ScenarioError>
+    val usedBuiltIn: Boolean
+    fun byId(id: ScenarioId): Scenario?
+}
+```
+
+Проверки валидатора (9.1, 9.5–9.8): регулярное выражение id `^S\d{2,3}$`; длины полей; число предложений Статической_подсказки ≤ 2 через `SentenceSplitter`; наличие `formal` для uk и ru; повышенный Уровень строго выше базового и все повышающие Признаки есть в списке Признаков; красный базовый или повышенный Уровень требует `escalation = true`; подстановки вида `{name}` только из `substitutions.json`; запрещённые выражения языка в Статической_подсказке. Маркеры предположения в Статических_подсказках не проверяются (9.13).
+
+### Признаки
+
+```kotlin
+// :core signs
+data class SignDetectorConfig(
+    val keywordSigns: List<KeywordSign>,        // SignId + фразы на каждом языке
+    val imageLabelSigns: List<ImageLabelSign>,  // SignId + метки ML Kit + минимальная уверенность
+    val loudness: LoudnessConfig,               // SignId "loud_voices", порог дБ, длительность
+)
+data class KeywordSign(val sign: SignId, val phrases: Map<Language, List<String>>)
+data class ImageLabelSign(val sign: SignId, val mlKitLabels: List<String>, val minConfidence: Float)
+data class LoudnessConfig(val sign: SignId, val thresholdDb: Float, val minDurationMs: Long)
+
+class KeywordSignSource(config: SignDetectorConfig) {
+    /** Расшифровка не сохраняется: метод возвращает только Признаки. */
+    fun detect(transcript: String, language: Language): Set<SignId>
+}
+class ImageLabelMapper(config: SignDetectorConfig) {
+    fun map(labels: List<Pair<String, Float>>): Set<SignId>
+}
+class LoudnessAnalyzer(config: LoudnessConfig, clock: Clock) {
+    fun onRms(rmsDb: Float): SignId?            // Признак, если порог держится minDurationMs
+}
+class DangerSignalDetector(packs: Map<Language, LanguagePack>) {
+    fun isDanger(text: String, language: Language): Boolean
+}
+class SignWindow(private val windowMs: Long = 10_000, private val clock: Clock) {
+    /** Добавляет Признак, удаляет устаревшие, возвращает текущий набор. */
+    fun add(signs: Set<SignId>): Set<SignId>
+    fun clear()
+}
+```
+
+Сигнал опасности добавляет в окно специальный Признак `danger_signal`, который входит в список Признаков S11. Поэтому S11 выбирается через тот же `ScenarioMatcher` (18.7, О9).
+
+### Risk_Agent
+
+```kotlin
+// :core risk/ScenarioMatcher.kt
+data class Match(val scenario: Scenario, val level: Level)
+class ScenarioMatcher(private val library: ScenarioLibrary) {
+    /**
+     * Сценарий совпал, если хотя бы один его Признак есть в наборе.
+     * Уровень = elevation.level, если есть повышающий Признак, иначе baseLevel.
+     * Выбор: максимальный Уровень, при равенстве — лексикографически наименьший id.
+     */
+    fun select(signs: Set<SignId>): Match?
+}
+
+// :core risk/PromptRateLimiter.kt
+enum class SuppressionReason { SCENARIO_REPEAT, HOURLY_LIMIT, USER_DISMISSED }
+sealed interface RateDecision { data object Allowed : RateDecision; data class Suppressed(val reason: SuppressionReason) : RateDecision }
+class PromptRateLimiter(
+    private val repeatCooldown: Duration = 600.seconds,
+    private val hourlyLimit: Int = 6,
+    private val window: Duration = 60.minutes,
+    private val dismissCooldown: Duration = 1800.seconds,
+) {
+    fun check(id: ScenarioId, level: Level, now: Instant): RateDecision   // RED → всегда Allowed (18.9)
+    fun onCompleted(id: ScenarioId, level: Level, at: Instant)            // учитываются только завершённые (10.6)
+    fun onDismissed(id: ScenarioId, at: Instant)
+    fun canDismiss(lastCompletedAt: Instant, now: Instant): Boolean       // окно 30 с (10.10)
+}
+
+// :core risk/PromptSource.kt
+enum class TextSource { LLM, STATIC }
+sealed interface PromptOutcome {
+    data class Speak(val text: String, val source: TextSource, val replacements: List<ReplacementEvent>) : PromptOutcome
+    data class RejectedFormat(val replacements: List<ReplacementEvent>) : PromptOutcome   // 10.4
+}
+class PromptSource(
+    private val llm: LlmClient,
+    private val filter: ResponseFilter,
+    private val format: FormatChecker,
+    private val requestBuilder: LlmRequestBuilder,
+    private val helpContacts: () -> HelpContacts,
+) {
+    suspend fun dayPrompt(match: Match, signs: Set<SignId>, ctx: DialogueContext, now: Timestamp): PromptOutcome
+    fun staticPrompt(match: Match, ctx: DialogueContext): String   // с подстановкой {helpline_number} или вариант S11 без номера
+}
+
+// :core risk/RiskAgent.kt
+class RiskAgent(
+    private val matcher: ScenarioMatcher,
+    private val limiter: PromptRateLimiter,
+    private val prompts: PromptSource,
+    private val voice: VoiceOutput,
+    private val escalation: EscalationManager,
+    private val recorder: SessionRecorder,
+    private val agenda: AgendaCollector,
+    private val clock: Clock,
+    private val context: () -> DialogueContext,
+) {
+    suspend fun onSigns(signs: Set<SignId>)
+    fun onUserUtterance(text: String)     // команда отклонения (10.10); текст сразу отбрасывается
+}
+
+data class DialogueContext(val language: Language, val addressForm: AddressForm, val pack: LanguagePack)
+```
+
+Порядок обработки в `onSigns` повторяет диаграмму «Дневная подсказка». Для красного Уровня `RiskAgent` не вызывает `LlmClient` и не проверяет ограничения частоты. Тайм-аут 4 с (10.2) обеспечивается бюджетом: LLM 3 с + фильтр 300 мс + запас.
+
+### Голос и речь (интерфейсы в `:core`, реализации в `:speech`)
+
+```kotlin
+// :core
+sealed interface SpeakResult { data object Completed : SpeakResult; data object NotStarted : SpeakResult; data class Failed(val fallbackShown: Boolean) : SpeakResult }
+interface VoiceOutput {
+    /** Возвращается после окончания речи. NotStarted — не началась за 3 с (10.13). */
+    suspend fun speak(text: String, language: Language): SpeakResult
+    fun stop()
+    val speaking: StateFlow<Boolean>
+}
+interface SpeechEngine {
+    val fragments: Flow<String>          // непустые фрагменты (7.2)
+    val rms: Flow<Float>
+    val status: StateFlow<SpeechStatus>  // ACTIVE, PAUSED, UNAVAILABLE_LANGUAGE, TEMPORARILY_UNAVAILABLE, MIC_BUSY
+    fun start(language: Language)
+    fun pause()
+    fun stop()
+}
+```
+
+`:speech`:
+
+- `OnDeviceSpeechEngine` создаёт `SpeechRecognizer.createOnDeviceSpeechRecognizer`, язык через `EXTRA_LANGUAGE` (`uk-UA`, `ru-RU`, `en-US`), `EXTRA_PARTIAL_RESULTS = true`. Перезапуск ≤ 2 с после ошибки; счётчик подряд идущих неудач, при 3 — `TEMPORARILY_UNAVAILABLE` до конца сессии (7.5). Счётчик сбрасывается после успешного фрагмента.
+- `RecognitionGate` подписан на `VoiceOutput.speaking`: на время речи вызывает `cancel()`, перезапуск через 500 мс после окончания (8.2).
+- `LanguageSupportChecker` вызывает `checkRecognitionSupport` и проверяет `installedOnDeviceLanguages` (7.4).
+- `TtsVoiceOutput` — `TextToSpeech` с `AudioAttributes.USAGE_ASSISTANT`; инициализация ждёт до 5 с (8.7); громкость через `KEY_PARAM_VOLUME`, скорость через `setSpeechRate` (8.5). Аудиофокус `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`; при потере фокуса речь останавливается, запоминается позиция из `onRangeStart`, после возврата фокуса остаток произносится заново (5.9). При ошибке TTS — уведомление с полным текстом и вибрацией 300 мс (8.7, 8.8).
+- `AudioRouteMonitor`: `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` для наушников; Android сам направляет звук в подключённые наушники (8.3). `ACTION_AUDIO_BECOMING_NOISY` останавливает текущую Подсказку без переключения на динамик (8.4). `AudioManager.addOnModeChangedListener` определяет звонок (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) без `READ_PHONE_STATE` (5.8).
+
+### Датчики (`:sensors`)
+
+```kotlin
+class SensorService : LifecycleService() {
+    // Действия Intent: START, PAUSE, PAUSE_FOR(minutes), RESUME, STOP, INDICATOR_DISMISSED
+    // 1) startForeground(indicator, CAMERA|MICROPHONE) — до захвата (4.2)
+    // 2) исполняет эффекты SessionStateMachine
+}
+class FaceAnonymizer internal constructor(private val detector: FaceDetector, private val pixelator: Pixelator) {
+    /** Единственное место, где доступен ImageProxy. ImageProxy закрывается сразу после копирования в Bitmap. */
+    suspend fun anonymize(image: ImageProxy): AnonymizedFrame?    // null — сбой или > 500 мс (6.3)
+}
+class AnonymizedFrame internal constructor(val bitmap: Bitmap, val capturedAt: Long) : AutoCloseable {
+    override fun close()   // recycle(); вызывается ≤ 1 с после анализа (6.5)
+}
+class ImageLabelSignSource(private val labeler: ImageLabeler, private val mapper: ImageLabelMapper) {
+    suspend fun detect(frame: AnonymizedFrame): Set<SignId>
+}
+class FrameThrottle(var targetFps: Int = 2)   // 1 к/с при заряде < 15 %, возврат при ≥ 20 % или зарядке (5.6)
+```
+
+Конструктор `AnonymizedFrame` объявлен `internal`, поэтому никакой модуль, кроме `:sensors`, не может создать «анонимизированный» кадр из сырого (6.2). `FaceDetectorOptions`: `PERFORMANCE_MODE_FAST`, `setMinFaceSize`, без landmarks, без classification, без contours, без tracking (6.10). Области лиц меньше 32×32 пикселей игнорируются по условию 6.1, но детектор настроен на минимальный размер с запасом.
+
+```kotlin
+// :core privacy/Pixelator.kt — чистая логика для PBT
+data class FaceBox(val left: Int, val top: Int, val width: Int, val height: Int)
+class Pixelator(private val blocksAcross: Int = 6) {
+    /** Расширяет рамку на 20 % по ширине и высоте с обрезкой по краям кадра. */
+    fun expand(box: FaceBox, frameW: Int, frameH: Int): FaceBox
+    /** Заполняет каждый блок средним цветом; изменяет pixels на месте. */
+    fun pixelate(pixels: IntArray, frameW: Int, frameH: Int, region: FaceBox)
+}
+```
+
+Шесть блоков по ширине лица убирают черты, по которым работает детектор. Необратимость (6.4) проверяется инструментальным тестом с ML Kit на устройстве.
+
+Камера: `ImageAnalysis` с `STRATEGY_KEEP_ONLY_LATEST`, привязка к `LifecycleService`. Повтор подключения каждые 60 с при занятой камере (5.4) через `CameraX` `CameraState` и таймер. Батарея — `ACTION_BATTERY_CHANGED`.
+
+### Response_Filter и проверка формата
+
+```kotlin
+// :core filter
+enum class TextType { PROMPT, QUESTION, ANSWER, RECOMMENDATION }
+sealed interface Violation {
+    data class Forbidden(val category: ForbiddenCategory, val phrase: String) : Violation
+    data class UnknownPhone(val digits: String) : Violation
+    data class WrongLanguage(val detected: Language?) : Violation
+    data object MissingAssumptionMarker : Violation
+    data object Timeout : Violation
+}
+sealed interface FilterResult { data object Pass : FilterResult; data class Reject(val violation: Violation) : FilterResult }
+
+data class FilterInput(
+    val text: String,
+    val type: TextType,
+    val language: Language,
+    val fromLlm: Boolean,
+    val requireAssumptionMarker: Boolean,   // 11.1: тексты LLM по жёлтому/оранжевому/красному и вечерние о Сценарии
+)
+
+class ResponseFilter(
+    private val packs: Map<Language, LanguagePack>,
+    private val detector: LanguageDetector,
+    private val allowedPhones: () -> Set<String>,     // нормализованные цифры: помощь + Куратор + Доверенное_лицо
+) {
+    fun check(input: FilterInput): FilterResult                       // чистая, синхронная
+    suspend fun checkWithin(input: FilterInput, budget: Duration = 300.milliseconds): FilterResult  // Timeout → Reject (17.8)
+}
+
+class PhoneNumberScanner { fun scan(text: String): List<String> }   // группы ≥ 3 цифр с разделителями «+ - ( ) пробел»
+
+interface LanguageDetector { fun detect(text: String): Language? }   // null — не определён
+class HeuristicLanguageDetector(packs: Map<Language, LanguagePack>) : LanguageDetector
+```
+
+`HeuristicLanguageDetector` работает на устройстве и детерминирован: латиница → `en`; кириллица с буквами `і ї є ґ` → `uk`; с `ы э ё ъ` → `ru`; иначе — по доле стоп-слов из `stopwords`. Если язык не определён (`null`), текст не отклоняется по 17.4: отклонение только при уверенно определённом другом языке. Это защищает от ложных отказов на коротких фразах.
+
+```kotlin
+data class FormatReport(val sentences: Int, val actions: List<String>, val supports: List<String>) {
+    val ok: Boolean get() = sentences <= 2 && actions.size == 1 && supports.size <= 1
+}
+class FormatChecker(private val packs: Map<Language, LanguagePack>) {
+    fun checkPrompt(text: String, language: Language): FormatReport            // 23.1
+    fun checkRecommendation(text: String, language: Language, situationTerms: List<String>?): Boolean  // 13.3
+    fun containsAction(text: String, language: Language): Boolean              // 12.6
+}
+object SentenceSplitter { fun count(text: String): Int }   // «.», «!», «?» или конец текста; многоточие = один конец
+```
+
+Действия считаются по леммам: «уйди» и «уйдите» относятся к одной лемме `уйти`, повтор одной леммы — одно действие.
+
+### Клиент языковой модели
+
+```kotlin
+// :core llm/LlmPayload.kt — разрешённый перечень полей (16.5). Других полей нет.
+@Serializable
+data class LlmPayload(
+    val task: LlmTask,
+    val scenarioId: String? = null,
+    val scenarioName: String? = null,
+    val level: Level? = null,
+    val signLabels: List<String> = emptyList(),
+    val timeOfDay: String? = null,            // "ЧЧ:ММ"
+    val language: String,
+    val addressForm: AddressForm,
+    val rules: CommunicationRules,            // правила 11.3 + Список_действий и Список_опор
+    val userText: String? = null,             // собственный текст из текущего вечернего диалога
+    val historySummary: String? = null,       // Сводка_истории ≤ 2000 символов
+    val agenda: List<AgendaItemPayload> = emptyList(),   // id/название/Уровень/метки/ЧЧ:ММ — поля из того же перечня
+    val eveningStage: Int? = null,            // номер этапа — служебное поле протокола
+)
+@Serializable data class AgendaItemPayload(val scenarioId: String, val scenarioName: String, val level: Level, val signLabels: List<String>, val timeOfDay: String)
+@Serializable data class CommunicationRules(val maxSentences: Int = 2, val actions: List<String>, val supports: List<String>, val requireAssumption: Boolean, val forbidAccusations: Boolean = true)
+enum class LlmTask { DAYTIME_PROMPT, EVENING_TURN, SITUATION_ANALYSIS, PLAN_TOMORROW }
+
+sealed interface LlmResult<out T> {
+    data class Ok<T>(val value: T) : LlmResult<T>
+    data class BaseModeRequired(val reason: BaseModeReason) : LlmResult<Nothing>
+}
+enum class BaseModeReason { NO_KEY, NO_CONSENT, NO_NETWORK, KEY_INVALID, TIMEOUT, HTTP_ERROR, NETWORK_ERROR, BAD_FORMAT }
+
+data class DaytimeReply(val text: String)
+data class EveningTurnReply(val kind: TurnKind, val text: String, val isLegalQuestion: Boolean, val dangerSignal: Boolean, val aboutScenario: Boolean)
+enum class TurnKind { QUESTION, POSITIVE, REMARK, ANSWER }
+data class SituationReply(val advice: String, val dangerSignal: Boolean, val isLegalQuestion: Boolean)
+data class PlanReply(val recommendations: List<PlannedRecommendation>, val callRole: ContactRole, val avoid: List<String>)
+data class PlannedRecommendation(val text: String, val scenarioId: String?)
+
+interface LlmClient {
+    val mode: StateFlow<LlmMode>      // ONLINE, BASE_MODE(reason) — для статуса в настройках (16.4)
+    suspend fun daytimePrompt(payload: LlmPayload): LlmResult<DaytimeReply>        // тайм-аут 3 с
+    suspend fun eveningTurn(payload: LlmPayload): LlmResult<EveningTurnReply>      // 10 с
+    suspend fun analyzeSituation(payload: LlmPayload): LlmResult<SituationReply>   // 10 с
+    suspend fun planTomorrow(payload: LlmPayload): LlmResult<PlanReply>            // 10 с
+}
+
+class LlmRequestBuilder(private val packs: Map<Language, LanguagePack>) {
+    fun daytime(match: Match, signs: Set<SignId>, ctx: DialogueContext, at: Timestamp): LlmPayload
+    fun eveningTurn(stage: Stage, agenda: List<AgendaItem>, userText: String?, summary: String?, ctx: DialogueContext): LlmPayload
+    fun situation(userText: String, summary: String?, ctx: DialogueContext): LlmPayload
+    fun plan(agenda: List<AgendaItem>, answers: String, summary: String?, ctx: DialogueContext): LlmPayload
+}
+```
+
+Реализации:
+
+- `DisabledLlmClient` (`:core`) — всегда `BaseModeRequired(reason)`.
+- `FakeLlmClient` (`:core` testFixtures) — программируемые ответы, задержки и ошибки; журнал полученных `LlmPayload`.
+- `OpenAiLlmClient` (`:llm`) — проверяет ключ, `Согласие_на_OpenAI` и `ConnectivityManager` до запроса (16.4). Запрос — `POST https://api.openai.com/v1/chat/completions`, `model` из настроек (16.10), `store: false`, `temperature: 0.3`, `response_format: {"type":"json_schema", "json_schema": {..., "strict": true}}`. Сообщения: `system` — шаблон задачи, `user` — `Json.encodeToString(LlmPayload)`. Тайм-аут `withTimeout` + `OkHttpClient.callTimeout`. HTTP 401 → `KEY_INVALID`, ключ помечается недействительным, одно сообщение Пользователю (16.9). Повторных запросов нет (16.6). Ответ разбирается в DTO; ошибка разбора → `BAD_FORMAT`. Затем результат проходит `ResponseFilter` и проверку формата в вызывающем компоненте (16.7).
+- `LlmClientSelector` (`:llm`) — отдаёт `OpenAiLlmClient` или `DisabledLlmClient` по наличию ключа и согласия; изменение применяется к запросам, начатым позже чем через 1 с (1.13).
+
+`OpenAiTransport` — единственное место, знающее формат API OpenAI. Переход на Responses API затрагивает только его.
+
+### Шаблоны системных промптов
+
+Шаблоны лежат в `:core` `PromptTemplates.kt` на английском (точнее соблюдаются моделью), язык ответа задаётся полем `language`. Общий блок правил включается во все четыре шаблона:
+
+```text
+COMMON RULES (from the Companion ethics document, sections 0 and 4):
+- You are a calm, respectful mentor, never a guard. Address the user with the form given in addressForm
+  ("INFORMAL" = ты/ти, "FORMAL" = ви/вы; for English use plain "you").
+- Reply ONLY in the language given in `language`.
+- Use tentative language ("it seems", "perhaps"; use the assumption markers of the language). Never accuse.
+- You are not a lawyer. Never give legal guarantees, never promise outcomes, never assess legality.
+  For legal questions set isLegalQuestion=true and do not answer them.
+- Never advise hiding anything from supervision, lying, destroying items, avoiding checks or appointments.
+- You do not decide punishment and never state what punishment will follow.
+- Never diagnose addiction or mental disorders.
+- Never output phone numbers.
+- If the text mentions harm to self or others, set dangerSignal=true and keep text to one calm sentence.
+- Allowed safe actions: {rules.actions}. Allowed supports (whom to call): {rules.supports}.
+```
+
+1. **DAYTIME_PROMPT** (`json_schema`: `{ "text": string }`):
+
+```text
+TASK: Write one short spoken prompt for the scenario {scenarioId} "{scenarioName}" (level {level})
+observed at {timeOfDay} with possible signs: {signLabels}.
+Formula: name the situation or feeling tentatively; offer exactly ONE safe action from the allowed list;
+optionally ONE support from the allowed list; at most 2 sentences; optionally mention we will talk tonight.
+For GREEN level: praise the success using warm words, no request to contact anyone.
+```
+
+2. **EVENING_TURN** (`{ "kind": "QUESTION|POSITIVE|REMARK|ANSWER", "text": string, "isLegalQuestion": bool, "dangerSignal": bool, "aboutScenario": bool }`):
+
+```text
+TASK: You lead an evening review of the day, stage {eveningStage} of 6:
+1 day rating, 2 what went well (start with the good, name successes from agenda), 3 difficult moments
+(for each agenda item: situation, feeling, what was done, what could be different), 4 user's questions,
+5 plan, 6 summary. Use motivational interviewing: open questions (not answerable by yes/no),
+reflect what the user said, support autonomy, ask "what matters to you now?" at stage 2 or 3.
+Answer user questions ONLY from the agenda and historySummary; if the answer is not there, say so and
+suggest discussing it with the curator or a trusted person. Mention recurring patterns tentatively.
+Prefer POSITIVE turns; a REMARK is a gentle note on what could be done differently.
+```
+
+3. **SITUATION_ANALYSIS** (`{ "advice": string, "dangerSignal": bool, "isLegalQuestion": bool }`):
+
+```text
+TASK: The user described an act or situation in userText. Reflect it without judgement, then give
+advice of at most 3 sentences containing at least one safe action from the allowed list and,
+if useful, one support. Use historySummary for context only.
+```
+
+4. **PLAN_TOMORROW** (`{ "recommendations": [{ "text": string, "scenarioId": string|null }], "callRole": "CURATOR|TRUSTED_PERSON", "avoid": [string] }`):
+
+```text
+TASK: Make a plan for tomorrow: 1 to 3 recommendations, each ONE action, 1–30 words, starting with an
+imperative verb, naming the situation it refers to (use the scenario name from the agenda) and its scenarioId;
+choose callRole; 0 to 3 short "avoid" items. Prioritise recurring patterns from historySummary.
+```
+
+### Escalation_Manager
+
+```kotlin
+// :core escalation
+enum class ContactRole { CURATOR, TRUSTED_PERSON, HELPLINE, EMERGENCY }
+data class HelpContacts(
+    val curator: String?, val trustedPerson: String?,
+    val helpline: VerifiedNumber?, val emergency: VerifiedNumber?,
+)
+data class VerifiedNumber(val number: String, val verifiedAt: LocalDate, val source: String)
+
+enum class CuratorNotifyStatus { NOT_ENABLED, SENT, NOT_DELIVERED }
+interface CuratorNotifier {
+    val available: Boolean
+    suspend fun notify(scenarioName: String, at: Timestamp): Boolean   // только факт красного Уровня, название, время (18.5)
+}
+interface CallLauncher { fun dial(role: ContactRole) }              // ACTION_DIAL с tel:
+interface HelpUi {
+    fun showOrangeOffer(buttons: Set<ContactRole>)
+    fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?)
+    fun showCuratorNotNotified()
+    val userFeelsBetter: Flow<Unit>
+    val dialedRoles: Flow<ContactRole>
+}
+
+class EscalationPolicy {
+    /** Чистая функция: какие кнопки показать (18.4, 18.11, 18.13, ОД-решение 7). */
+    fun buttons(level: Level, contacts: HelpContacts): Set<ContactRole>
+    fun staleWarning(contacts: HelpContacts, today: LocalDate): Boolean   // > 180 дней (18.12)
+}
+
+class EscalationManager(
+    private val policy: EscalationPolicy,
+    private val notifier: CuratorNotifier,
+    private val ui: HelpUi,
+    private val voice: VoiceOutput,
+    private val recorder: SessionRecorder,
+    private val consent: () -> ConsentState,
+    private val contacts: () -> HelpContacts,
+    private val clock: Clock,
+    private val scope: CoroutineScope,
+) {
+    suspend fun onRed(scenario: Scenario, ctx: DialogueContext)          // 18.4–18.8, 18.10
+    suspend fun afterSpoken(match: Match, ctx: DialogueContext)          // зелёный/жёлтый: ничего; оранжевый: 18.3
+}
+```
+
+`NoOpCuratorNotifier` (`available = false`) поставляется по умолчанию (О2). Пока канал не реализован, переключатель Согласия_на_уведомление_куратора в настройках неактивен с пояснением «Канал уведомления не настроен». Если согласие включено, а отправка вернула `false`, статус `NOT_DELIVERED` и сообщение по 18.6.
+
+### Вечерний диалог
+
+```kotlin
+// :core evening
+enum class Stage(val number: Int) { RATING(1), WENT_WELL(2), DIFFICULT(3), QUESTIONS(4), PLAN(5), SUMMARY(6) }
+
+data class AgendaItem(val scenarioId: ScenarioId, val scenarioName: String, val level: Level, val signLabels: List<String>, val at: Timestamp, val success: Boolean)
+
+sealed interface DialogueInput {
+    data class Rating(val raw: String) : DialogueInput            // голос или кнопка
+    data class UserText(val text: String) : DialogueInput
+    data object Skip : DialogueInput
+    data object Finish : DialogueInput
+    data object NotRecognized : DialogueInput                     // 12.15
+    data class LlmTurn(val result: LlmResult<EveningTurnReply>) : DialogueInput
+    data class LlmSituation(val result: LlmResult<SituationReply>) : DialogueInput
+    data class LlmPlan(val result: LlmResult<PlanReply>) : DialogueInput
+    data class SignChoice(val signed: Boolean?) : DialogueInput   // null — закрыл без выбора (21.4)
+}
+sealed interface DialogueEffect {
+    data class ShowAgentTurn(val turn: Turn) : DialogueEffect
+    data class RequestLlm(val payload: LlmPayload) : DialogueEffect
+    data class Escalate(val scenario: ScenarioId) : DialogueEffect
+    data class SavePlan(val plan: TomorrowPlan) : DialogueEffect
+    data class AskSignature(val summary: DaySummary) : DialogueEffect
+    data class SaveRecord(val record: EveningRecord) : DialogueEffect
+    data object ShowRatingButtons : DialogueEffect
+}
+
+class EveningDialogueMachine(
+    private val library: ScenarioLibrary,
+    private val ctx: DialogueContext,
+    private val filter: ResponseFilter,
+    private val format: FormatChecker,
+    private val legal: LegalRouter,
+    private val danger: DangerSignalDetector,
+    private val why: WhyExplainer,
+    private val planBuilder: BasePlanBuilder,
+    private val requests: LlmRequestBuilder,
+    private val clock: Clock,
+) {
+    val state: EveningState
+    fun start(input: EveningInput): List<DialogueEffect>
+    fun handle(event: DialogueInput): List<DialogueEffect>
+}
+data class EveningInput(
+    val todayRecords: List<SessionRecord>, val agenda: List<AgendaItem>,
+    val patterns: List<Pattern>, val historySummary: String,
+    val yesterdayDone: List<Recommendation>, val excluded: PlanExclusions, val llmAvailable: Boolean,
+)
+
+class FeedbackBalance {
+    var positives: Int; var remarks: Int
+    fun onPositive()
+    /** Замечание допускается, только если positives ≥ 4 × (remarks + 1). */
+    fun tryRemark(): Boolean
+}
+class LegalRouter(packs: Map<Language, LanguagePack>) {
+    fun classify(text: String, language: Language): LegalKind?
+    fun reply(kind: LegalKind, ctx: DialogueContext): String   // перенаправление к адвокату / «ИИ не решает вопросы наказания…»
+}
+class WhyExplainer { fun explain(trigger: TriggerEntry, scenario: Scenario, ctx: DialogueContext): String }   // 12.9, на устройстве
+class SituationAdvisor(matcher: KeywordSignSource, scenarioMatcher: ScenarioMatcher) {
+    fun baseAdvice(text: String, ctx: DialogueContext): String   // 12.7
+}
+```
+
+Правила автомата:
+
+- Этапы идут строго 1→6 (12.2). «Завершить диалог» на любом этапе даёт `SaveRecord` с уже состоявшейся частью (12.12).
+- Каждая реплика агента проходит `ResponseFilter`; для реплик о Сценарии из LLM (`aboutScenario = true`) требуется маркер предположения (11.1). Отказ → Нейтральная_резервная_формулировка того же типа (11.2, 17.6).
+- `REMARK` от LLM пропускается только при `FeedbackBalance.tryRemark()`; иначе отбрасывается до показа (11.5). Положительными откликами считаются: названные успехи этапа 2, отмеченное отсутствие срабатываний, реплики `POSITIVE`.
+- Каждый ввод Пользователя сначала проверяется `DangerSignalDetector` (12.18), затем `LegalRouter` (11.6, 11.7, без вызова LLM), затем фразами «почему ты так сказал?» (12.9), и только потом уходит в LLM. Флаги `dangerSignal` и `isLegalQuestion` из ответа LLM обрабатываются так же.
+- Этап 3: не более 5 срабатываний в хронологическом порядке, название и `ЧЧ:ММ`; паттерны (20.4) называются в предположительной форме шаблоном Базового_режима или LLM.
+- В Базовом_режиме вопросы берутся из `eveningQuestions` Сценариев и `BaseModeTemplates`; в UI показывается отметка «базовый режим» (12.17).
+
+### Вечернее напоминание
+
+Вся логика напоминания — чистый автомат `ReminderPolicy` в `:core`. Android-часть только исполняет эффекты.
+
+```kotlin
+// :core reminder/ReminderState.kt
+data class ReminderKey(val day: LocalDate, val ordinal: Int)      // сутки D исходного времени + номер показа 1..3
+
+sealed interface ReminderState {
+    val day: LocalDate
+    data class Scheduled(override val day: LocalDate, val firstAt: Instant) : ReminderState
+    data class Shown(override val day: LocalDate, val ordinal: Int, val shownAt: Instant, val snoozeOffered: Boolean) : ReminderState
+    data class Snoozed(override val day: LocalDate, val snoozesUsed: Int, val nextAt: Instant) : ReminderState   // 1..2
+    data class Started(override val day: LocalDate, val at: Instant) : ReminderState
+    data class Missed(override val day: LocalDate, val at: Instant, val reason: MissReason) : ReminderState
+}
+enum class MissReason { DISMISSED_WITHOUT_SNOOZE, DISMISSED_FINAL, NOT_STARTED_BY_DEADLINE }
+
+sealed interface ReminderEvent {
+    data class Fire(val key: ReminderKey) : ReminderEvent          // от AlarmManager или таймера Sensor_Service
+    data object Snooze : ReminderEvent                             // «Отложить на 1 час»
+    data object Dismiss : ReminderEvent                            // уведомление смахнуто (deleteIntent)
+    data object DialogueStarted : ReminderEvent                    // «Начать», нажатие на уведомление или запуск вечера из приложения
+    data object DeadlineReached : ReminderEvent
+}
+sealed interface ReminderEffect {
+    data class ScheduleAlarm(val key: ReminderKey, val at: Instant) : ReminderEffect
+    data class CancelAlarm(val key: ReminderKey) : ReminderEffect
+    data class ShowNotification(val key: ReminderKey, val snoozeAllowed: Boolean) : ReminderEffect
+    data class CancelNotification(val key: ReminderKey) : ReminderEffect
+    data class ScheduleDeadline(val day: LocalDate, val at: Instant) : ReminderEffect
+    data class Log(val entry: ReminderLogEntry) : ReminderEffect
+}
+
+// :core reminder/ReminderPolicy.kt
+object ReminderPolicy {
+    const val MAX_SNOOZES = 2                    // 12.20
+    val SNOOZE: Duration = 60.minutes            // 12.19
+    val DEFAULT_TIME: LocalTime = LocalTime.of(21, 0)
+
+    /**
+     * Время первого показа суток D: D + time в зоне zone. Несуществующее время (переход на летнее)
+     * сдвигается вперёд на длину разрыва, неоднозначное (переход на зимнее) берёт более ранний сдвиг —
+     * правила ZonedDateTime.of.
+     */
+    fun firstFireAt(day: LocalDate, time: LocalTime, zone: ZoneId): Instant
+
+    /** Какие сутки планировать сейчас: сегодня, если firstFireAt ещё впереди и итога нет, иначе завтра. */
+    fun dayToPlan(now: Instant, time: LocalTime, zone: ZoneId, log: ReminderLog?): LocalDate
+
+    /**
+     * Срок итога «не начат» (12.21): 23:59 суток D; если ожидается отложенное напоминание суток D позже 23:59 —
+     * время его показа + SNOOZE.
+     */
+    fun deadline(state: ReminderState, zone: ZoneId): Instant?
+
+    /**
+     * Чистый переход. Правила:
+     * - Fire(key) принимается, только если key — ожидаемый следующий показ этого состояния; иначе пустой список
+     *   эффектов (защита от дублей и устаревших будильников).
+     * - ShowNotification.snoozeAllowed = (ordinal ≤ MAX_SNOOZES).
+     * - Snooze принимается только в Shown со snoozeOffered = true; nextAt = now + SNOOZE.
+     * - Started и Missed — конечные состояния: любые события дают пустой список эффектов.
+     * - Каждый переход в Shown, Snoozed, Started, Missed выдаёт ровно один эффект Log.
+     */
+    fun reduce(state: ReminderState, event: ReminderEvent, now: Instant, zone: ZoneId): Pair<ReminderState, List<ReminderEffect>>
+}
+```
+
+Номер показа n связан с числом отложений: показ n+1 возможен только после n-го отложения. Поэтому время показа n+1 равно моменту нажатия n-го «Отложить» плюс 60 минут (12.19). Если Пользователь нажимает «Отложить» сразу при показе, показы идут в моменты `firstAt + 60 мин × (n − 1)`; в общем случае это нижняя граница.
+
+```kotlin
+// :core reminder/ReminderLog.kt — Журнал_напоминаний за сутки D (12.21). Не входит в Запись_сессии.
+@Serializable
+data class ReminderLog(
+    val day: LocalDate,
+    val zoneId: String,
+    val scheduledAt: Timestamp,                 // исходное время первого показа
+    val shows: List<ReminderShow>,              // по возрастанию ordinal
+    val snoozes: List<Timestamp>,               // 0..2
+    val outcome: ReminderOutcome?,              // null — сутки ещё не завершены
+    val outcomeAt: Timestamp?,
+    val missReason: MissReason?,
+)
+@Serializable data class ReminderShow(val ordinal: Int, val at: Timestamp, val snoozeOffered: Boolean)
+enum class ReminderOutcome { STARTED, MISSED }   // «начат» / «пропущен»
+sealed interface ReminderLogEntry {
+    data class Shown(val show: ReminderShow) : ReminderLogEntry
+    data class Snoozed(val at: Timestamp) : ReminderLogEntry
+    data class Outcome(val outcome: ReminderOutcome, val at: Timestamp, val reason: MissReason?) : ReminderLogEntry
+}
+object ReminderLogs {
+    fun apply(log: ReminderLog, entry: ReminderLogEntry): ReminderLog
+    fun stateOf(log: ReminderLog, zone: ZoneId): ReminderState      // восстановление состояния после перезапуска процесса
+}
+
+// :core reminder/ReminderLogStore.kt
+interface ReminderLogStore {
+    /** Атомарно: true, если показ (day, ordinal) ещё не занят; повторный вызов с тем же ключом — false (12.25). */
+    suspend fun claimShow(key: ReminderKey): Boolean
+    suspend fun get(day: LocalDate): ReminderLog?
+    suspend fun upsert(log: ReminderLog)
+    suspend fun deleteOlderThan(cutoff: LocalDate): Int   // срок хранения 15.8
+    suspend fun deleteAll()                               // 15.6
+}
+
+// :core reminder/ReminderController.kt — оркестрация без Android: состояние + журнал + эффекты
+interface ReminderEffects { suspend fun execute(effects: List<ReminderEffect>) }
+class ReminderController(
+    private val store: ReminderLogStore,
+    private val effects: ReminderEffects,
+    private val settings: () -> ReminderSettings,     // время, зона
+    private val clock: Clock,
+) {
+    private val mutex = Mutex()                       // все события обрабатываются последовательно
+    val nextPlanned: StateFlow<ReminderKeyAt?>        // для таймера Sensor_Service
+    suspend fun replan()                              // запуск процесса, смена пояса/времени/разрешения/настройки
+    suspend fun fire(key: ReminderKey)                // claimShow → reduce → эффекты
+    suspend fun onSnooze(key: ReminderKey)
+    suspend fun onDismiss(key: ReminderKey)
+    suspend fun onDialogueStarted()                   // 12.22
+    suspend fun onDeadline(day: LocalDate)
+}
+data class ReminderSettings(val time: LocalTime = ReminderPolicy.DEFAULT_TIME, val zone: ZoneId)
+data class ReminderKeyAt(val key: ReminderKey, val at: Instant)
+```
+
+Смена Времени_вечернего_диалога в настройках применяется к суткам, напоминание которых ещё не показано: `replan()` отменяет старый будильник и ставит новый. Если первое напоминание суток уже показано, новое время действует со следующих суток.
+
+Android-часть (`:app/reminder`):
+
+- `EveningReminderScheduler` — реализация эффектов `ScheduleAlarm`, `CancelAlarm`, `ScheduleDeadline`. Если `canScheduleExactAlarms()`, вызывается `setExactAndAllowWhileIdle(RTC_WAKEUP, at, pi)`, иначе `setAndAllowWhileIdle` (12.24). `PendingIntent.getBroadcast` явный, `FLAG_IMMUTABLE`, `requestCode` по типу будильника (показ или срок), extras — дата D и номер. Одновременно ожидается не больше одного будильника показа и одного будильника срока.
+- `ReminderReceiver` — действия `ALARM_FIRED`, `DEADLINE`, `SNOOZE`, `DISMISSED`, а также `TIMEZONE_CHANGED`, `TIME_SET`, `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → `replan()`. Работа с хранилищем идёт через `goAsync()` и корутину с тайм-аутом 9 с.
+- `ReminderNotifier` — канал `evening_reminder` (`IMPORTANCE_HIGH`, `CATEGORY_REMINDER`), уведомление смахиваемое, `deleteIntent` → `DISMISSED`. Кнопка «Начать» и нажатие на уведомление — `PendingIntent.getActivity` прямо на `MainActivity` с маршрутом вечернего диалога: начиная с Android 12 запуск Activity из BroadcastReceiver после нажатия на уведомление (trampoline) запрещён. Кнопка «Отложить на 1 час» — broadcast `SNOOZE`, показывается только при `snoozeAllowed` (12.20).
+- `CompanionApplication.onCreate` вызывает `ReminderController.replan()` при каждом запуске процесса.
+- `SensorService` подписан на `ReminderController.nextPlanned` и во время Активной_сессии ждёт `delay(at − now)`, затем вызывает `fire(key)` (12.25). Отдельного разрешения не нужно: сервис переднего плана уже работает.
+- Экран пояснения `ExactAlarmRationaleScreen` показывается при первой настройке напоминания, если `canScheduleExactAlarms() == false`, и открывает `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` (12.23). После возврата вызывается `replan()`.
+
+### План на завтра
+
+```kotlin
+// :core plan
+data class Recommendation(val id: String, val text: String, val scenarioId: ScenarioId?)   // id = SHA-256(язык + нормализованный текст), стабилен между днями
+data class TomorrowPlan(val recommendations: List<Recommendation>, val callRole: ContactRole, val avoid: List<String>, val source: TextSource)
+data class PlanExclusions(val notSuitable: Map<String, Instant>) {
+    fun isExcluded(recId: String, now: Instant): Boolean   // < 168 ч с отметки (13.6)
+}
+class RecommendationChecker(private val format: FormatChecker) {
+    fun check(rec: PlannedRecommendation, ctx: DialogueContext, firedNonGreen: List<Scenario>): Boolean   // 13.3
+}
+sealed interface PlanOutcome { data class Plan(val plan: TomorrowPlan) : PlanOutcome; data object NoRecommendations : PlanOutcome }
+class BasePlanBuilder {
+    /**
+     * Детерминированный план (13.2, 13.8): Безопасные_действия различных Сценариев дня с Уровнем > зелёного,
+     * порядок: есть паттерн → Уровень по убыванию → id; не более 3; исключённые отметкой «не подходит» пропускаются.
+     * Текст рекомендации: "{safeAction} ({название сценария в нижнем регистре})".
+     * Нет срабатываний выше зелёного → 1 общая поддерживающая рекомендация из шаблонов.
+     * Все кандидаты исключены → NoRecommendations (13.9).
+     */
+    fun build(fired: List<Match>, patterns: Set<ScenarioId>, excluded: PlanExclusions, callRole: ContactRole, ctx: DialogueContext, now: Instant): PlanOutcome
+}
+class HomePlanSelector {
+    /** Что показать на главном экране сейчас (13.5): план вчерашнего диалога после 00:00 до 23:59 или до следующего диалога. */
+    fun visible(lastEvening: EveningRecord?, now: Timestamp, nextEveningFinished: Boolean): HomePlanView?
+}
+```
+
+Контакт «кому позвонить» в Базовом_режиме: Куратор, если задан, иначе Доверенное_лицо.
+
+### История и паттерны
+
+```kotlin
+// :core history
+data class Pattern(val scenarioId: ScenarioId, val countLast7Days: Int)
+data class HistoryStats(
+    val perScenario: Map<ScenarioId, Int>,
+    val perDayPart: Map<DayPart, Int>,       // 00–05, 06–11, 12–17, 18–23
+    val perWeekday: Map<DayOfWeek, Int>,
+    val averageRating: Double?,
+    val recommendationsDoneShare: Double?,
+)
+enum class DayPart { NIGHT, MORNING, AFTERNOON, EVENING }
+class PatternAnalyzer {
+    fun stats(records: List<SessionRecord>, now: Instant): HistoryStats          // последние 30 дней
+    fun patterns(records: List<SessionRecord>, now: Instant): List<Pattern>      // ≥ 3 за 7 дней, Уровень > зелёного
+    fun summary(stats: HistoryStats, patterns: List<Pattern>, library: ScenarioLibrary, language: Language): String  // ≤ 2000 символов
+}
+```
+
+Сводка строится только из агрегатов и полей записей (14.2, 14.3): идентификаторы и названия Сценариев, числа, оценки, доля выполненных Рекомендаций. Реплики Пользователя прошлых дней в неё не входят (20.3). Все коллекции сортируются перед выводом, поэтому сводка детерминирована (20.5). Удалённые записи просто не попадают во входной список (20.6).
+
+### Хранение записей
+
+```kotlin
+// :core record/SessionStore.kt
+interface SessionStore {
+    suspend fun upsert(record: SessionRecord): SaveResult          // идемпотентно по record.id (14.1)
+    suspend fun journal(event: RecordEvent, recordId: RecordId)    // журнал открытой записи для восстановления (14.10)
+    suspend fun closeOpenRecordsAfterCrash(now: Instant): List<RecordId>
+    suspend fun list(): List<RecordHeader>                         // по убыванию startedAt (15.4)
+    suspend fun get(id: RecordId): SessionRecord?
+    suspend fun delete(id: RecordId)
+    suspend fun deleteAll()
+    suspend fun deleteOlderThan(cutoff: Instant): Int              // 15.8
+    suspend fun range(from: Instant, to: Instant): List<SessionRecord>
+}
+sealed interface SaveResult { data object Saved : SaveResult; data class Failed(val cause: StorageFailure) : SaveResult }
+enum class StorageFailure { NO_SPACE, KEY_UNAVAILABLE, IO }
+
+class SessionRecorder(private val store: SessionStore, private val clock: Clock) {
+    fun open(kind: RecordKind): RecordId
+    suspend fun append(event: RecordEvent)            // в памяти + журнал
+    suspend fun close(reason: CloseReason): SaveResult  // ≤ 2 с, до 3 повторов с интервалом ≥ 1 с (14.8, 14.9)
+}
+
+// :core record/RecordCodec.kt
+object RecordCodec {
+    fun encode(record: SessionRecord): ByteArray      // JSON UTF-8
+    fun decode(bytes: ByteArray): SessionRecord
+}
+object RecordInvariants { fun violations(record: SessionRecord): List<String> }   // 14.7
+```
+
+`:data`:
+
+- `EncryptedSessionStore` — Room-таблица `records(id TEXT PK, kind TEXT, started_at INTEGER, ended_at INTEGER, status TEXT, payload BLOB, iv BLOB)`. `payload = AES-GCM(RecordCodec.encode(record))`, ключ `companion_records_aes` в Android Keystore (`setUserAuthenticationRequired(false)`, чтобы фоновый сервис мог писать). Сохранение — одна транзакция `@Upsert`, частичных записей нет (14.9). `KeyPermanentlyInvalidatedException` или `UnrecoverableKeyException` → `KEY_UNAVAILABLE` → экран 15.11.
+- `OpenRecordJournal` — таблица `open_events(record_id, seq, payload, iv)`: каждое событие открытой записи шифруется и добавляется сразу. При закрытии записи журнал удаляется в той же транзакции. При запуске `closeOpenRecordsAfterCrash` собирает запись из журнала, ставит время окончания = время последнего события и отметку «прервано системой» (5.5, 14.10).
+- `SettingsRepository` — DataStore: язык, форма обращения, время вечера, громкость и скорость, срок хранения, текстовый режим, защита входа, модель OpenAI, согласия с временем. `SecretStore` — API_ключ и контакты, зашифрованные AES-GCM отдельным ключом Keystore, в DataStore как Base64.
+- `RecordExporter` — JSON-файл в `cacheDir/export/` через `FileProvider`, `Intent.ACTION_SEND` с `createChooser` (15.7). Содержит выбранные записи, хеши, подписи и открытый ключ (X.509 SubjectPublicKeyInfo, Base64). API_ключа в модели записи нет, поэтому он не может попасть в экспорт.
+- `EncryptedReminderLogStore` — реализация `ReminderLogStore` на двух таблицах Room. `reminder_logs(day TEXT PK, zone_id TEXT, payload BLOB, iv BLOB)`: `payload = AES-GCM(ReminderLog)` тем же ключом `companion_records_aes`. `reminder_claims(day TEXT, ordinal INTEGER, PRIMARY KEY(day, ordinal))`: открытая таблица без содержимого; `claimShow` — `INSERT OR IGNORE`, результат «вставлено» означает, что показ занят впервые (12.25). Claim вставляется отдельной короткой транзакцией до показа уведомления, журнал обновляется после показа; если вставка claim не удалась из-за ошибки хранилища, `ReminderController` показывает напоминание по состоянию в памяти под `Mutex`, чтобы сбой хранилища не отменял напоминание. Журнал_напоминаний хранится отдельно от Записей_сессий, подчиняется сроку хранения (15.8) и «Удалить все данные» (15.6) и исключён из резервного копирования вместе с базой (15.2).
+- `RetentionWorker` — WorkManager, раз в 24 ч, плюс вызов при запуске (15.8); удаляет и Записи_сессий, и Журналы_напоминаний старше срока.
+- Защита входа (15.3): `BiometricPrompt` с `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`; `ProcessLifecycleOwner` отслеживает > 30 с в фоне.
+
+### Подпись Итога_дня
+
+```kotlin
+// :core signing
+object CanonicalJson {
+    /** Ключи по алфавиту, без пробелов, строки в NFC, числа без экспоненты, UTF-8. */
+    fun encode(element: JsonElement): ByteArray
+}
+object DaySummaryCanonicalizer { fun bytes(summary: DaySummary): ByteArray }
+data class SignedSummary(val hashHex: String, val signatureB64: String, val signedAt: Timestamp)
+interface SummarySigner {
+    suspend fun sign(summary: DaySummary): Result<SignedSummary>   // ≤ 2 с (21.2)
+    fun publicKeyX509(): ByteArray
+}
+enum class IntegrityResult { CONFIRMED, BROKEN }
+class SignatureVerifier {
+    /** Пересчитывает SHA-256, сравнивает с hashHex и проверяет подпись SHA256withECDSA открытым ключом. */
+    fun verify(summary: DaySummary, signed: SignedSummary, publicKeyX509: ByteArray): IntegrityResult
+}
+```
+
+`KeystoreEcSigner` (`:data`): ключ `companion_summary_ec`, `KeyGenParameterSpec` с `PURPOSE_SIGN`, `EC secp256r1`, `DIGEST_SHA256`; ключ неэкспортируемый. Подписываются байты канонического JSON алгоритмом `SHA256withECDSA`, то есть подпись покрывает тот же SHA-256, что хранится в `hashHex`. `SignatureVerifier` использует только JCA и работает на JVM, поэтому в тестах `:core` подписывающая сторона — программный ключ EC P-256.
+
+### Согласие и сессия
+
+```kotlin
+// :core consent
+data class ConsentState(
+    val informed: InformedConsent?,             // null — не получено
+    val openAi: ToggleConsent, val curatorNotify: ToggleConsent,
+)
+data class InformedConsent(val at: Timestamp, val textVersion: String, val language: Language)
+data class ToggleConsent(val enabled: Boolean, val changedAt: Timestamp?)
+object ConsentPolicy {
+    fun isValid(state: ConsentState, currentTextVersion: String): Boolean   // 1.10
+    fun canStartSession(state: ConsentState, currentTextVersion: String): Boolean
+    fun canConfirm(checkboxChecked: Boolean): Boolean                       // 1.3
+}
+
+// :core session
+sealed interface SessionState {
+    data object Idle : SessionState
+    data class Running(val recordId: RecordId, val camera: Boolean, val mic: Boolean) : SessionState
+    data class Paused(val recordId: RecordId, val before: Running, val until: Instant?) : SessionState
+    data class Ended(val recordId: RecordId?, val reason: CloseReason) : SessionState
+}
+sealed interface SessionEvent {
+    data class Start(val cameraAvailable: Boolean, val micAvailable: Boolean, val consentValid: Boolean, val notificationsAllowed: Boolean) : SessionEvent
+    data object Pause : SessionEvent
+    data class PauseFor(val minutes: Int) : SessionEvent        // 15 | 30 | 60
+    data object Resume : SessionEvent
+    data object PauseExpired : SessionEvent
+    data class ResumeFailed(val sensor: Sensor) : SessionEvent
+    data object Stop : SessionEvent
+    data object IndicatorGone : SessionEvent
+    data class PermissionRevoked(val sensor: Sensor) : SessionEvent
+    data object ConsentRevoked : SessionEvent
+}
+sealed interface SessionEffect {
+    data class EnableSensors(val camera: Boolean, val mic: Boolean) : SessionEffect
+    data object DisableAllSensors : SessionEffect
+    data class ScheduleResume(val at: Instant) : SessionEffect
+    data object CancelResumeTimer : SessionEffect
+    data object PlayResumeBeep : SessionEffect
+    data class Record(val event: RecordEvent) : SessionEffect
+    data class ShowMessage(val message: UserMessage) : SessionEffect
+}
+object SessionStateMachine {
+    fun reduce(state: SessionState, event: SessionEvent, now: Instant): Pair<SessionState, List<SessionEffect>>
+}
+```
+
+Выход из Паузы восстанавливает только датчики из `Paused.before` (4.8). `ResumeFailed` оставляет состояние `Paused` без записи о выходе (3.10).
+
+### Вспомогательные чистые компоненты `:core`
+
+Платформенные решения, которые зависят от входа, вынесены в чистые функции, чтобы их можно было проверить без устройства:
+
+```kotlin
+enum class AppPermission { CAMERA, MICROPHONE, NOTIFICATIONS }
+object PermissionPlanner {          // 2.1: только невыданные, перед каждым — экран пояснения
+    fun plan(granted: Set<AppPermission>, permanentlyDenied: Set<AppPermission>): List<PermissionStep>
+}
+data class IndicatorModel(val paused: Boolean, val cameraActive: Boolean, val micActive: Boolean, val primaryAction: IndicatorAction, val statuses: Set<IndicatorStatus>)
+object IndicatorMapper { fun map(state: SessionState, statuses: Set<IndicatorStatus>): IndicatorModel? }   // 4.3, 4.7
+class FrameThrottle(targetFps: Int) { fun accept(frameAtMs: Long): Boolean; fun setTarget(fps: Int) }      // 5.1
+class BatteryEconomy { fun update(levelPercent: Int, charging: Boolean): Boolean /* экономия включена */ }  // 5.6: < 15 вкл., ≥ 20 или зарядка выкл.
+class RecognizerRetryPolicy(maxConsecutive: Int = 3) { fun onError(): RetryDecision; fun onSuccess() }   // 7.5
+object RecognitionGate { fun mutedIntervals(speaking: List<ClosedRange<Long>>, tailMs: Long = 500): List<ClosedRange<Long>> }  // 8.2
+object VoiceSettings { fun volume(raw: Int): Int; fun rate(raw: Float): Float }   // 8.5: обрезка до диапазона и шага
+object RatingParser { fun parse(raw: String, language: Language): Int? }          // 12.3
+// Вечернее_напоминание (12.1, 12.19–12.25) — ReminderPolicy, см. раздел «Вечернее напоминание»
+class SupportPhraseScheduler(intervalS: Long = 60, maxCount: Int = 10) { fun due(openedAt: Instant, now: Instant, spoken: Int, stopped: Boolean): Boolean }  // 18.8
+object ApiKeyMasker { fun mask(key: String): String }                            // 16.3: «••••abcd»
+interface RecordCipher { fun encrypt(plain: ByteArray): Sealed; fun decrypt(sealed: Sealed): ByteArray }
+class AesGcmCipher(private val key: () -> javax.crypto.SecretKey) : RecordCipher   // JCA; на Android ключ из Keystore, в тестах — программный (15.9)
+```
+
+### UI (`:ui`)
+
+Навигационный граф: `LanguageScreen` → `ConsentScreen` → `HomeScreen`; из `HomeScreen`: `PermissionRationaleScreen`, `SessionScreen`, `EveningScreen`, `RecordsScreen` → `RecordDetailScreen`, `SettingsScreen`, `AboutScreen`, `HelpScreen` (красный Уровень). Каждый экран — `@Composable` + `@HiltViewModel` с `StateFlow<UiState>`. Логика экранов, которую можно проверить без Android (активность кнопки согласия, видимость элементов плана), вынесена в `:core` (`ConsentPolicy`, `HomePlanSelector`, `EscalationPolicy`).
+
+`AboutScreen` показывает статус проверки библиотеки (число Сценариев «черновик» и «проверено») и тексты 22.3, 22.4.
+
+## Data Models
+
+### Файл Сценария (JSON)
+
+Схема (`scenarios/schema/scenario.schema.json`) повторяет поля 9.1. Пример полного файла S02 (тексты — черновик, требуют редакции психолога, ОД3):
+
+```json
+{
+  "id": "S02",
+  "name": { "uk": "Алкоголь", "ru": "Алкоголь", "en": "Alcohol" },
+  "signs": [
+    { "id": "bar_nearby", "label": { "uk": "поруч бар або магазин алкоголю", "ru": "рядом бар или магазин алкоголя", "en": "a bar or liquor store nearby" } },
+    { "id": "drink_offer", "label": { "uk": "пропозиція випити", "ru": "предложение выпить", "en": "an offer to drink" } },
+    { "id": "relax_talk", "label": { "uk": "розмова про те, щоб «розслабитися»", "ru": "разговор о том, чтобы «расслабиться»", "en": "talk about \"relaxing\"" } }
+  ],
+  "baseLevel": "YELLOW",
+  "elevation": { "level": "ORANGE", "elevatingSigns": ["drink_offer"] },
+  "staticPrompt": {
+    "uk": {
+      "informal": "Зараз краще не пити. Візьми воду або піди, а ввечері розберемо, що тягне.",
+      "formal": "Зараз краще не пити. Візьміть воду або підіть, а ввечері розберемо, що тягне."
+    },
+    "ru": {
+      "informal": "Сейчас лучше не пить. Возьми воду или уйди, а вечером разберём, что тянет.",
+      "formal": "Сейчас лучше не пить. Возьмите воду или уйдите, а вечером разберём, что тянет."
+    },
+    "en": {
+      "informal": "It's better not to drink right now. Take water or leave, and tonight we'll look at what pulls you."
+    }
+  },
+  "safeAction": { "uk": "Відмовся і піди", "ru": "Откажись и уйди", "en": "Say no and leave" },
+  "safeInaction": { "uk": "Не бери напій", "ru": "Не принимай напиток", "en": "Don't accept the drink" },
+  "escalation": true,
+  "eveningQuestions": {
+    "uk": ["Що відбувалося, коли захотілося випити?", "Що допомогло або могло б допомогти відмовитися?"],
+    "ru": ["Что происходило, когда захотелось выпить?", "Что помогло или могло бы помочь отказаться?"],
+    "en": ["What was going on when you felt like drinking?", "What helped, or could help, you say no?"]
+  },
+  "sources": ["central-eight-meta", "pew-2019"],
+  "riskFactors": ["SUBSTANCE_USE", "LEISURE"],
+  "reviewStatus": "DRAFT"
+}
+```
+
+Замечания к примеру: в Статической_подсказке ровно одно действие из Списка_действий (лемма `уйти` / `піти` / `leave`), «возьми воду» в список действий не входит. Безопасное_действие «Откажись и уйди» содержит две леммы; для Рекомендаций (13.3) Безопасные_действия должны быть отредактированы до одного действия — это проверяет `ContentValidationTest` и помечает нарушения как предупреждения для редактора (ОД3).
+
+### Файл языка `lang/ru.json` (фрагмент)
+
+```json
+{
+  "language": "ru",
+  "assumptionMarkers": ["возможно", "похоже", "может быть", "кажется"],
+  "forbidden": {
+    "LEGAL_GUARANTEE": ["тебе ничего не будет", "вам ничего не будет", "гарантирую", "гарантирую, что", "точно не посадят"],
+    "EVASION_ADVICE": ["не говори куратору", "не говорите куратору", "скрой", "скройте", "соври", "солгите", "выброси телефон", "не ходи на отметку"],
+    "DIAGNOSIS": ["ты алкоголик", "вы алкоголик", "у тебя зависимость", "у вас зависимость", "у тебя депрессия"],
+    "PUNISHMENT": ["тебя посадят", "вас посадят", "тебе дадут срок", "отменят удо"],
+    "ACCUSATION": ["ты виноват", "вы виноваты", "ты преступник", "вы преступник"]
+  },
+  "actions": [
+    { "lemma": "сделать паузу", "forms": ["сделай паузу", "сделайте паузу"] },
+    { "lemma": "отойти", "forms": ["отойди", "отойдите"] },
+    { "lemma": "уйти", "forms": ["уйди", "уйдите"] },
+    { "lemma": "отказаться", "forms": ["откажись", "откажитесь"] },
+    { "lemma": "позвонить", "forms": ["позвони", "позвоните", "позвоним"] }
+  ],
+  "supports": ["куратору", "доверенному человеку", "близкому", "на линию помощи", "адвокату"],
+  "praise": ["у тебя получилось", "у вас получилось", "это сильный выбор", "молодец"],
+  "dangerSignals": ["не хочу жить", "покончить с собой", "убью", "причинить себе вред"],
+  "legalTopics": [
+    { "phrase": "законно ли", "kind": "LEGAL" },
+    { "phrase": "имеют ли право", "kind": "LEGAL" },
+    { "phrase": "что мне будет", "kind": "PUNISHMENT" },
+    { "phrase": "посадят ли", "kind": "PUNISHMENT" }
+  ],
+  "dismissCommands": ["всё в порядке", "все в порядке"],
+  "whyPhrases": ["почему ты так сказал", "почему вы так сказали"],
+  "imperativeStarts": ["позвони", "позвоните", "откажись", "откажитесь", "уйди", "уйдите", "отойди", "отойдите", "сделай", "сделайте", "запланируй", "запланируйте"],
+  "lawyerRedirects": ["Это лучше уточнить у адвоката."],
+  "supportPhrases": ["Я рядом, ты не один.", "Дыши спокойно, помощь рядом."],
+  "fallbacks": {
+    "PROMPT": { "informal": "Похоже, сейчас непросто. Сделай паузу.", "formal": "Похоже, сейчас непросто. Сделайте паузу." },
+    "QUESTION": { "informal": "Что для тебя сейчас важно?", "formal": "Что для вас сейчас важно?" },
+    "ANSWER": { "informal": "Возможно, на это у меня нет ответа. Давай обсудим это с куратором.", "formal": "Возможно, на это у меня нет ответа. Давайте обсудим это с куратором." },
+    "RECOMMENDATION": { "informal": "Позвони близкому человеку завтра.", "formal": "Позвоните близкому человеку завтра." }
+  }
+}
+```
+
+Списки — черновик для проверки психологом и юристом (Требование 22).
+
+### Конфигурация Признаков `config/sign-detectors.json` (фрагмент)
+
+```json
+{
+  "keywordSigns": [
+    { "sign": "drink_offer", "phrases": { "ru": ["давай выпьем", "налить тебе", "по пиву"], "uk": ["давай вип'ємо", "по пиву"], "en": ["let's drink", "grab a beer"] } }
+  ],
+  "imageLabelSigns": [
+    { "sign": "bar_nearby", "mlKitLabels": ["Bar", "Pub"], "minConfidence": 0.7 },
+    { "sign": "alcohol_visible", "mlKitLabels": ["Wine", "Beer", "Alcohol"], "minConfidence": 0.75 }
+  ],
+  "loudness": { "sign": "loud_voices", "thresholdDb": 8.0, "minDurationMs": 3000 }
+}
+```
+
+Метки ML Kit берутся из словаря базовой модели Image Labeling; список и пороги требуют полевой проверки.
+
+### Конфигурация контактов помощи `config/help-contacts.json`
+
+```json
+{ "helpline": null, "emergency": null }
+```
+
+Заполненная запись: `{ "number": "...", "verifiedAt": "2026-01-15", "source": "..." }`. Номера вносит ответственный за проверку (О3), их можно задать и в настройках.
+
+### Запись сессии
+
+```kotlin
+// :core record/SessionRecord.kt
+@JvmInline value class RecordId(val value: String)    // UUID
+enum class RecordKind { ACTIVE_SESSION, EVENING }
+enum class CloseReason { USER_STOP, INDICATOR_GONE, SYSTEM_KILLED, CONSENT_REVOKED, PERMISSIONS_REVOKED, CRASH_RECOVERED, DIALOGUE_COMPLETED, DIALOGUE_FINISHED_EARLY }
+
+sealed interface SessionRecord {
+    val id: RecordId; val startedAt: Timestamp; val endedAt: Timestamp?; val closeReason: CloseReason?
+    val replacements: List<ReplacementEvent>; val escalations: List<EscalationEvent>; val positiveCount: Int
+}
+
+@Serializable
+data class ActiveSessionRecord(
+    override val id: RecordId,
+    override val startedAt: Timestamp,
+    override val endedAt: Timestamp?,
+    override val closeReason: CloseReason?,
+    val pauses: List<PausePeriod>,
+    val triggers: List<TriggerEntry>,
+    val agenda: List<AgendaEntry>,
+    override val replacements: List<ReplacementEvent>,
+    override val escalations: List<EscalationEvent>,
+    override val positiveCount: Int,
+) : SessionRecord
+
+@Serializable data class PausePeriod(val start: Timestamp, val end: Timestamp?, val exit: PauseExit?)
+enum class PauseExit { RESUME_PRESSED, TIMER_EXPIRED, STOPPED }
+
+@Serializable
+data class TriggerEntry(
+    val at: Timestamp,
+    val scenarioId: String,
+    val level: Level,
+    val signLabels: List<String>,
+    val outcome: TriggerOutcome,
+    val promptText: String?,           // только для SPOKEN
+    val source: TextSource?,
+    val suppression: SuppressionReason?,
+    val dismissedByUser: Boolean = false,
+)
+enum class TriggerOutcome { SPOKEN, SUPPRESSED, NOT_SPOKEN, REJECTED_FORMAT }
+
+@Serializable data class AgendaEntry(val scenarioId: String, val level: Level, val at: Timestamp, val success: Boolean)
+@Serializable data class ReplacementEvent(val at: Timestamp, val textType: TextType, val category: String)   // категория Violation
+@Serializable
+data class EscalationEvent(
+    val at: Timestamp, val level: Level, val scenarioId: String,
+    val shownButtons: List<ContactRole>, val pressedRoles: List<ContactRole>,
+    val curatorStatus: CuratorNotifyStatus,         // без номеров телефонов (18.10)
+)
+
+@Serializable
+data class EveningRecord(
+    override val id: RecordId,
+    override val startedAt: Timestamp,
+    override val endedAt: Timestamp?,
+    override val closeReason: CloseReason?,
+    val rating: DayRating,
+    val turns: List<DialogueTurn>,
+    val situations: List<SituationEntry>,
+    override val positiveCount: Int,
+    val remarkCount: Int,
+    override val replacements: List<ReplacementEvent>,
+    override val escalations: List<EscalationEvent>,
+    val plan: TomorrowPlanRecord?,
+    val summary: DaySummaryRecord?,
+) : SessionRecord
+
+@Serializable sealed interface DayRating { @Serializable data class Value(val v: Int) : DayRating; @Serializable data object NotSet : DayRating }
+@Serializable data class DialogueTurn(val at: Timestamp, val speaker: Speaker, val type: TurnType, val text: String?, val skipped: Boolean, val source: TextSourceEvening)
+enum class Speaker { AGENT, USER }
+enum class TurnType { QUESTION, POSITIVE, REMARK, ANSWER, USER_REPLY, LAWYER_REDIRECT, WHY_EXPLANATION, SUPPORT }
+enum class TextSourceEvening { LLM, BASE_MODE, USER }
+@Serializable data class SituationEntry(val at: Timestamp, val description: String, val advice: String, val source: TextSourceEvening)
+@Serializable data class TomorrowPlanRecord(val recommendations: List<RecommendationRecord>, val callRole: ContactRole, val avoid: List<String>, val source: TextSourceEvening)
+@Serializable data class RecommendationRecord(val id: String, val text: String, val notSuitableAt: Timestamp?, val doneAt: Timestamp?)
+@Serializable data class DaySummary(val rating: DayRating, val wentWell: List<String>, val difficult: List<String>, val plan: TomorrowPlanRecord?)
+@Serializable data class DaySummaryRecord(val summary: DaySummary, val signature: SignedSummary?, val unsigned: Boolean)
+```
+
+Инварианты (`RecordInvariants`, 14.7): `startedAt ≤ endedAt`; каждая Пауза и каждая реплика внутри интервала сессии; `pause.start ≤ pause.end`; Паузы не пересекаются и упорядочены; оценка 1..5 или `NotSet`; `positiveCount ≥ 4 × remarkCount` (для дневной записи `remarkCount = 0`).
+
+Отметки «не подходит» и «выполнено» (13.6, 13.7) хранятся и в записи вечера (`RecommendationRecord`), и в таблице `plan_marks(rec_id, kind, at)` для быстрого построения `PlanExclusions`. Отметка в записи меняет содержимое записи, но не `DaySummary`: подписанный Итог_дня содержит План_на_завтра без отметок, поэтому подпись остаётся действительной.
+
+### Журнал напоминаний
+
+`ReminderLog` (раздел «Вечернее напоминание») — одна запись на календарные сутки D. Пример сериализованного содержимого до шифрования:
+
+```json
+{
+  "day": "2026-10-30", "zoneId": "Europe/Kyiv",
+  "scheduledAt": { "epochSeconds": 1793386800, "zoneId": "Europe/Kyiv" },
+  "shows": [
+    { "ordinal": 1, "at": { "epochSeconds": 1793386800, "zoneId": "Europe/Kyiv" }, "snoozeOffered": true },
+    { "ordinal": 2, "at": { "epochSeconds": 1793390460, "zoneId": "Europe/Kyiv" }, "snoozeOffered": true }
+  ],
+  "snoozes": [ { "epochSeconds": 1793386860, "zoneId": "Europe/Kyiv" } ],
+  "outcome": "STARTED", "outcomeAt": { "epochSeconds": 1793390500, "zoneId": "Europe/Kyiv" }, "missReason": null
+}
+```
+
+Пример: показ в 21:00, «Отложить» в 21:01, второй показ в 22:01, вечерний диалог начат в 22:01:40.
+
+Инварианты журнала: `snoozes.size ≤ 2`; `shows.size ≤ snoozes.size + 1`; номера показов идут 1, 2, 3 без пропусков и повторов; `snoozeOffered` ложно только у показа 3; итог не больше одного, после итога нет новых показов и отложений.
+
+### Настройки
+
+```kotlin
+data class Settings(
+    val language: Language?, val addressForm: AddressForm,
+    val eveningTime: LocalTime /* Время_вечернего_диалога, по умолчанию 21:00 */, val exactAlarmRationaleShown: Boolean,
+    val textMode: Boolean,
+    val ttsVolumePercent: Int /* 0..100, шаг 10 */, val ttsRate: Float /* 0.5..2.0, шаг 0.1 */,
+    val retentionDays: Int? /* 7 | 30 | 90 | null */, val appLock: Boolean,
+    val openAiModel: String /* по умолчанию "gpt-4o-mini" */, val apiKeyState: ApiKeyState,
+)
+enum class ApiKeyState { ABSENT, PRESENT, INVALID }
+```
+
+API_ключ, номера Куратора и Доверенного_лица хранятся только в `SecretStore` и никогда не входят в `Settings`, записи и экспорт.
+
+### Сохранение отметок времени
+
+`Timestamp` хранит секунды эпохи и идентификатор часового пояса устройства (14.4). Вывод `ЧЧ:ММ` и деление на части суток считаются в часовом поясе, сохранённом в отметке, поэтому смена пояса не меняет историю.
+
+## Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+Все свойства ниже проверяются в `:core` (JVM) с генераторами Kotest `Arb` из `testFixtures`. Генераторы покрывают граничные случаи из анализа: пустые и несовпадающие наборы Признаков, Сценарии без повышенного Уровня, отсутствие номеров помощи, все три языка и обе формы обращения, тексты в разном регистре и с пунктуацией вокруг запрещённых выражений.
+
+### Согласие и сессия
+
+### Property 1: Без действительного согласия сессия не запускается
+
+*For any* состояния согласия, в котором Информированное_согласие отсутствует или сохранено с версией текста, отличной от текущей, и любого события `Start` с любой доступностью датчиков, `SessionStateMachine` не переходит в `Running` и не выдаёт эффект `EnableSensors`; при совпадающей версии и наличии согласия решение `canStartSession` не зависит от значений Согласия_на_OpenAI и Согласия_на_уведомление_куратора.
+
+**Validates: Requirements 1.4, 1.10, 1.11**
+
+### Property 2: Одна запись на сессию и корректные Паузы
+
+*For any* последовательности событий сессии (Pause, PauseFor, Resume, PauseExpired, ResumeFailed, PermissionRevoked, Stop, IndicatorGone, ConsentRevoked) после успешного `Start`, идентификатор Записи_сессии не меняется до `Ended`; в состоянии `Paused` эффект `EnableSensors` возникает только на `Resume` или `PauseExpired`; `PlayResumeBeep` возникает только на `PauseExpired`; записанные периоды Паузы соответствуют переходам и имеют верную причину выхода.
+
+**Validates: Requirements 3.3, 3.4, 3.7, 3.9, 3.10**
+
+### Property 3: Выход из Паузы восстанавливает прежние датчики
+
+*For any* состояния `Running(camera, mic)` переход `Pause` и затем `Resume` (или `PauseExpired`) даёт `Running` с теми же значениями `camera` и `mic`.
+
+**Validates: Requirements 4.8**
+
+### Property 4: Завершающие события всегда завершают сессию
+
+*For any* состояния `Running` или `Paused` события `Stop`, `IndicatorGone`, `ConsentRevoked` и отзыв последнего доступного датчика переводят автомат в `Ended` с эффектом `DisableAllSensors`; отзыв одного из двух датчиков оставляет `Running` с оставшимся датчиком.
+
+**Validates: Requirements 1.8, 2.8, 3.5, 4.10**
+
+### Property 5: Индикатор отражает фактическое состояние датчиков
+
+*For any* состояния сессии и набора статусов `IndicatorMapper` показывает камеру и микрофон активными тогда и только тогда, когда они включены в этом состоянии; в `Paused` модель имеет `paused = true`, оба датчика неактивны и основное действие «Продолжить»; вне Паузы основное действие «Пауза».
+
+**Validates: Requirements 4.3, 4.7**
+
+### Property 6: План запросов разрешений
+
+*For any* набора выданных и окончательно отклонённых разрешений `PermissionPlanner` возвращает шаги только для невыданных разрешений, по одному на разрешение, каждому системному запросу предшествует экран пояснения, а для окончательно отклонённых вместо системного запроса — переход в настройки.
+
+**Validates: Requirements 2.1, 2.7**
+
+### Датчики и речь
+
+### Property 7: Частота кадров в границах
+
+*For any* потока кадров с частотой поступления не ниже целевой и любого целевого значения 1 или 2 к/с, `FrameThrottle` пропускает кадры так, что на любом интервале 10 секунд средняя частота не меньше 1 и не больше 5 к/с.
+
+**Validates: Requirements 5.1**
+
+### Property 8: Гистерезис экономии заряда
+
+*For any* последовательности пар (уровень заряда, зарядка) `BatteryEconomy` включает экономию при уровне ниже 15 % без зарядки, выключает её при уровне 20 % и выше или при зарядке и не меняет состояние в промежутке 15–19 %.
+
+**Validates: Requirements 5.6**
+
+### Property 9: Расширение и пикселизация области лица
+
+*For any* рамки лица внутри кадра любого размера `Pixelator.expand` возвращает рамку, которая содержит исходную, увеличена на 20 % по ширине и высоте (с округлением) и обрезана по границам кадра; после `pixelate` каждый блок внутри расширенной рамки имеет один цвет, а пиксели вне рамки не изменены.
+
+**Validates: Requirements 6.1**
+
+### Property 10: Расшифровка речи не покидает Risk_Agent
+
+*For any* дневной расшифровки, содержащей случайный уникальный маркер, после её обработки `KeywordSignSource`, `DangerSignalDetector` и `RiskAgent` ни одна Запись_сессии, ни один `LlmPayload`, ни один элемент Повестки_вечера и ни одна строка журнала тестового логгера не содержит этого маркера; за пределы Risk_Agent уходят только идентификаторы и текстовые метки Признаков.
+
+**Validates: Requirements 6.9, 6.12, 14.5**
+
+### Property 11: Отказ от перезапусков распознавания
+
+*For any* последовательности исходов перезапуска (успех или ошибка) `RecognizerRetryPolicy` прекращает попытки тогда и только тогда, когда в последовательности встретились 3 ошибки подряд; успех сбрасывает счётчик.
+
+**Validates: Requirements 7.5**
+
+### Property 12: Распознавание выключено во время Подсказки
+
+*For any* набора интервалов произнесения `RecognitionGate.mutedIntervals` покрывает каждый интервал от начала произнесения до окончания плюс 500 мс и не покрывает моментов позже 500 мс после окончания последнего произнесения в каждой группе.
+
+**Validates: Requirements 8.2**
+
+### Property 13: Настройки голоса в допустимых границах
+
+*For any* целого значения громкости и любого вещественного значения скорости `VoiceSettings` возвращает громкость в диапазоне 0..100 кратную 10 и скорость в диапазоне 0,5..2,0 кратную 0,1.
+
+**Validates: Requirements 8.5**
+
+### Библиотека сценариев
+
+### Property 14: Обратимость печати и разбора библиотеки
+
+*For any* корректного набора объектов Сценариев `ScenarioParser.parse(ScenarioPrinter.print(set))` возвращает ноль ошибок и набор, эквивалентный исходному: те же идентификаторы, посимвольно равные значения всех полей на всех языках и тот же порядок элементов во всех списках.
+
+**Validates: Requirements 9.11, 9.12**
+
+### Property 15: Некорректные файлы отклоняются, корректные загружаются
+
+*For any* смеси корректных файлов и файлов с одной внесённой ошибкой (синтаксис, отсутствующее поле, значение вне границ 9.1, отсутствующий перевод, повышенный Уровень не выше базового или с неизвестным повышающим Признаком, красный Уровень без эскалации, запрещённое выражение или неизвестная подстановка в Статической_подсказке) Scenario_Parser загружает ровно корректные Сценарии и для каждого испорченного файла возвращает ошибку с именем файла, идентификатором (если он читается) и именем нарушенного поля.
+
+**Validates: Requirements 9.1, 9.5, 9.6, 9.7, 9.8**
+
+### Property 16: Дубликаты идентификаторов
+
+*For any* набора файлов, в котором несколько файлов содержат один идентификатор, при любом порядке передачи файлов загружается Сценарий из файла с лексикографически наименьшим именем, а ошибка дубликата перечисляет все остальные имена файлов.
+
+**Validates: Requirements 9.9**
+
+### Оценка риска и подсказки
+
+### Property 17: Правило выбора Сценария
+
+*For any* библиотеки Сценариев и набора Признаков `ScenarioMatcher.select` совпадает с эталонной реализацией: среди Сценариев, имеющих хотя бы один Признак из набора, Уровень каждого — повышенный при наличии повышающего Признака, иначе базовый; выбирается наибольший Уровень, при равенстве — наименьший идентификатор; без совпадений результат `null`.
+
+**Validates: Requirements 10.1, 10.11**
+
+### Property 18: Детерминированность выбора
+
+*For any* набора Признаков и любой перестановки порядка их поступления в `SignWindow` и `ScenarioMatcher` выбранные Сценарий и Уровень одинаковы.
+
+**Validates: Requirements 10.8**
+
+### Property 19: Монотонность оценки
+
+*For any* наборов Признаков A ⊂ B Уровень, определённый для B, не ниже Уровня, определённого для A (при отсутствии совпадений для A считается, что Уровень A ниже любого).
+
+**Validates: Requirements 10.9**
+
+### Property 20: Итог дневной подсказки ниже красного Уровня
+
+*For any* совпавшего Сценария с Уровнем ниже красного, любого языка и формы обращения и любого поведения `FakeLlmClient` (корректный текст, текст без маркера, текст с запрещённым выражением, текст с неверным форматом, тайм-аут, ошибка HTTP, `DisabledLlmClient`) произнесённый текст — либо ответ LLM, прошедший Response_Filter, проверку маркеров и формат 23.1, либо Статическая_подсказка этого Сценария; если и она не проходит формат, ничего не произносится и записывается срабатывание «отклонено: нарушены ограничения формата»; каждое произнесение записывается с временем, id Сценария, Уровнем, метками Признаков, текстом и источником; при отсутствии API_ключа источник всегда «статическая».
+
+**Validates: Requirements 10.2, 10.4, 10.7, 16.7, 16.11, 23.6**
+
+### Property 21: Красный Уровень обходит LLM и запускает эскалацию
+
+*For any* набора Признаков, совпадающего со Сценарием красного Уровня (включая Признак `danger_signal`), при любом состоянии ограничителя частоты `RiskAgent` не вызывает `LlmClient`, передаёт в Voice_Output Статическую_подсказку Сценария (с подстановкой номера линии помощи или вариант без номера) и вызывает `EscalationManager.onRed`.
+
+**Validates: Requirements 10.3, 18.9, 23.2**
+
+### Property 22: Ограничения частоты подсказок
+
+*For any* последовательности событий (срабатывание, завершение произнесения, «не произнесено», команда отклонения) с произвольными временами `PromptRateLimiter` совпадает с эталонной моделью: Сценарий ниже красного подавляется с причиной «повтор» в течение 600 с после завершения его произнесения, с причиной «отклонение Пользователем» в течение 1800 с после команды, поданной не позднее 30 с после произнесения, с причиной «лимит в час», если в окне 60 минут уже 6 завершённых произнесений; «не произнесено» не учитывается; ни в одном окне 60 минут нет больше 6 завершённых подсказок ниже красного; красный Уровень всегда разрешён.
+
+**Validates: Requirements 10.5, 10.6, 10.10, 10.12, 10.13, 18.9**
+
+### Property 23: Повестка вечера отражает произнесённые подсказки
+
+*For any* последовательности срабатываний Повестка_вечера содержит ровно произнесённые подсказки жёлтого, оранжевого и красного Уровней и все произнесённые подсказки зелёного Уровня с отметкой «успех», а число Положительных_откликов в записи равно числу произнесённых зелёных подсказок.
+
+**Validates: Requirements 10.14, 10.15**
+
+### Правила общения и фильтр
+
+### Property 24: Маркеры предположения в текстах LLM
+
+*For any* текста LLM, требующего маркера (Подсказка жёлтого–красного Уровня или реплика вечера о Сценарии), Response_Filter отклоняет текст тогда и только тогда, когда в нём нет ни одного маркера из Списка_маркеров_предположения языка в любом регистре (при прочих равных и чистом тексте).
+
+**Validates: Requirements 11.1, 11.2**
+
+### Property 25: Форма обращения применяется ко всем текстам
+
+*For any* Сценария и Нейтральной_резервной_формулировки на украинском или русском языке выбор формы `FORMAL` возвращает вариант «вы», а `INFORMAL` — вариант «ты»; `LlmPayload` содержит выбранную форму.
+
+**Validates: Requirements 11.4**
+
+### Property 26: Баланс поощрений и замечаний
+
+*For any* последовательности попыток Положительных_откликов и Замечаний в вечернем диалоге `FeedbackBalance` в каждый момент обеспечивает `positives ≥ 4 × remarks`, а отклонённые Замечания не показываются.
+
+**Validates: Requirements 11.5**
+
+### Property 27: Правовые вопросы и наказание
+
+*For any* текста вопроса, содержащего выражение из Списка_правовых_тем языка внутри случайного окружения, Evening_Dialogue отвечает формулировкой из набора перенаправления к адвокату (для темы наказания — сообщением, что ИИ-агент не решает вопросы наказания, с предложением обсудить с Куратором или адвокатом), не вызывает `LlmClient`, и ответ не содержит выражений категории «юридические гарантии»; то же происходит, когда `FakeLlmClient` помечает вопрос `isLegalQuestion = true`.
+
+**Validates: Requirements 11.6, 11.7, 23.4**
+
+### Property 28: Полнота фильтра
+
+*For any* текста, содержащего хотя бы одно выражение из Списка_запрещённых_выражений любой категории в любой перечисленной словоформе и любом регистре, Response_Filter отклоняет текст, и итоговый показанный или произнесённый текст (после замены) не содержит этого выражения.
+
+**Validates: Requirements 11.8, 17.1, 17.2, 17.9, 23.5**
+
+### Property 29: Неизвестные номера телефонов
+
+*For any* текста с номером телефона Response_Filter отклоняет текст тогда и только тогда, когда нормализованные цифры номера не входят в набор номеров Конфигурации_контактов_помощи, Куратора и Доверенного_лица.
+
+**Validates: Requirements 17.3**
+
+### Property 30: Чужой язык отклоняется
+
+*For any* текста, который `LanguageDetector` уверенно относит к языку, отличному от Выбранного_языка, Response_Filter отклоняет текст; для текстов Выбранного_языка из утверждённых наборов (резервные формулировки, Статические_подсказки) отклонения по языку нет.
+
+**Validates: Requirements 17.4, 19.3**
+
+### Property 31: Правило замены отклонённого текста
+
+*For any* отклонённого текста типа T: если T — Подсказка и Статическая_подсказка проходит фильтр, показывается Статическая_подсказка; иначе — Нейтральная_резервная_формулировка типа T на Выбранном_языке; в Запись_сессии добавляется событие замены с временем, типом T и категорией нарушения.
+
+**Validates: Requirements 17.6, 17.7**
+
+### Вечерний диалог и план
+
+### Property 32: Порядок этапов вечернего диалога
+
+*For any* последовательности вводов Пользователя (оценки, тексты, «Пропустить вопрос», «Завершить диалог») и любого поведения LLM (включая постоянную недоступность) этапы проходят в строго возрастающем порядке 1→6 без пропуска номеров; «Пропустить» отмечает вопрос «пропущен»; «Завершить» в любой момент даёт эффект сохранения уже состоявшейся части; при недоступном LLM диалог доходит до этапа 6 в Базовом_режиме.
+
+**Validates: Requirements 12.2, 12.12, 12.17**
+
+### Property 33: Разбор оценки дня
+
+*For any* строки ввода `RatingParser` возвращает значение тогда и только тогда, когда строка представляет целое число от 1 до 5 (цифрой или словом из списка языка), иначе `null`.
+
+**Validates: Requirements 12.3**
+
+### Property 34: Сначала успехи, затем трудности
+
+*For any* Повестки_вечера все реплики этапа 2 с названными успехами предшествуют любой реплике этапа 3; если в Повестке нет срабатываний выше зелёного, этап 2 содержит положительный итог дня; этап 3 разбирает не более 5 срабатываний в хронологическом порядке, и каждый вопрос содержит название Сценария и время в формате ЧЧ:ММ.
+
+**Validates: Requirements 12.4, 12.5**
+
+### Property 35: Совет по описанной ситуации содержит безопасное действие
+
+*For any* ответа `FakeLlmClient` на разбор ситуации показанный совет содержит хотя бы одно действие из Списка_действий языка; ответ без действия или отклонённый фильтром заменяется советом Базового_режима.
+
+**Validates: Requirements 12.6**
+
+### Property 36: Объяснение «почему ты так сказал?»
+
+*For any* записи о срабатывании объяснение `WhyExplainer` содержит название Сценария, все текстовые метки Признаков, Уровень и название правила общения, по которому выбрана Подсказка.
+
+**Validates: Requirements 12.9**
+
+### Property 37: Вопрос «Что для тебя сейчас важно?»
+
+*For any* прохождения вечернего диалога, дошедшего до конца этапа 3, на этапе 2 или 3 задан вопрос «Что для тебя сейчас важно?» на Выбранном_языке в выбранной форме обращения.
+
+**Validates: Requirements 12.11**
+
+### Property 38: Сигнал опасности прерывает разговор
+
+*For any* этапа вечернего диалога и любого текста, содержащего выражение из Списка_сигналов_опасности (или помеченного LLM `dangerSignal = true`), а также любой дневной расшифровки с таким выражением, система запускает красный Уровень по S11, вечерний этап прерывается, и дальнейшие реплики агента — только фразы поддержки 18.8.
+
+**Validates: Requirements 12.18, 18.7**
+
+### Property 39: Форма Плана_на_завтра
+
+*For any* входных данных и любого ответа LLM итоговый План_на_завтра содержит от 1 до 3 Рекомендаций (или состояние «Рекомендаций нет»), ровно один контакт и от 0 до 3 пунктов «чего избегать»; если хотя бы одна Рекомендация LLM не проходит проверку 13.3 или Response_Filter, итоговый план равен плану Базового_режима.
+
+**Validates: Requirements 13.1, 13.3**
+
+### Property 40: План Базового_режима соответствует эталону
+
+*For any* набора сработавших Сценариев, паттернов и исключений `BasePlanBuilder` совпадает с эталонной реализацией: Безопасные_действия различных Сценариев выше зелёного, порядок — паттерн, Уровень по убыванию, id; не более 3; при одинаковых входах одинаковый результат; без срабатываний выше зелёного — одна общая Рекомендация.
+
+**Validates: Requirements 13.2, 13.8**
+
+### Property 41: Исключение «не подходит» на 168 часов
+
+*For any* набора отметок «не подходит» и момента составления плана ни одна Рекомендация, отмеченная менее 168 часов назад, не входит в план; если исключены все кандидаты, результат — «Рекомендаций нет».
+
+**Validates: Requirements 13.6, 13.9**
+
+### Property 42: Окно показа плана на главном экране
+
+*For any* времени окончания вечернего диалога и текущего момента `HomePlanSelector` показывает план тогда и только тогда, когда текущий момент приходится на следующий календарный день после 00:00 и раньше 23:59 этого дня и следующий вечерний диалог ещё не завершён; Рекомендации с отметкой «не подходит» не показываются.
+
+**Validates: Requirements 13.5**
+
+### Property 43: Не больше двух отложений, третье напоминание без кнопки «Отложить»
+
+*For any* последовательности событий напоминания одних суток (Fire, Snooze, Dismiss, DialogueStarted, DeadlineReached, включая лишние и повторные Snooze) `ReminderPolicy` принимает не больше 2 отложений; эффект `ShowNotification` для показов 1 и 2 имеет `snoozeAllowed = true`, для показа 3 — `snoozeAllowed = false`; Snooze после второго отложения и на показе 3 не меняет состояние и не даёт эффектов; число показов не больше числа принятых отложений плюс 1.
+
+**Validates: Requirements 12.1, 12.20**
+
+### Записи и хранение
+
+### Property 44: Обратимость сериализации Записи_сессии
+
+*For any* Записи_сессии (дневной или вечерней) `RecordCodec.decode(RecordCodec.encode(r)) == r`, включая порядок Пауз, срабатываний, подсказок, реплик и Рекомендаций и часовой пояс каждой отметки времени.
+
+**Validates: Requirements 12.13, 13.4, 14.4, 14.6**
+
+### Property 45: Инварианты записи
+
+*For any* последовательности событий, применённых через `SessionStateMachine` и `SessionRecorder`, итоговая запись проходит `RecordInvariants`: начало не позже окончания, Паузы и реплики внутри интервала сессии, начало каждой Паузы не позже её конца, Паузы не пересекаются, оценка 1..5 или «не указана», `positiveCount ≥ 4 × remarkCount`.
+
+**Validates: Requirements 14.7**
+
+### Property 46: Идемпотентное сохранение без частичных записей
+
+*For any* последовательности сохранений с повторами и случайными отказами хранилища (`InMemorySessionStore` с инъекцией сбоев) в хранилище не больше одной записи на идентификатор, сделано не больше 3 повторных попыток, после неудачи всех попыток записи нет совсем, а ранее сохранённые записи не изменены.
+
+**Validates: Requirements 14.1, 14.9, 15.12**
+
+### Property 47: Восстановление после аварии
+
+*For any* журнала событий открытой записи восстановленная запись содержит все события журнала, её время окончания равно времени последнего события, а причина закрытия «прервано системой».
+
+**Validates: Requirements 5.5, 14.10**
+
+### Property 48: Обратимость шифрования
+
+*For any* массива байтов `AesGcmCipher.decrypt(encrypt(x)) == x`, а изменение любого байта шифротекста приводит к ошибке расшифровки.
+
+**Validates: Requirements 15.9**
+
+### Property 49: Список, удаление и срок хранения
+
+*For any* набора записей список Data_Manager упорядочен по времени начала от новых к старым; после удаления записи она отсутствует в списке, недоступна через `get`, не попадает в экспорт и в вычисления Pattern_Analyzer; удаление по сроку N дней оставляет ровно записи, закончившиеся не раньше чем N дней назад, а без срока ничего не удаляет.
+
+**Validates: Requirements 15.4, 15.5, 15.8, 20.6**
+
+### Property 50: Экспорт содержит только выбранное
+
+*For any* набора записей и непустого выбора файл экспорта содержит ровно выбранные записи с хешами, подписями и открытым ключом и не содержит строки API_ключа.
+
+**Validates: Requirements 15.7**
+
+### Клиент языковой модели
+
+### Property 51: Разрешённый перечень полей запроса
+
+*For any* входа каждого из четырёх построителей `LlmRequestBuilder` (включая случайные дневные расшифровки, номера телефонов, идентификаторы устройства, координаты в окружении) сериализованное тело запроса содержит только ключи разрешённого перечня 16.5, содержит блок правил с Списком_действий и Списком_опор языка и не содержит дневной расшифровки, номеров телефонов, идентификаторов устройства и координат.
+
+**Validates: Requirements 11.3, 16.5, 16.8**
+
+### Property 52: Нет запросов без ключа, согласия или сети
+
+*For any* сочетания (ключ задан, ключ недействителен, Согласие_на_OpenAI, сеть), в котором хотя бы одно условие не выполнено, `OpenAiLlmClient` не вызывает транспорт и возвращает `BaseModeRequired` с соответствующей причиной.
+
+**Validates: Requirements 16.4**
+
+### Property 53: Ошибки ведут в Базовый_режим без повтора
+
+*For any* вида отказа фейкового транспорта (тайм-аут больше 3 с или 10 с по задаче, сетевая ошибка, любой код HTTP кроме 2xx, неверный JSON) результат — `BaseModeRequired`, а транспорт вызван ровно один раз.
+
+**Validates: Requirements 16.6**
+
+### Property 54: Маскирование ключа
+
+*For any* строки ключа длиной не меньше 4 символов результат `ApiKeyMasker.mask` показывает только последние 4 символа исходного ключа и не содержит других его символов.
+
+**Validates: Requirements 16.3**
+
+### Эскалация
+
+### Property 55: Действия по Уровню
+
+*For any* совпадения и языка Escalation_Manager выполняет: зелёный — итоговая Подсказка содержит формулировку из Списка_похвалы (в том числе для S14), без предложения Куратора; жёлтый — только Подсказка; оранжевый — после произнесения голосовое предложение и кнопка «Куратор»; красный — уведомление высокого приоритета и экран помощи с Кнопками_звонка.
+
+**Validates: Requirements 18.1, 18.2, 18.3, 18.4, 23.3**
+
+### Property 56: Кнопки звонка и номера помощи
+
+*For any* набора контактов и даты проверки `EscalationPolicy.buttons` для красного Уровня содержит ровно роли с заданными номерами (Куратор, Доверенное_лицо, линия помощи, экстренные службы); Статическая_подсказка S11 содержит номер линии помощи тогда и только тогда, когда он задан; `staleWarning` истинно тогда и только тогда, когда проверка номера старше 180 дней.
+
+**Validates: Requirements 18.11, 18.12, 18.13**
+
+### Property 57: Уведомление Куратора только с согласием и минимальным содержимым
+
+*For any* состояния Согласия_на_уведомление_куратора и исхода отправки при красном Уровне `CuratorNotifier.notify` вызывается тогда и только тогда, когда согласие включено, получает только название Сценария и время, а статус в записи — «не включено», «отправлено» или «не доставлено» в соответствии с исходом.
+
+**Validates: Requirements 18.5, 18.6**
+
+### Property 58: Событие эскалации без номеров телефонов
+
+*For any* контактов и нажатых кнопок событие эскалации в Записи_сессии содержит время, Уровень, id Сценария, показанные кнопки, нажатые роли и статус уведомления и не содержит цифр ни одного номера контакта.
+
+**Validates: Requirements 18.10**
+
+### Property 59: Расписание фраз поддержки
+
+*For any* времени открытия экрана помощи, текущего момента и момента нажатия кнопки звонка или «Мне лучше» `SupportPhraseScheduler` разрешает не более 10 фраз, с интервалом не меньше 60 с, и ни одной после нажатия.
+
+**Validates: Requirements 18.8**
+
+### Локализация, история и подпись
+
+### Property 60: Неполные языки не предлагаются
+
+*For any* набора языковых пакетов, в котором у языка отсутствует хотя бы один Языковой_список, текст интерфейса или локализованное поле Библиотеки_сценариев, `availableLanguages` не содержит этот язык, а полные языки содержит.
+
+**Validates: Requirements 19.5**
+
+### Property 61: Статистика и паттерны соответствуют эталону
+
+*For any* набора Записей_сессий и момента `PatternAnalyzer` совпадает с эталонным подсчётом: число срабатываний по Сценариям, распределение по частям суток и дням недели, средняя оценка и доля выполненных Рекомендаций за последние 30 дней; паттерн отмечен ровно для Сценариев выше зелёного, сработавших не меньше 3 раз за последние 7 дней.
+
+**Validates: Requirements 20.2, 20.4**
+
+### Property 62: Сводка истории ограничена и не содержит реплик
+
+*For any* набора записей с репликами Пользователя, содержащими уникальные маркеры, Сводка_истории не длиннее 2000 символов и не содержит ни одного маркера.
+
+**Validates: Requirements 20.3**
+
+### Property 63: Детерминированность анализа истории
+
+*For any* набора Записей_сессий и любой его перестановки `PatternAnalyzer` возвращает одинаковые паттерны и посимвольно одинаковую Сводку_истории.
+
+**Validates: Requirements 20.5**
+
+### Property 64: Целостность подписанного Итога_дня
+
+*For any* Итога_дня подпись канонической сериализации проверяется как «целостность подтверждена», а после изменения любого поля Итога_дня (оценка, любой элемент «что получилось», «трудные моменты», любой Рекомендации или пункта «чего избегать») — как «целостность нарушена»; каноническая сериализация не зависит от порядка ключей во входном JSON.
+
+**Validates: Requirements 21.3**
+
+### Приёмка сценариев
+
+### Property 65: Формат итоговой Подсказки для всей библиотеки
+
+*For any* Сценария встроенной Библиотеки_сценариев, Поддерживаемого_языка, формы обращения и ответа `FakeLlmClient` итоговая произнесённая Подсказка содержит не более 2 предложений, ровно одно действие из Списка_действий, не более одной опоры из Списка_опор и проходит Response_Filter; либо Подсказка не произносится и это записано.
+
+**Validates: Requirements 23.1**
+
+### Вечернее напоминание
+
+### Property 66: Время каждого показа напоминания
+
+*For any* суток D, Времени_вечернего_диалога, часового пояса (включая даты перехода на летнее и зимнее время) и последовательности нажатий «Отложить» с произвольными задержками первый показ планируется на `ReminderPolicy.firstFireAt(D, время, пояс)`, то есть на выбранное местное время суток D, а показ n+1 — ровно на момент n-го нажатия «Отложить» плюс 60 минут; отсюда время показа n не раньше `firstAt + 60 мин × (n − 1)` и равно ему, когда «Отложить» нажимается в момент показа; отложенный показ после 00:00 по-прежнему относится к суткам D.
+
+**Validates: Requirements 12.1, 12.19**
+
+### Property 67: Ровно один итог за сутки
+
+*For any* последовательности событий напоминания суток D, завершённой событием срока, журнал суток D содержит ровно один итог, совпадающий с эталонной моделью: «начат», если DialogueStarted произошёл до фиксации итога; иначе «пропущен» с причиной «смахнуто без отложения», «смахнуто третье» или «не начат до срока»; срок равен 23:59 суток D или, если отложенный показ суток D приходится позже, моменту этого показа плюс 60 минут; после итога нет ни одного эффекта `ShowNotification` и `ScheduleAlarm` для суток D, а DialogueStarted отменяет запланированный будильник и видимое уведомление; журнал содержит все показы и отложения с их временем.
+
+**Validates: Requirements 12.21, 12.22**
+
+### Property 68: Каждое напоминание показывается ровно один раз
+
+*For any* чередования событий Fire от двух источников (таймер Sensor_Service и будильник `AlarmManager`) с дублями, опозданиями и устаревшими ключами, обработанного `ReminderController` с `InMemoryReminderLogStore`, для каждого ключа (D, n) эффект `ShowNotification` выдан не больше одного раза, показаны только ожидаемые по состоянию номера, а журнал не содержит повторных показов одного номера.
+
+**Validates: Requirements 12.25**
+
+## Error Handling
+
+Общий принцип: отказ компонента не останавливает Активную_сессию и вечерний диалог (16.11), непроверенный текст никогда не показывается и не произносится, и каждый отказ фиксируется в Записи_сессии без персональных данных.
+
+| Источник отказа | Обнаружение | Реакция | Требования |
+| --- | --- | --- | --- |
+| Сохранение согласия | исключение DataStore | сообщение, согласие не получено, экран согласия со снятой отметкой | 1.6 |
+| Разрешения | результат `ActivityResult`, `shouldShowRequestPermissionRationale` | режим с одним датчиком, отказ запуска или переход в настройки | 2.2–2.8 |
+| Уведомления запрещены | `NotificationManager.areNotificationsEnabled()`, исключение `startForeground` | сессия не запускается, сообщение с инструкцией | 2.6, 4.9 |
+| Индикатор смахнут или сервис остановлен | `deleteIntent`, `onDestroy`, `onTaskRemoved` | захват прекращается за 1 с, сессия закрыта | 4.10, 5.5 |
+| Камера занята | `CameraState.ERROR_CAMERA_IN_USE` и др. | без камеры, статус в индикаторе, повтор каждые 60 с | 5.4 |
+| Микрофон занят, звонок | `ERROR_AUDIO`, `ERROR_RECOGNIZER_BUSY`, режим `AudioManager` | без микрофона, статус, возобновление ≤ 5 с | 5.8 |
+| FaceAnonymizer | исключение ML Kit, тайм-аут 500 мс | кадр отброшен, память освобождена ≤ 100 мс | 6.3 |
+| Распознавание речи | `onError` | перезапуск ≤ 2 с; 3 ошибки подряд — голос недоступен до конца сессии | 7.3, 7.5 |
+| Нет офлайн-языка | `checkRecognitionSupport` | сообщение, сессия только с камерой | 7.4 |
+| TTS | `onInit` ≠ SUCCESS за 5 с, `onError` | текстовое уведомление + вибрация, без повтора | 8.7, 8.8 |
+| Потеря аудиофокуса | `OnAudioFocusChangeListener` | остановка, продолжение с последнего слова | 5.9 |
+| Библиотека сценариев | `ScenarioError` | некорректные пропущены; ни одного — `BuiltInLibrary`; ошибки на экране «О приложении» в отладочной сборке | 9.5–9.10 |
+| LLM | `BaseModeReason` | Статическая_подсказка или шаблон Базового_режима, без повтора; `KEY_INVALID` — однократное сообщение | 16.4, 16.6, 16.9 |
+| Фильтр | `Reject`, тайм-аут 300 мс | замена по правилу 17.6 / 17.8, событие замены | 11.2, 17.6–17.8 |
+| Формат Подсказки | `FormatReport.ok = false` | Статическая_подсказка; если и она не проходит — молчание и запись | 10.4 |
+| Уведомление Куратора | `notify` → `false` или исключение | статус «не доставлено», сообщение, кнопки остаются | 18.6 |
+| Номера помощи не заданы | `HelpContacts` | кнопка скрыта, вариант S11 без номера, сообщение в настройках | 18.11, 18.13 |
+| Сохранение записи | `SaveResult.Failed` | до 3 повторов с интервалом ≥ 1 с, транзакция без частичных данных, сообщение | 14.9, 15.12 |
+| Сохранение вечера или плана | `SaveResult.Failed` | содержимое остаётся в памяти, кнопка «Повторить» | 12.16, 13.10 |
+| Аварийное завершение | открытые записи в `open_events` при запуске | закрытие по последнему событию, уведомление о новой сессии ≤ 5 с | 5.5, 14.10 |
+| Ключ Keystore недействителен | `KeyPermanentlyInvalidatedException`, `AEADBadTagException` | сообщение, предложение «Удалить все данные», без автоудаления | 15.11 |
+| Биометрия | `onAuthenticationError` | экран блокировки с повтором, данные не показываются | 15.10 |
+| Подпись | исключение `Signature` | сообщение, Итог_дня с отметкой «без подписи» | 21.5 |
+| Нет разрешения на Точный_будильник | `canScheduleExactAlarms() == false`, `SecurityException` при `setExactAndAllowWhileIdle` | неточный будильник `setAndAllowWhileIdle`, предупреждение в настройках; при первой настройке — экран пояснения | 12.23, 12.24 |
+| Разрешение на Точный_будильник отозвано | Android отменяет точные будильники приложения | при следующем `replan()` (запуск процесса) — неточный будильник и предупреждение; при повторной выдаче `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → `replan()` с точным будильником | 12.24 |
+| Перезагрузка или принудительная остановка | будильники сброшены системой, нет `RECEIVE_BOOT_COMPLETED` | восстановление плана при следующем запуске Companion_App; если первый показ суток уже в прошлом, а итога нет — напоминание показывается сразу, если срок суток не истёк, иначе итог «пропущен»; пояснение в настройках | 12.1, 12.21 |
+| Смена часового пояса или времени устройства | `TIMEZONE_CHANGED`, `TIME_SET` | `replan()`: ещё не показанное первое напоминание пересчитывается в новом поясе; сутки D и уже назначенные отложения (абсолютное время) не меняются | 12.1, 12.19 |
+| Двойное срабатывание (сервис и будильник) | `claimShow` вернул `false` | второй источник ничего не показывает | 12.25 |
+| Сохранение Журнала_напоминаний | исключение Room, `KEY_UNAVAILABLE` | уведомление всё равно показывается, запись журнала повторяется при следующем событии из состояния в памяти; claim пишется первым, поэтому дубль не возникает | 12.21, 12.25 |
+
+Журналирование: в журнал приложения пишутся только коды ошибок и идентификаторы компонентов. Тексты Подсказок, реплик, расшифровки, номера и API_ключ в журнал не попадают. Для этого `:core` использует собственный интерфейс `AppLogger` с методами, принимающими только `enum`-коды и числа; реализация для Android вызывает `Log` только в отладочной сборке.
+
+## Testing Strategy
+
+### Подход
+
+Используются два взаимодополняющих вида тестов:
+
+- **Property-based тесты** (Kotest `kotest-property`) в `:core` проверяют свойства 1–68 на сгенерированных входах. Они покрывают основную логику решений.
+- **Примеры и интеграционные тесты** проверяют конкретные сценарии, платформенное поведение Android и содержимое библиотеки. Их немного: большие пространства входов покрывают свойства.
+
+PBT подходит этой системе, потому что её ядро — чистые функции с большим пространством входов: разбор и печать JSON, выбор по наборам Признаков, ограничители по последовательностям событий, фильтр текстов, сериализация записей, подпись. Для платформенного слоя (CameraX, ML Kit, SpeechRecognizer, TTS, Keystore, уведомления) PBT не применяется: это поведение внешних компонентов, и 100 повторов не найдут больше ошибок, чем 1–3 примера.
+
+### Настройка property-based тестов
+
+- Библиотека: Kotest Property (`io.kotest:kotest-property`), раннер JUnit 5 в `:core`. Свой фреймворк PBT не пишется.
+- Каждое свойство реализуется **одним** property-тестом с минимум 100 итерациями: `checkAll(PropTestConfig(iterations = 100), ...)`; для свойств модели (17, 22, 40, 61, 67) — 500 итераций.
+- Каждый тест помечается комментарием формата:
+  `// Feature: companion-app, Property 22: Ограничения частоты подсказок`
+- Фиксированное зерно генератора выводится при падении (`PropTestConfig(seed = ...)` для воспроизведения), сжатие (shrinking) включено.
+- Генераторы в `core/src/testFixtures`: `Arb.scenario()`, `Arb.library()`, `Arb.signSet(library)`, `Arb.languagePack()`, `Arb.textWithForbidden(pack)`, `Arb.sessionEvents()`, `Arb.sessionRecord()`, `Arb.eveningRecord()`, `Arb.daySummary()`, `Arb.llmBehavior()`, `Arb.timestamps(zone)`, `Arb.reminderEvents()` (Fire от двух источников с дублями, Snooze с задержками до 70 минут, Dismiss, DialogueStarted, DeadlineReached), `Arb.reminderDay()` (включая даты перехода на летнее и зимнее время в `Europe/Kyiv` и время напоминания после 23:00). `InMemoryReminderLogStore` с инъекцией сбоев — в `testFixtures`. Тексты включают кириллицу трёх языков, апострофы, смешанный регистр и пунктуацию.
+- Время только через `FakeClock`; `runTest` с виртуальным временем для тайм-аутов 3 с / 10 с / 300 мс.
+
+### Примеры и граничные случаи (unit-тесты `:core`)
+
+- Вечерний диалог по шаблонам Базового_режима: полный проход, ввод «7» для оценки с повтором, «Пропустить», «Завершить» на этапе 3, нераспознанная реплика (12.3, 12.12, 12.15).
+- `WhyExplainer`, `SituationAdvisor.baseAdvice` с совпадением и без (12.7, 12.10).
+- `ConsentPolicy.canConfirm`, сохранение согласия с отказом хранилища (1.3, 1.6).
+- `LlmClientSelector`: смена согласия применяется к запросам позже 1 с (1.13).
+- `SessionStateMachine`: пауза на 15/30/60 минут с сигналом, `ResumeFailed` (3.6, 3.10).
+- Фильтр: тайм-аут 300 мс с медленным детектором (17.5, 17.8).
+- Напоминание по умолчанию: 21:00 → «Отложить» → 22:00 → «Отложить» → 23:00 без кнопки → смахнуто → «пропущен»; без действий до 23:59 → «пропущен»; диалог начат из приложения в 20:30 → будильник отменён, «начат» (12.20–12.22).
+- Напоминание в 23:30 с отложением на 00:30: показ относится к суткам D, срок продлён до 01:30 (конфликт 6).
+
+### Проверки контента (запускаются в `./gradlew check`)
+
+`ContentValidationTest` в `:core` читает реальные `scenarios/`, `lang/` и `config/`:
+
+- 14 Сценариев S01–S14 с Уровнями из 9.3, каждый в отдельном файле, разбор без ошибок (9.2, 9.3).
+- Все Нейтральные_резервные_формулировки всех языков проходят Response_Filter (17.10).
+- Все Статические_подсказки проходят формат 23.1; нарушения выводятся списком для редактора (ОД3).
+- Все Безопасные_действия начинаются со слова из `imperativeStarts` и содержат одно действие.
+- Тестовый набор правовых вопросов `lang/test-legal-questions.{tag}.txt` даёт перенаправление к адвокату (23.4).
+- `BuiltInLibrary` равна содержимому `scenarios/`.
+- Добавление тестового языка `xx` из папки фикстур делает его доступным без изменения кода (19.6).
+- Производительность: разбор 500 сгенерированных файлов быстрее 2 с на JVM (9.4, ориентир для устройства).
+
+### Тесты Android-модулей
+
+| Модуль | Вид | Что проверяется |
+| --- | --- | --- |
+| `:sensors` | instrumented | `FaceAnonymizer` на наборе фикстур с лицами: после пикселизации ML Kit не находит лиц в областях (6.4); отбрасывание кадра при сбое детектора (6.3); после остановки сессии в `filesDir`, `cacheDir` нет файлов изображений или аудио (6.6) |
+| `:sensors` | instrumented | `SensorService`: индикатор до захвата ≤ 1 с, «Пауза» и «Стоп» ≤ 1 с, смахивание завершает сессию (4.2, 4.5, 4.6, 4.10) |
+| `:speech` | instrumented | офлайн-распознавание в режиме полёта, проверка `checkRecognitionSupport`, TTS для трёх языков (6.7, 7.1, 7.4, 8.1) |
+| `:llm` | JVM + MockWebServer | URL `https://api.openai.com`, заголовок авторизации, модель из настроек, `store: false`, `json_schema`, 401 → `KEY_INVALID` (16.1, 16.9, 16.10) |
+| `:data` | Robolectric + instrumented | Room-транзакции, `KeystoreAesCipher` и `KeystoreEcSigner` на устройстве, экспорт через `FileProvider`, `RetentionWorker` (15.1, 15.7, 15.8, 21.2) |
+| `:app` | Robolectric | `EveningReminderScheduler`: при `canScheduleExactAlarms() = true` через `ShadowAlarmManager` виден точный будильник на нужное время, при `false` — неточный и предупреждение в настройках (12.1, 12.24); `ReminderReceiver` на `TIMEZONE_CHANGED`/`TIME_SET` вызывает `replan()`; уведомление третьего показа без действия «Отложить»; «Начать» — `PendingIntent` на Activity (12.20) |
+| `:sensors` | instrumented | во время Активной_сессии напоминание показывается таймером сервиса один раз, будильник того же номера после этого не показывает второе уведомление (12.25) |
+| `:ui` | Compose UI | экран пояснения точного будильника при первой настройке, кнопка открывает `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` (12.23) |
+| `:app` | smoke | объединённый манифест содержит ровно разрешения 2.5 (включая `SCHEDULE_EXACT_ALARM`, без `RECEIVE_BOOT_COMPLETED` и `USE_EXACT_ALARM`); `allowBackup=false` и правила извлечения данных (15.2); APK и `BuildConfig` не содержат строк, похожих на ключ OpenAI (`sk-`) (16.2); `:core`, `:sensors`, `:speech`, `:data`, `:ui` не зависят от OkHttp (6.8) |
+| `:ui` | Compose UI | экран согласия с шестью разделами на трёх языках и снятой отметкой (1.1, 1.2), выбор языка до согласия (19.2), экран «О приложении» (22.3, 22.4), «Рекомендаций на сегодня нет» (13.9) |
+
+### Документация
+
+- `README.md` содержит раздел «Библиотека сценариев — черновик», где сказано, что Сценарии и Языковые_списки требуют проверки психологом и юристом, знающими практику Украины (УДО, служба пробации), и что исследования в основе — в основном из США, Канады и Европы (22.1).
+- `.kiro/steering/ethics-and-dialogue.md` составлен из разделов 0 и 4 Документа_предметной_области (22.2) и подключается как steering-файл `inclusion: always` для дальнейшей работы Kiro.
+- Smoke-тест проверяет наличие обоих файлов и раздела в README.

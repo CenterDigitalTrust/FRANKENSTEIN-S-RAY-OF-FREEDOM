@@ -1,0 +1,558 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Создать многомодульный Gradle-проект": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224973424
+      },
+      {
+        "executionId": "669939fc-6c83-4673-9232-a902ff403d31",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225024183
+      },
+      {
+        "executionId": "87e8f720-6a73-4d4f-9107-f52b1fd047d8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794228006521
+      },
+      {
+        "executionId": "87e8f720-6a73-4d4f-9107-f52b1fd047d8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794228668017
+      },
+      {
+        "executionId": "a3d4f18c-07b5-442a-8229-67090f3a9d4b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794229908714
+      },
+      {
+        "executionId": "1067ec77-28fb-404f-9733-70bbc18369e9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794231565060
+      },
+      {
+        "executionId": "345e0b1d-d07d-422e-a7c9-81ed5042257c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794234394577
+      },
+      {
+        "executionId": "ac2ad7fc-e5fc-47ce-a3a1-6e6afe45d474",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794234466023
+      }
+    ],
+    "1.2 Создать steering-файл и README": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224975560
+      }
+    ],
+    "2.1 Реализовать типы модели в `:core`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224979499
+      }
+    ],
+    "2.2 Создать Библиотеку_сценариев S01–S14": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224980253
+      }
+    ],
+    "2.3 Создать языковые файлы `lang/uk.json`, `lang/ru.json`, `lang/en.json`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224983404
+      }
+    ],
+    "2.4 Создать файлы конфигурации": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224987686
+      }
+    ],
+    "2.5 Подготовить test fixtures `:core`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224992483
+      }
+    ],
+    "3.1 Реализовать `TextNormalizer`, `PhraseMatcher`, `SentenceSplitter`, `PhoneNumberScanner`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224992914
+      }
+    ],
+    "3.2 Реализовать загрузку `LanguagePack` из `lang/*.json`, `HeuristicLanguageDetector` и проверку доступности языков": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224993432
+      }
+    ],
+    "4.1 Реализовать `ScenarioDto`, `ScenarioParser`, `ScenarioValidator`, интерфейс `ScenarioLibrary` и простую реализацию в памяти": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224993948
+      }
+    ],
+    "4.2 Реализовать `ScenarioPrinter`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224994243
+      }
+    ],
+    "4.3 Реализовать загрузчик библиотеки с резервной встроенной копией": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224994553
+      }
+    ],
+    "5. Checkpoint — контент и библиотека": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224994960
+      }
+    ],
+    "6.1 Реализовать пакет `signs/`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224995358
+      }
+    ],
+    "6.2 Реализовать `ScenarioMatcher`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224995599
+      }
+    ],
+    "6.6 Реализовать `PromptRateLimiter`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224995973
+      }
+    ],
+    "7.1 Реализовать `ResponseFilter` и `FallbackTexts`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224996342
+      }
+    ],
+    "7.2 Реализовать `FormatChecker`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224996734
+      }
+    ],
+    "7.7 Написать `ContentValidationTest` для реального контента": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224997141
+      }
+    ],
+    "8.1 Реализовать пакет `llm/` и типы вечера, нужные запросам": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224997400
+      }
+    ],
+    "8.2 Реализовать `FakeLlmClient` в test fixtures": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224997771
+      }
+    ],
+    "9.1 Реализовать модели записей, `RecordCodec` и `RecordInvariants`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224998199
+      }
+    ],
+    "9.3 Реализовать `SessionStore`, `SessionRecorder` и `InMemorySessionStore`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224998551
+      }
+    ],
+    "10.1 Реализовать пакет `escalation/` и интерфейс `VoiceOutput`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224998886
+      }
+    ],
+    "11.1 Реализовать интерфейс `SpeechEngine` и `PromptSource`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224999434
+      }
+    ],
+    "11.2 Реализовать `RiskAgent` и `AgendaCollector`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794224999774
+      }
+    ],
+    "12. Checkpoint — дневной путь в Базовом_режиме": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225000092
+      }
+    ],
+    "13.1 Реализовать `ConsentState` и `ConsentPolicy`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225000423
+      }
+    ],
+    "13.2 Реализовать `SessionStateMachine`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225000857
+      }
+    ],
+    "14.1 Реализовать `PermissionPlanner` и `IndicatorMapper`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225001171
+      }
+    ],
+    "14.4 Реализовать `FrameThrottle`, `BatteryEconomy` и `Pixelator`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225001579
+      }
+    ],
+    "14.8 Реализовать `RecognizerRetryPolicy`, `RecognitionGate.mutedIntervals`, `VoiceSettings`, `ApiKeyMasker`, `RecordCipher` и `AesGcmCipher`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225001937
+      }
+    ],
+    "15.1 Реализовать `PatternAnalyzer`, `HistorySummaryBuilder` и `RetentionPolicy`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225002211
+      }
+    ],
+    "15.6 Реализовать пакет `plan/`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225002567
+      }
+    ],
+    "16.1 Реализовать вспомогательные компоненты вечера": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225002936
+      }
+    ],
+    "16.6 Реализовать `EveningDialogueMachine`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225003224
+      }
+    ],
+    "16.13 Добавить тестовый набор правовых вопросов в `ContentValidationTest`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225003646
+      }
+    ],
+    "17.1 Реализовать пакет `signing/`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225003977
+      }
+    ],
+    "18.1 Реализовать `ReminderState`, `ReminderPolicy`, `ReminderLog` и `ReminderLogs`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225004230
+      }
+    ],
+    "18.5 Реализовать `ReminderLogStore`, `ReminderController` и `InMemoryReminderLogStore`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225004579
+      }
+    ],
+    "19. Checkpoint — модуль `:core` завершён": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225005173
+      }
+    ],
+    "20.1 Реализовать `KeystoreAesCipher` и `KeystoreEcSigner`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225005564
+      }
+    ],
+    "20.2 Реализовать Room и `EncryptedSessionStore`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225005923
+      }
+    ],
+    "20.3 Реализовать `EncryptedReminderLogStore`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225006433
+      }
+    ],
+    "20.4 Реализовать `SettingsRepository`, `SecretStore` и `ConsentRepository`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225006720
+      }
+    ],
+    "20.5 Реализовать `RecordExporter`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225007182
+      }
+    ],
+    "20.6 Реализовать `RetentionWorker` и «Удалить все данные»": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225007637
+      }
+    ],
+    "21. Checkpoint — хранилище": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225008017
+      }
+    ],
+    "22.1 Реализовать `OnDeviceSpeechEngine`, `RecognitionGate` и `LanguageSupportChecker`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225008481
+      }
+    ],
+    "22.2 Реализовать `TtsVoiceOutput` и `AudioRouteMonitor`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225008796
+      }
+    ],
+    "23.1 Реализовать `FaceAnonymizer` и `AnonymizedFrame`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225009296
+      }
+    ],
+    "23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225009666
+      }
+    ],
+    "23.3 Реализовать `SensorService`, `SensorIndicator` и `ServiceActions`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225010028
+      }
+    ],
+    "24. Checkpoint — речь и датчики": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225010331
+      }
+    ],
+    "25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225010692
+      }
+    ],
+    "25.2 Реализовать `OpenAiLlmClient` и `LlmClientSelector`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225011076
+      }
+    ],
+    "26.1 Создать тему, навигационный граф и экраны выбора языка и согласия": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225011392
+      }
+    ],
+    "26.2 Реализовать `PermissionRationaleScreen` и `HomeScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225011777
+      }
+    ],
+    "26.3 Реализовать `SessionScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225012181
+      }
+    ],
+    "26.4 Реализовать `EveningScreen` и ViewModel": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225012584
+      }
+    ],
+    "26.5 Реализовать `HelpScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225013208
+      }
+    ],
+    "26.6 Реализовать `RecordsScreen` и `RecordDetailScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225013578
+      }
+    ],
+    "26.7 Реализовать `SettingsScreen` и `ExactAlarmRationaleScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225014011
+      }
+    ],
+    "26.8 Реализовать `AboutScreen`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225014613
+      }
+    ],
+    "27.1 Реализовать манифест, `CompanionApplication`, `MainActivity` и Hilt-модули": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225015101
+      }
+    ],
+    "27.2 Реализовать эскалацию на Android": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225015386
+      }
+    ],
+    "27.3 Реализовать Вечернее_напоминание на Android": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225015743
+      }
+    ],
+    "27.4 Реализовать защиту входа и экран недоступного ключа": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225016125
+      }
+    ],
+    "27.5 Реализовать задачу `copyContentAssets`": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225016437
+      }
+    ],
+    "28. Checkpoint — приложение собирается и запускается в Базовом_режиме": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225016826
+      }
+    ],
+    "29.1 Добавить отладочную панель демо": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225017205
+      }
+    ],
+    "29.2 Написать сквозной instrumented тест Базового_режима без сети": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225017552
+      }
+    ],
+    "29.3 Написать сквозной instrumented тест с ключом через MockWebServer": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225017938
+      }
+    ],
+    "30. Final checkpoint — готовность к демо": [
+      {
+        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794225018646
+      }
+    ]
+  }
+}
