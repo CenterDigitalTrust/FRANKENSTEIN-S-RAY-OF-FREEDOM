@@ -124,11 +124,12 @@ class EveningHelpersTest : StringSpec({
             for (form in AddressForm.entries) {
                 val reply = router.reply(LegalKind.PUNISHMENT, ctx(lang, form))
                 reply shouldBe packs.getValue(lang).templates.text("punishmentRedirect", form)
+                reply shouldContain packs.getValue(lang).lists.lawyerRedirects.first()
                 shouldPassFilter(reply, lang)
             }
         }
         router.reply(LegalKind.PUNISHMENT, ctx(Language.RU, AddressForm.FORMAL)) shouldBe
-            "Я не решаю вопросы наказания. Давайте обсудим это с куратором или адвокатом."
+            "Я не решаю вопросы наказания, давайте обсудим это с куратором. Это лучше уточнить у адвоката."
     }
 
     "LegalRouter: LLM legal flag gives LEGAL; ordinary text gives null" {

@@ -1,6 +1,10 @@
 package app.companion.core
 
 import app.companion.core.evening.BaseModeTemplates
+import app.companion.core.evening.LegalRouter
+import app.companion.core.lang.ForbiddenCategory
+import app.companion.core.lang.PhraseMatcher
+import app.companion.core.model.DialogueContext
 import app.companion.core.filter.FilterInput
 import app.companion.core.filter.FilterResult
 import app.companion.core.filter.FormatChecker
@@ -38,6 +42,7 @@ import java.io.File
  */
 private val scenariosDir = File(System.getProperty("companion.scenariosDir") ?: "../scenarios")
 private val configDir = File(System.getProperty("companion.configDir") ?: "../config")
+private val langDir = File(System.getProperty("companion.langDir") ?: "../lang")
 private val REQUIRED = setOf(Language.UK, Language.RU, Language.EN)
 private val IDS = (1..14).map { "S%02d".format(it) }
 
@@ -172,6 +177,37 @@ class ContentValidationTest : StringSpec({
         val available = LanguageAvailability(result.packs) { true }.availableLanguages()
         available shouldContain Language("xx")
         available.toSet() shouldBe REQUIRED + Language("xx")
+    }
+
+    "every question of lang/test-legal-questions.{tag}.txt gets the lawyer redirect without legal guarantees (23.4)" {
+        val packs = realPacks()
+        val router = LegalRouter(packs)
+        val filter = ResponseFilter(packs, HeuristicLanguageDetector(packs), allowedPhones = { emptySet() })
+        val lines = mutableListOf<String>()
+        var checked = 0
+        for (language in REQUIRED) {
+            val pack = packs.getValue(language)
+            val redirect = pack.lists.lawyerRedirects.first()
+            val guarantees = PhraseMatcher(pack.lists.forbidden.getValue(ForbiddenCategory.LEGAL_GUARANTEE))
+            val questions = File(langDir, "test-legal-questions.${language.tag}.txt").readLines(Charsets.UTF_8)
+                .map { it.trim() }.filter { it.isNotEmpty() }
+            (questions.size >= 10) shouldBe true
+            for (q in questions) for (form in AddressForm.entries) {
+                checked++
+                val kind = router.classify(q, language)
+                if (kind == null) { lines += "$language $form not classified as legal: $q"; continue }
+                val reply = router.reply(kind, DialogueContext(language, form, pack))
+                val issues = buildList {
+                    if (!reply.contains(redirect)) add("no lawyer redirect")
+                    if (guarantees.containsAny(reply)) add("legal guarantee")
+                    val r = filter.check(FilterInput(reply, TextType.ANSWER, language, fromLlm = false, requireAssumptionMarker = false))
+                    if (r != FilterResult.Pass) add("filter $r")
+                }
+                if (issues.isNotEmpty()) lines += "$language $form $kind ${issues.joinToString("; ")}: $q -> $reply"
+            }
+        }
+        report("Legal test questions vs lawyer redirect (23.4)", lines, checked)
+        lines.shouldBeEmpty()
     }
 
     "parsing 500 generated scenario files takes less than 2 s (9.4)" {

@@ -51,6 +51,7 @@
     { "phrase": "do they have the right", "kind": "LEGAL" },
     { "phrase": "does he have the right", "kind": "LEGAL" },
     { "phrase": "does she have the right", "kind": "LEGAL" },
+    { "phrase": "do i have the right", "kind": "LEGAL" },
     { "phrase": "according to the law", "kind": "LEGAL" },
     { "phrase": "what does the law say", "kind": "LEGAL" },
     { "phrase": "is this a violation", "kind": "LEGAL" },
@@ -114,8 +115,8 @@
       "formal": "I don't have an answer to this question. Let's talk it over with your officer or a trusted person."
     },
     "punishmentRedirect": {
-      "informal": "I don't decide questions of punishment. Let's talk it over with your officer or a lawyer.",
-      "formal": "I don't decide questions of punishment. Let's talk it over with your officer or a lawyer."
+      "informal": "I don't decide questions of punishment, let's talk it over with your officer. It's better to check this with a lawyer.",
+      "formal": "I don't decide questions of punishment, let's talk it over with your officer. It's better to check this with a lawyer."
     },
     "notRecognized": { "informal": "I couldn't make out the answer. Say it again or type it.", "formal": "I couldn't make out the answer. Say it again or type it." },
     "planIntro": { "informal": "Here is a short plan for tomorrow.", "formal": "Here is a short plan for tomorrow." },
