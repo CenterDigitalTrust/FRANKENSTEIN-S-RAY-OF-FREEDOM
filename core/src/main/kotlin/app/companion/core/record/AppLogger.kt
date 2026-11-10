@@ -28,4 +28,10 @@ enum class LogCode {
     RECORD_INVARIANT_VIOLATION,
     RECORD_CRASH_RECOVERED,
     JOURNAL_WRITE_FAILED,
+
+    /** Сбой Журнала_напоминаний; число — номер операции [app.companion.core.reminder.ReminderController]. */
+    REMINDER_STORE_FAILED,
+
+    /** Показ уже занят другим источником (12.25); число — номер показа. */
+    REMINDER_DUPLICATE_SUPPRESSED,
 }
