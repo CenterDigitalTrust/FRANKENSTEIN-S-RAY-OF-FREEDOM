@@ -123,6 +123,27 @@
     "callTomorrow": { "informal": "Who to call tomorrow: {contact}.", "formal": "Who to call tomorrow: {contact}." },
     "avoidIntro": { "informal": "What is better to avoid tomorrow:", "formal": "What is better to avoid tomorrow:" },
     "summaryIntro": { "informal": "Let's sum up the day.", "formal": "Let's sum up the day." },
-    "closing": { "informal": "Thank you for the talk. See you tomorrow.", "formal": "Thank you for the talk. See you tomorrow." }
+    "closing": { "informal": "Thank you for the talk. See you tomorrow.", "formal": "Thank you for the talk. See you tomorrow." },
+    "situationAdvice": {
+      "informal": "It seems this is the situation \"{scenario}\". What you can do: {action}. What is better to avoid: {inaction}. If you like, talk it over with your officer or a trusted person.",
+      "formal": "It seems this is the situation \"{scenario}\". What you can do: {action}. What is better to avoid: {inaction}. If you like, talk it over with your officer or a trusted person."
+    },
+    "whyExplanation": {
+      "informal": "It seems this was the situation \"{scenario}\". Signs noticed: {signs}. Level: {level}. The prompt was chosen by the rule: {rule}.",
+      "formal": "It seems this was the situation \"{scenario}\". Signs noticed: {signs}. Level: {level}. The prompt was chosen by the rule: {rule}."
+    },
+    "levelGreen": { "informal": "green", "formal": "green" },
+    "levelYellow": { "informal": "yellow", "formal": "yellow" },
+    "levelOrange": { "informal": "orange", "formal": "orange" },
+    "levelRed": { "informal": "red", "formal": "red" },
+    "ruleSafeAction": {
+      "informal": "name the situation, offer one safe action and someone to call",
+      "formal": "name the situation, offer one safe action and someone to call"
+    },
+    "rulePraise": { "informal": "note the success and support the choice", "formal": "note the success and support the choice" },
+    "ruleEscalation": {
+      "informal": "on a serious signal, offer contact with a real person right away",
+      "formal": "on a serious signal, offer contact with a real person right away"
+    }
   }
 }

@@ -12,7 +12,19 @@ data class BaseModeTemplates(val templates: Map<String, FormVariants>) {
     fun text(key: String, form: AddressForm): String =
         (templates[key] ?: throw NoSuchElementException("Unknown template: $key")).text(form)
 
+    /** Текст шаблона или `null`, если ключа нет (для необязательных ключей [OPTIONAL_KEYS]). */
+    fun textOrNull(key: String, form: AddressForm): String? = templates[key]?.text(form)
+
     companion object {
+        /**
+         * Необязательные ключи вечерних помощников (16.1). Их отсутствие не делает язык неполным:
+         * помощники тогда используют Нейтральную_резервную_формулировку.
+         */
+        val OPTIONAL_KEYS: List<String> = listOf(
+            "situationAdvice", "whyExplanation", "levelGreen", "levelYellow", "levelOrange", "levelRed",
+            "ruleSafeAction", "rulePraise", "ruleEscalation",
+        )
+
         /** Ключи, без которых язык не считается полным (19.5). */
         val REQUIRED_KEYS: List<String> = listOf(
             "baseModeLabel", "greeting", "rateDay", "rateDayRepeat", "successesIntro", "noIncidentsPositive",
