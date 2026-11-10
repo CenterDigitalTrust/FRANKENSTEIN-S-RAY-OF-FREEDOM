@@ -136,9 +136,8 @@ class ContentValidationTest : StringSpec({
         lines.shouldBeEmpty()
     }
 
-    "safe actions start with an imperativeStarts word and hold one action (warnings for the editor)" {
-        // Черновики Безопасных_действий могут содержать две леммы («Откажись и уйди»); по дизайну (ОД3)
-        // это предупреждения для редактора, а не падение сборки.
+    "safe actions start with an imperativeStarts word and hold one action (13.3, base-mode plan)" {
+        // Безопасные_действия становятся Рекомендациями Базового_режима (13.2) и должны проходить 13.3.
         val checker = FormatChecker(realPacks())
         val warnings = mutableListOf<String>()
         var checked = 0
@@ -153,6 +152,7 @@ class ContentValidationTest : StringSpec({
         }
         report("Safe actions vs imperativeStarts / one action", warnings, checked)
         checked shouldBe 14 * REQUIRED.size
+        warnings.shouldBeEmpty()
     }
 
     "BuiltInLibrary equals scenarios/ and loads 14 scenarios" {

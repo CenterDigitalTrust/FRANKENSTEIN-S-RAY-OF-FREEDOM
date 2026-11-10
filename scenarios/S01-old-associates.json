@@ -19,7 +19,7 @@
       "informal": "Looks like these are old acquaintances. Politely say no, and we'll talk it over tonight."
     }
   },
-  "safeAction": { "uk": "Ввічливо відмовся", "ru": "Вежливо откажись", "en": "Politely say no" },
+  "safeAction": { "uk": "Відмовся ввічливо", "ru": "Откажись вежливо", "en": "Say no politely" },
   "safeInaction": { "uk": "Не погоджуйся йти з ними і не сідай у чужу машину", "ru": "Не соглашайся идти с ними и не садись в чужую машину", "en": "Don't agree to go with them or get into someone else's car" },
   "escalation": false,
   "eveningQuestions": {

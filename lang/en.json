@@ -33,7 +33,11 @@
     { "lemma": "go outside", "forms": ["go outside", "step outside"] },
     { "lemma": "say no", "forms": ["say no", "refuse"] },
     { "lemma": "call", "forms": ["call"] },
-    { "lemma": "text", "forms": ["text", "message"] }
+    { "lemma": "text", "forms": ["text", "message"] },
+    { "lemma": "show", "forms": ["show"] },
+    { "lemma": "look for", "forms": ["look for"] },
+    { "lemma": "get in touch", "forms": ["get in touch"] },
+    { "lemma": "build on", "forms": ["build on"] }
   ],
   "supports": ["your officer", "your probation officer", "a trusted person", "someone close", "the helpline", "your lawyer"],
   "praise": ["you did it", "that was a strong choice", "that was a good choice", "well done", "you are handling it", "nice work"],
@@ -63,7 +67,7 @@
   ],
   "dismissCommands": ["everything is fine", "everything's fine", "i'm fine", "i am fine"],
   "whyPhrases": ["why did you say that", "why did you say this", "why would you say that", "why did you tell me that"],
-  "imperativeStarts": ["call", "text", "leave", "step", "go", "say", "refuse", "take", "plan", "write"],
+  "imperativeStarts": ["call", "text", "leave", "step", "go", "say", "refuse", "take", "plan", "write", "stay", "look", "fill", "get", "build"],
   "lawyerRedirects": ["It's better to check this with a lawyer."],
   "supportPhrases": [
     "I'm here, you are not alone.",

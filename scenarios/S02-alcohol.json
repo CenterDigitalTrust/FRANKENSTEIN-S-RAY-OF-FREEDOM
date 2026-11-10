@@ -21,7 +21,7 @@
       "informal": "It's better not to drink right now. Take water or leave, and tonight we'll look at what pulls you."
     }
   },
-  "safeAction": { "uk": "Відмовся і піди", "ru": "Откажись и уйди", "en": "Say no and leave" },
+  "safeAction": { "uk": "Відмовся від напою", "ru": "Откажись от напитка", "en": "Say no to the drink" },
   "safeInaction": { "uk": "Не бери напій", "ru": "Не принимай напиток", "en": "Don't accept the drink" },
   "escalation": true,
   "eveningQuestions": {
