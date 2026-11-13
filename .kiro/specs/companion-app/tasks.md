@@ -502,7 +502,7 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Хранилище `:data`
-  - [ ] 20.1 Реализовать `KeystoreAesCipher` и `KeystoreEcSigner`
+  - [x] 20.1 Реализовать `KeystoreAesCipher` и `KeystoreEcSigner`
     - AES-256-GCM ключ `companion_records_aes` без аутентификации пользователя; EC P-256 ключ `companion_summary_ec`, неэкспортируемый; ошибки ключа → `KEY_UNAVAILABLE`
     - _Requirements: 15.1, 15.11, 21.2, 21.5_
 
@@ -578,7 +578,7 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 25. Клиент OpenAI `:llm`
-  - [-] 25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`
+  - [x] 25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`
     - `POST /v1/chat/completions`, базовый URL параметром конструктора (по умолчанию `https://api.openai.com`, в тестах — MockWebServer), `store: false`, `temperature: 0.3`, `response_format` `json_schema` со `strict: true`
     - _Requirements: 16.1, 16.10_
 
@@ -600,7 +600,7 @@
     - _Requirements: 16.1, 16.9, 16.10_
 
 - [ ] 26. Интерфейс `:ui`
-  - [ ] 26.1 Создать тему, навигационный граф и экраны выбора языка и согласия
+  - [-] 26.1 Создать тему, навигационный граф и экраны выбора языка и согласия
     - Маршруты всех экранов с заглушками; `LanguageScreen` до согласия; `ConsentScreen` с шестью разделами, снятой отметкой и неактивной кнопкой; текст «ИИ-агент не юрист»
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.10, 19.2, 19.3, 22.4_
 

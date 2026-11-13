@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Translations: values-uk, values-ru. Consent text version: ConsentText.VERSION. -->
+<resources>
+    <!-- Language names are shown in their own language so a person can recognise theirs. -->
+    <string name="language_name_uk" translatable="false">Українська</string>
+    <string name="language_name_ru" translatable="false">Русский</string>
+    <string name="language_name_en" translatable="false">English</string>
+
+    <string name="action_continue">Continue</string>
+
+    <!-- Language selection (19.2) -->
+    <string name="language_title">Choose a language</string>
+    <string name="language_hint">The app will speak and show text in this language. You can change it later in settings.</string>
+    <string name="language_save_failed">The language could not be saved. Please try again.</string>
+
+    <!-- Consent (Requirement 1) -->
+    <string name="consent_title">Before you start</string>
+    <string name="consent_intro">Please read what the app does and what happens to your data. Taking part is voluntary.</string>
+
+    <string name="consent_section_sensors_title">1. Sensors the app uses</string>
+    <string name="consent_section_sensors_body">The camera, the microphone and the speaker, only during a session you start yourself. While they are on, you always see an indicator and a notification.</string>
+
+    <string name="consent_section_processed_title">2. What is processed</string>
+    <string name="consent_section_processed_body">Camera images and speech around you are analysed on this phone to notice signs of a possibly difficult situation. Faces of other people are blurred, and their speech is not analysed or kept. Your answers in the evening review are also processed on the phone.</string>
+
+    <string name="consent_section_stored_title">3. What is stored and for how long</string>
+    <string name="consent_section_stored_body">The phone keeps, encrypted: session records (time, level, scenario, prompts), evening reviews and plans for tomorrow, recommendations and settings, including contacts and consents. Images, audio and other people\'s speech are never stored. Records are kept until you delete them. In settings you can set automatic deletion after 7, 30 or 90 days.</string>
+
+    <string name="consent_section_openai_title">4. What is sent to OpenAI</string>
+    <string name="consent_section_openai_body">Only if you turn this on below, and only text: the scenario ID and name, text labels of the signs noticed, the time of day, your own text from the evening review and a short summary of your history. Images, audio and other people\'s speech are never sent.</string>
+
+    <string name="consent_section_red_title">5. In a dangerous situation (red level)</string>
+    <string name="consent_section_red_body">The app shows buttons to call your curator, a trusted person, a help line or emergency services, and stays with you with short calm phrases. If you turn on curator notifications below, the curator receives only three things: that the red level occurred, the scenario name and the time.</string>
+
+    <string name="consent_section_rights_title">6. Your right to stop</string>
+    <string name="consent_section_rights_body">You can pause or stop the app at any moment. You can withdraw this consent in settings at any time and choose whether to delete or keep your records.</string>
+
+    <string name="consent_not_lawyer">The AI agent is not a lawyer. It gives no legal guarantees and does not decide on punishment. Legal questions are better discussed with a lawyer or your curator.</string>
+
+    <string name="consent_optional_title">Optional settings</string>
+    <string name="consent_toggle_openai">Use OpenAI</string>
+    <string name="consent_toggle_openai_desc">Sends only the text listed in section 4 to make prompts and conversation more natural.</string>
+    <string name="consent_toggle_curator">Notify the curator at red level</string>
+    <string name="consent_toggle_curator_desc">The curator receives: that the red level occurred, the scenario name and the time.</string>
+    <string name="consent_optional_note">Both are off by default. You can start a session without them and change them later in settings.</string>
+
+    <string name="consent_checkbox">I have read this and agree to use the app</string>
+    <string name="consent_confirm">Confirm</string>
+    <string name="consent_save_failed">The consent was not saved. Please check the box and confirm again.</string>
+
+    <!-- Screens (placeholders until tasks 26.2–26.8) -->
+    <string name="screen_home">Home</string>
+    <string name="screen_permissions">Permissions</string>
+    <string name="screen_session">Session</string>
+    <string name="screen_evening">Evening review</string>
+    <string name="screen_help">Help</string>
+    <string name="screen_records">Records</string>
+    <string name="screen_settings">Settings</string>
+    <string name="screen_about">About</string>
+    <string name="screen_placeholder">This screen will be available soon.</string>
+</resources>

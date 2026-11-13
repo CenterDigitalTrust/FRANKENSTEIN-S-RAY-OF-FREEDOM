@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_continue">Продовжити</string>
+
+    <string name="language_title">Оберіть мову</string>
+    <string name="language_hint">Цією мовою застосунок говоритиме й показуватиме текст. Її можна змінити згодом у налаштуваннях.</string>
+    <string name="language_save_failed">Не вдалося зберегти мову. Спробуйте ще раз.</string>
+
+    <string name="consent_title">Перед початком</string>
+    <string name="consent_intro">Прочитайте, що робить застосунок і що відбувається з вашими даними. Участь добровільна.</string>
+
+    <string name="consent_section_sensors_title">1. Які датчики використовуються</string>
+    <string name="consent_section_sensors_body">Камера, мікрофон і динамік, лише під час сесії, яку ви починаєте самі. Поки вони увімкнені, ви завжди бачите індикатор і сповіщення.</string>
+
+    <string name="consent_section_processed_title">2. Що обробляється</string>
+    <string name="consent_section_processed_body">Зображення з камери й мовлення навколо аналізуються на цьому телефоні, щоб помітити ознаки, можливо, складної ситуації. Обличчя інших людей розмиваються, їхнє мовлення не аналізується й не зберігається. Ваші відповіді у вечірньому розборі теж обробляються на телефоні.</string>
+
+    <string name="consent_section_stored_title">3. Що зберігається і як довго</string>
+    <string name="consent_section_stored_body">На телефоні в зашифрованому вигляді зберігаються: записи сесій (час, рівень, сценарій, підказки), вечірні розбори й плани на завтра, рекомендації та налаштування, зокрема контакти й згоди. Зображення, аудіо та мовлення інших людей не зберігаються ніколи. Записи зберігаються, доки ви їх не видалите. У налаштуваннях можна задати автоматичне видалення через 7, 30 або 90 днів.</string>
+
+    <string name="consent_section_openai_title">4. Що надсилається до OpenAI</string>
+    <string name="consent_section_openai_body">Лише якщо ви ввімкнете це нижче, і лише текст: ідентифікатор і назва сценарію, текстові мітки помічених ознак, час доби, ваш власний текст із вечірнього розбору та коротке зведення історії. Зображення, аудіо та мовлення інших людей не надсилаються ніколи.</string>
+
+    <string name="consent_section_red_title">5. У небезпечній ситуації (червоний рівень)</string>
+    <string name="consent_section_red_body">Застосунок показує кнопки дзвінка куратору, довіреній людині, на лінію допомоги або до екстрених служб і залишається поруч із короткими спокійними фразами. Якщо нижче ввімкнути сповіщення куратора, куратор отримає лише три речі: факт червоного рівня, назву сценарію та час.</string>
+
+    <string name="consent_section_rights_title">6. Ваше право зупинитися</string>
+    <string name="consent_section_rights_body">Ви можете будь-коли поставити роботу на паузу або зупинити її. Згоду можна відкликати в налаштуваннях будь-коли й вибрати, видалити чи зберегти записи.</string>
+
+    <string name="consent_not_lawyer">ШІ-агент не юрист. Він не дає юридичних гарантій і не вирішує питань покарання. Правові питання краще обговорити з адвокатом або куратором.</string>
+
+    <string name="consent_optional_title">Додаткові налаштування</string>
+    <string name="consent_toggle_openai">Використовувати OpenAI</string>
+    <string name="consent_toggle_openai_desc">Надсилається лише текст із розділу 4, щоб підказки й розмова були живішими.</string>
+    <string name="consent_toggle_curator">Сповіщати куратора на червоному рівні</string>
+    <string name="consent_toggle_curator_desc">Куратор отримає: факт червоного рівня, назву сценарію та час.</string>
+    <string name="consent_optional_note">Обидва перемикачі вимкнені за замовчуванням. Сесію можна почати й без них, а змінити їх можна згодом у налаштуваннях.</string>
+
+    <string name="consent_checkbox">Я прочитав(ла) і погоджуюся користуватися застосунком</string>
+    <string name="consent_confirm">Підтвердити</string>
+    <string name="consent_save_failed">Згоду не збережено. Поставте позначку й підтвердьте ще раз.</string>
+
+    <string name="screen_home">Головна</string>
+    <string name="screen_permissions">Дозволи</string>
+    <string name="screen_session">Сесія</string>
+    <string name="screen_evening">Вечірній розбір</string>
+    <string name="screen_help">Допомога</string>
+    <string name="screen_records">Записи</string>
+    <string name="screen_settings">Налаштування</string>
+    <string name="screen_about">Про застосунок</string>
+    <string name="screen_placeholder">Цей екран незабаром з\'явиться.</string>
+</resources>

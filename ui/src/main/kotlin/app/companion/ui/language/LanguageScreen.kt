@@ -20,7 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.companion.core.model.Language
@@ -44,7 +48,11 @@ fun LanguageContent(state: LanguageUiState, onSelect: (Language) -> Unit, onCont
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.language_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.language_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(stringResource(R.string.language_hint), style = MaterialTheme.typography.bodyMedium)
             Column(Modifier.selectableGroup()) {
                 state.available.forEach { language ->
@@ -66,6 +74,14 @@ fun LanguageContent(state: LanguageUiState, onSelect: (Language) -> Unit, onCont
                 }
             }
             Spacer(Modifier.weight(1f))
+            if (state.saveFailed) {
+                Text(
+                    stringResource(R.string.language_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             Button(onClick = onContinue, enabled = state.canContinue, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.action_continue))
             }

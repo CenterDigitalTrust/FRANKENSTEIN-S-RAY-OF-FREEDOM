@@ -3,6 +3,7 @@ package app.companion.ui.language
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.companion.core.model.Language
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,8 @@ data class LanguageUiState(
     val available: List<Language>,
     val selected: Language?,
     val saving: Boolean = false,
+    /** Последняя попытка сохранить язык не удалась; экран остаётся открытым. */
+    val saveFailed: Boolean = false,
 ) {
     val canContinue: Boolean get() = selected != null && !saving
 }
@@ -48,14 +51,18 @@ class LanguageViewModel(
         val current = _state.value
         val language = current.selected ?: return
         if (current.saving) return
-        _state.update { it.copy(saving = true) }
+        _state.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch {
-            try {
+            val saved = try {
                 sink.select(language)
-            } finally {
-                _state.update { it.copy(saving = false) }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
             }
-            onDone(language)
+            _state.update { it.copy(saving = false, saveFailed = !saved) }
+            if (saved) onDone(language)
         }
     }
 }
