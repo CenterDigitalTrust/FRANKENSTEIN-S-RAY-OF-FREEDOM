@@ -585,6 +585,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225000423
+      },
+      {
+        "executionId": "79d42fa0-7250-4cb1-95c2-01d2d0038328",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794319801746
+      },
+      {
+        "executionId": "79d42fa0-7250-4cb1-95c2-01d2d0038328",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794320589996
       }
     ],
     "13.2 Реализовать `SessionStateMachine`": [
@@ -592,6 +602,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225000857
+      },
+      {
+        "executionId": "79d42fa0-7250-4cb1-95c2-01d2d0038328",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794320600767
+      },
+      {
+        "executionId": "79d42fa0-7250-4cb1-95c2-01d2d0038328",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794320938605
       }
     ],
     "14.1 Реализовать `PermissionPlanner` и `IndicatorMapper`": [
@@ -599,6 +619,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225001171
+      },
+      {
+        "executionId": "5870025f-e01a-45ff-9f7c-97ce7dec8202",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321056301
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323531690
       }
     ],
     "14.4 Реализовать `FrameThrottle`, `BatteryEconomy` и `Pixelator`": [
@@ -606,6 +636,36 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225001579
+      },
+      {
+        "executionId": "5870025f-e01a-45ff-9f7c-97ce7dec8202",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321056932
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321148871
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321151439
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321383375
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321385173
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323532611
       }
     ],
     "14.8 Реализовать `RecognizerRetryPolicy`, `RecognitionGate.mutedIntervals`, `VoiceSettings`, `ApiKeyMasker`, `RecordCipher` и `AesGcmCipher`": [
@@ -613,6 +673,36 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225001937
+      },
+      {
+        "executionId": "5870025f-e01a-45ff-9f7c-97ce7dec8202",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321057466
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321149619
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321152025
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321383907
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321385693
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323533317
       }
     ],
     "15.1 Реализовать `PatternAnalyzer`, `HistorySummaryBuilder` и `RetentionPolicy`": [
@@ -620,6 +710,36 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225002211
+      },
+      {
+        "executionId": "5870025f-e01a-45ff-9f7c-97ce7dec8202",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321058053
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321150196
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321152627
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321384395
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321386243
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323534718
       }
     ],
     "15.6 Реализовать пакет `plan/`": [
@@ -627,6 +747,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225002567
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794324145456
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794325315215
       }
     ],
     "16.1 Реализовать вспомогательные компоненты вечера": [
@@ -634,6 +764,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225002936
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794325325579
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794326173765
       }
     ],
     "16.6 Реализовать `EveningDialogueMachine`": [
@@ -641,6 +781,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225003224
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794326179759
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327136435
       }
     ],
     "16.13 Добавить тестовый набор правовых вопросов в `ContentValidationTest`": [
@@ -648,6 +798,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225003646
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327144371
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327771194
       }
     ],
     "17.1 Реализовать пакет `signing/`": [
@@ -655,6 +815,26 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225003977
+      },
+      {
+        "executionId": "5870025f-e01a-45ff-9f7c-97ce7dec8202",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321058645
+      },
+      {
+        "executionId": "b06ae8bb-93af-44db-b729-8627fb47664e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321153181
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794321387108
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323535490
       }
     ],
     "18.1 Реализовать `ReminderState`, `ReminderPolicy`, `ReminderLog` и `ReminderLogs`": [
@@ -662,6 +842,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225004230
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323545312
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794324133410
       }
     ],
     "18.5 Реализовать `ReminderLogStore`, `ReminderController` и `InMemoryReminderLogStore`": [
@@ -669,6 +859,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225004579
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794324146151
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794325316697
       }
     ],
     "19. Checkpoint — модуль `:core` завершён": [
@@ -683,6 +883,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225005564
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327785400
       }
     ],
     "20.2 Реализовать Room и `EncryptedSessionStore`": [
@@ -732,6 +937,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225008481
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327786070
       }
     ],
     "22.2 Реализовать `TtsVoiceOutput` и `AudioRouteMonitor`": [
@@ -746,6 +956,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225009296
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327786628
       }
     ],
     "23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`": [
@@ -774,6 +989,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225010692
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327787597
       }
     ],
     "25.2 Реализовать `OpenAiLlmClient` и `LlmClientSelector`": [
@@ -788,6 +1008,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225011392
+      },
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327788408
       }
     ],
     "26.2 Реализовать `PermissionRationaleScreen` и `HomeScreen`": [
@@ -977,6 +1202,48 @@
         "executionId": "5aea6113-af35-460a-801e-856cb5789896",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794257730719
+      }
+    ],
+    "13. Согласие и состояние сессии": [
+      {
+        "executionId": "79d42fa0-7250-4cb1-95c2-01d2d0038328",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794320939071
+      }
+    ],
+    "14. Вспомогательные чистые компоненты": [
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323533953
+      }
+    ],
+    "17. Подпись Итога_дня": [
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794323535933
+      }
+    ],
+    "15. История, срок хранения и План_на_завтра": [
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794325315849
+      }
+    ],
+    "18. Вечернее_напоминание": [
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794325317232
+      }
+    ],
+    "16. Вечерний диалог": [
+      {
+        "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794327771775
       }
     ]
   }

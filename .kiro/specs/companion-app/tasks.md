@@ -283,12 +283,12 @@
 - [ ] 12. Checkpoint — дневной путь в Базовом_режиме
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Согласие и состояние сессии
-  - [ ] 13.1 Реализовать `ConsentState` и `ConsentPolicy`
+- [x] 13. Согласие и состояние сессии
+  - [x] 13.1 Реализовать `ConsentState` и `ConsentPolicy`
     - Проверка версии текста согласия, независимость запуска сессии от отдельных согласий, неактивная кнопка без отметки
     - _Requirements: 1.3, 1.4, 1.10, 1.11_
 
-  - [ ] 13.2 Реализовать `SessionStateMachine`
+  - [x] 13.2 Реализовать `SessionStateMachine`
     - Состояния `Idle`, `Running`, `Paused`, `Ended`; события и эффекты из дизайна; пауза на 15/30/60 минут с сигналом; `ResumeFailed` оставляет Паузу; восстановление прежних датчиков
     - _Requirements: 1.8, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 4.8, 4.10_
 
@@ -312,8 +312,8 @@
     - **Property 45: Инварианты записи**
     - **Validates: Requirements 14.7**
 
-- [ ] 14. Вспомогательные чистые компоненты
-  - [ ] 14.1 Реализовать `PermissionPlanner` и `IndicatorMapper`
+- [x] 14. Вспомогательные чистые компоненты
+  - [x] 14.1 Реализовать `PermissionPlanner` и `IndicatorMapper`
     - _Requirements: 2.1, 2.7, 4.3, 4.7_
 
   - [ ]* 14.2 Написать property-тест индикатора
@@ -324,7 +324,7 @@
     - **Property 6: План запросов разрешений**
     - **Validates: Requirements 2.1, 2.7**
 
-  - [ ] 14.4 Реализовать `FrameThrottle`, `BatteryEconomy` и `Pixelator`
+  - [x] 14.4 Реализовать `FrameThrottle`, `BatteryEconomy` и `Pixelator`
     - Пикселизация 6 блоков по ширине, расширение рамки на 20 % с обрезкой по краям кадра
     - _Requirements: 5.1, 5.6, 6.1_
 
@@ -340,7 +340,7 @@
     - **Property 9: Расширение и пикселизация области лица**
     - **Validates: Requirements 6.1**
 
-  - [ ] 14.8 Реализовать `RecognizerRetryPolicy`, `RecognitionGate.mutedIntervals`, `VoiceSettings`, `ApiKeyMasker`, `RecordCipher` и `AesGcmCipher`
+  - [x] 14.8 Реализовать `RecognizerRetryPolicy`, `RecognitionGate.mutedIntervals`, `VoiceSettings`, `ApiKeyMasker`, `RecordCipher` и `AesGcmCipher`
     - _Requirements: 7.5, 8.2, 8.5, 15.9, 16.3_
 
   - [ ]* 14.9 Написать property-тест перезапусков распознавания
@@ -363,8 +363,8 @@
     - **Property 48: Обратимость шифрования**
     - **Validates: Requirements 15.9**
 
-- [ ] 15. История, срок хранения и План_на_завтра
-  - [ ] 15.1 Реализовать `PatternAnalyzer`, `HistorySummaryBuilder` и `RetentionPolicy`
+- [x] 15. История, срок хранения и План_на_завтра
+  - [x] 15.1 Реализовать `PatternAnalyzer`, `HistorySummaryBuilder` и `RetentionPolicy`
     - Статистика за 30 дней, паттерн при ≥ 3 срабатываниях выше зелёного за 7 дней, Сводка_истории ≤ 2000 символов без реплик Пользователя, сортировка всех коллекций
     - _Requirements: 15.8, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7_
 
@@ -384,7 +384,7 @@
     - **Property 49: Список, удаление и срок хранения**
     - **Validates: Requirements 15.4, 15.5, 15.8, 20.6**
 
-  - [ ] 15.6 Реализовать пакет `plan/`
+  - [x] 15.6 Реализовать пакет `plan/`
     - `Recommendation` (id = SHA-256 языка и нормализованного текста), `TomorrowPlan`, `PlanExclusions` (168 ч), `RecommendationChecker`, `BasePlanBuilder`, `HomePlanSelector`
     - _Requirements: 13.2, 13.3, 13.5, 13.6, 13.8, 13.9_
 
@@ -400,8 +400,8 @@
     - **Property 42: Окно показа плана на главном экране**
     - **Validates: Requirements 13.5**
 
-- [ ] 16. Вечерний диалог
-  - [ ] 16.1 Реализовать вспомогательные компоненты вечера
+- [x] 16. Вечерний диалог
+  - [x] 16.1 Реализовать вспомогательные компоненты вечера
     - `FeedbackBalance` (замечание только при positives ≥ 4 × (remarks + 1)), `LegalRouter`, `WhyExplainer`, `SituationAdvisor`, `BaseModeTemplates`, `RatingParser`
     - _Requirements: 11.5, 11.6, 11.7, 12.3, 12.7, 12.9, 12.10_
 
@@ -421,7 +421,7 @@
     - **Property 36: Объяснение «почему ты так сказал?»**
     - **Validates: Requirements 12.9**
 
-  - [ ] 16.6 Реализовать `EveningDialogueMachine`
+  - [x] 16.6 Реализовать `EveningDialogueMachine`
     - Этапы 1→6, порядок проверки ввода: сигнал опасности → правовой вопрос → «почему?» → LLM
     - Фильтр и маркеры для реплик о Сценарии, замечания через `FeedbackBalance`, не более 5 срабатываний на этапе 3 с названием и ЧЧ:ММ, паттерны в предположительной форме
     - Совет по ситуации с LLM (10 с) или `SituationAdvisor`; план через LLM или `BasePlanBuilder`
@@ -452,7 +452,7 @@
     - **Property 39: Форма Плана_на_завтра**
     - **Validates: Requirements 13.1, 13.3**
 
-  - [ ] 16.13 Добавить тестовый набор правовых вопросов в `ContentValidationTest`
+  - [x] 16.13 Добавить тестовый набор правовых вопросов в `ContentValidationTest`
     - Файлы `lang/test-legal-questions.{uk,ru,en}.txt`; каждый вопрос даёт перенаправление к адвокату без выражений категории «юридические гарантии»
     - _Requirements: 23.4_
 
@@ -460,8 +460,8 @@
     - Полный проход; ввод «7» с повтором и кнопками; «Пропустить»; «Завершить» на этапе 3; нераспознанная реплика
     - _Requirements: 12.3, 12.12, 12.15, 12.17_
 
-- [ ] 17. Подпись Итога_дня
-  - [ ] 17.1 Реализовать пакет `signing/`
+- [x] 17. Подпись Итога_дня
+  - [x] 17.1 Реализовать пакет `signing/`
     - `CanonicalJson`, `DaySummaryCanonicalizer`, интерфейс `SummarySigner`, `SignatureVerifier` (SHA-256 + `SHA256withECDSA`, JCA); программный подписчик EC P-256 в test fixtures
     - _Requirements: 21.2, 21.3, 21.5_
 
@@ -469,8 +469,8 @@
     - **Property 64: Целостность подписанного Итога_дня**
     - **Validates: Requirements 21.3**
 
-- [ ] 18. Вечернее_напоминание
-  - [ ] 18.1 Реализовать `ReminderState`, `ReminderPolicy`, `ReminderLog` и `ReminderLogs`
+- [x] 18. Вечернее_напоминание
+  - [x] 18.1 Реализовать `ReminderState`, `ReminderPolicy`, `ReminderLog` и `ReminderLogs`
     - `firstFireAt` с переходами на летнее и зимнее время, `dayToPlan`, `deadline` (23:59 или показ + 60 мин), чистый `reduce`, не больше 2 отложений
     - _Requirements: 12.1, 12.19, 12.20, 12.21, 12.22_
 
@@ -486,7 +486,7 @@
     - **Property 67: Ровно один итог за сутки**
     - **Validates: Requirements 12.21, 12.22**
 
-  - [ ] 18.5 Реализовать `ReminderLogStore`, `ReminderController` и `InMemoryReminderLogStore`
+  - [x] 18.5 Реализовать `ReminderLogStore`, `ReminderController` и `InMemoryReminderLogStore`
     - `Mutex`, `claimShow` перед показом, `nextPlanned` для таймера Sensor_Service, показ из состояния в памяти при сбое хранилища
     - _Requirements: 12.21, 12.22, 12.25_
 
