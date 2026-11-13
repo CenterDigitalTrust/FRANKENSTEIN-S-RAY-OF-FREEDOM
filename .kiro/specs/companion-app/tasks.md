@@ -538,7 +538,7 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 22. Речь `:speech`
-  - [ ] 22.1 Реализовать `OnDeviceSpeechEngine`, `RecognitionGate` и `LanguageSupportChecker`
+  - [x] 22.1 Реализовать `OnDeviceSpeechEngine`, `RecognitionGate` и `LanguageSupportChecker`
     - `createOnDeviceSpeechRecognizer`, `EXTRA_SEGMENTED_SESSION`, перезапуск ≤ 2 с по `RecognizerRetryPolicy`, `ERROR_NO_MATCH` и `ERROR_SPEECH_TIMEOUT` — штатное окончание
     - `cancel()` на время Подсказки и 500 мс после неё; `onRmsChanged` → поток `rms`; проверка `checkRecognitionSupport`
     - _Requirements: 5.2, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 8.2_
@@ -552,7 +552,7 @@
     - _Requirements: 6.7, 7.1, 7.4, 8.1_
 
 - [ ] 23. Датчики `:sensors`
-  - [ ] 23.1 Реализовать `FaceAnonymizer` и `AnonymizedFrame`
+  - [x] 23.1 Реализовать `FaceAnonymizer` и `AnonymizedFrame`
     - ML Kit Face Detection (бандлированная модель, `PERFORMANCE_MODE_FAST`, без landmarks и classification), `Pixelator`, тайм-аут 500 мс, `internal` конструктор кадра, освобождение памяти
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.10_
 
@@ -578,7 +578,7 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 25. Клиент OpenAI `:llm`
-  - [ ] 25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`
+  - [-] 25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`
     - `POST /v1/chat/completions`, базовый URL параметром конструктора (по умолчанию `https://api.openai.com`, в тестах — MockWebServer), `store: false`, `temperature: 0.3`, `response_format` `json_schema` со `strict: true`
     - _Requirements: 16.1, 16.10_
 

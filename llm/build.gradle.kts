@@ -1,6 +1,6 @@
 plugins {
     id("android-library")
-    id("org.jetbrains.kotlin.plugin.serialization")
+    id("kotlin-serialization")
 }
 android {
     namespace = "app.companion.llm"
