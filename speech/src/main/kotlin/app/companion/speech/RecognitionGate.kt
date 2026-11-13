@@ -45,15 +45,12 @@ class RecognitionGate(
 
     private fun scheduleUnmute() {
         val interval = lastInterval ?: return
-        val delay = (interval.last + 1 - mainThread.now()).coerceAtLeast(0)
+        // Конец интервала (окончание речи + хвост) — момент повторного запуска.
+        val delay = (interval.last - mainThread.now()).coerceAtLeast(0)
         pendingUnmute?.cancel()
         pendingUnmute = mainThread.postDelayed(delay) {
             pendingUnmute = null
-            if (speakingSince == null && !GateRules.isMuted(listOf(interval), mainThread.now())) {
-                setMuted(false)
-            } else if (speakingSince == null) {
-                scheduleUnmute()
-            }
+            if (speakingSince == null) setMuted(false)
         }
     }
 

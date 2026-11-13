@@ -76,7 +76,7 @@ internal class AndroidRecognizer(context: Context) : Recognizer {
 /** Разбор кода ошибки `SpeechRecognizer` (конфликт 3 дизайна, 5.8, 7.4). */
 fun errorKindOf(code: Int): RecognizerErrorKind = when (code) {
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> RecognizerErrorKind.NORMAL_END
-    SpeechRecognizer.ERROR_AUDIO -> RecognizerErrorKind.MIC_BUSY
+    SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> RecognizerErrorKind.MIC_BUSY
     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
         RecognizerErrorKind.LANGUAGE_UNAVAILABLE
     else -> RecognizerErrorKind.FAILURE
