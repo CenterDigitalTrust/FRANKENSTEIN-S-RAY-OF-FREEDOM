@@ -905,6 +905,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225005923
+      },
+      {
+        "executionId": "39e75cd7-6fd1-4570-acd4-0471eb100ca1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794847898167
       }
     ],
     "20.3 Реализовать `EncryptedReminderLogStore`": [
@@ -919,6 +924,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225006720
+      },
+      {
+        "executionId": "b6c81f48-ef4e-49e6-bff2-ec17e4827ed2",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794563136913
+      },
+      {
+        "executionId": "a0463d40-0c8f-4f8a-9c0f-d49aa1bca579",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794842959792
+      },
+      {
+        "executionId": "a0463d40-0c8f-4f8a-9c0f-d49aa1bca579",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794845279917
       }
     ],
     "20.5 Реализовать `RecordExporter`": [
@@ -979,6 +999,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225008796
+      },
+      {
+        "executionId": "a0463d40-0c8f-4f8a-9c0f-d49aa1bca579",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794845287750
+      },
+      {
+        "executionId": "39e75cd7-6fd1-4570-acd4-0471eb100ca1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794846678962
+      },
+      {
+        "executionId": "39e75cd7-6fd1-4570-acd4-0471eb100ca1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794847889645
       }
     ],
     "23.1 Реализовать `FaceAnonymizer` и `AnonymizedFrame`": [
@@ -1078,6 +1113,16 @@
         "executionId": "6162a998-0547-4515-a896-1d177c46ce6d",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794561760405
+      },
+      {
+        "executionId": "b6c81f48-ef4e-49e6-bff2-ec17e4827ed2",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794562587220
+      },
+      {
+        "executionId": "b6c81f48-ef4e-49e6-bff2-ec17e4827ed2",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794563136298
       }
     ],
     "26.2 Реализовать `PermissionRationaleScreen` и `HomeScreen`": [
@@ -1309,6 +1354,13 @@
         "executionId": "d00b8786-c809-4ef2-acfa-220f99faf94e",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794327771775
+      }
+    ],
+    "22. Речь `:speech`": [
+      {
+        "executionId": "39e75cd7-6fd1-4570-acd4-0471eb100ca1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1794847890325
       }
     ]
   }

@@ -514,7 +514,7 @@
     - Таблицы `reminder_logs` и `reminder_claims` (`INSERT OR IGNORE`) в `CompanionDatabase`
     - _Requirements: 12.21, 12.25, 15.6, 15.8_
 
-  - [ ] 20.4 Реализовать `SettingsRepository`, `SecretStore` и `ConsentRepository`
+  - [x] 20.4 Реализовать `SettingsRepository`, `SecretStore` и `ConsentRepository`
     - DataStore для настроек и согласий с временем; API_ключ и контакты — AES-GCM отдельным ключом Keystore; модель по умолчанию `gpt-4o-mini`
     - _Requirements: 1.5, 1.6, 1.13, 8.6, 11.4, 16.2, 16.3, 16.10, 19.4_
 
@@ -537,13 +537,13 @@
 - [ ] 21. Checkpoint — хранилище
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 22. Речь `:speech`
+- [x] 22. Речь `:speech`
   - [x] 22.1 Реализовать `OnDeviceSpeechEngine`, `RecognitionGate` и `LanguageSupportChecker`
     - `createOnDeviceSpeechRecognizer`, `EXTRA_SEGMENTED_SESSION`, перезапуск ≤ 2 с по `RecognizerRetryPolicy`, `ERROR_NO_MATCH` и `ERROR_SPEECH_TIMEOUT` — штатное окончание
     - `cancel()` на время Подсказки и 500 мс после неё; `onRmsChanged` → поток `rms`; проверка `checkRecognitionSupport`
     - _Requirements: 5.2, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 8.2_
 
-  - [ ] 22.2 Реализовать `TtsVoiceOutput` и `AudioRouteMonitor`
+  - [x] 22.2 Реализовать `TtsVoiceOutput` и `AudioRouteMonitor`
     - Инициализация до 5 с, громкость и скорость, аудиофокус с продолжением после возврата, `ACTION_AUDIO_BECOMING_NOISY`, определение звонка через `AudioManager`; при ошибке — уведомление с текстом и вибрацией 300 мс
     - _Requirements: 5.7, 5.8, 5.9, 8.1, 8.3, 8.4, 8.5, 8.7, 8.8_
 
@@ -600,7 +600,7 @@
     - _Requirements: 16.1, 16.9, 16.10_
 
 - [ ] 26. Интерфейс `:ui`
-  - [-] 26.1 Создать тему, навигационный граф и экраны выбора языка и согласия
+  - [x] 26.1 Создать тему, навигационный граф и экраны выбора языка и согласия
     - Маршруты всех экранов с заглушками; `LanguageScreen` до согласия; `ConsentScreen` с шестью разделами, снятой отметкой и неактивной кнопкой; текст «ИИ-агент не юрист»
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.10, 19.2, 19.3, 22.4_
 

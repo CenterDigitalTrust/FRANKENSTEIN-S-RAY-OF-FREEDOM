@@ -22,4 +22,5 @@ dependencies {
     implementation(libs.kotlin.gradlePlugin)
     implementation(libs.kotlin.serializationPlugin)
     implementation(libs.kotlin.composeCompilerPlugin)
+    implementation(libs.ksp.gradlePlugin)
 }
