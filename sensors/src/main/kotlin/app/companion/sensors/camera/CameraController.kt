@@ -17,9 +17,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Камера Активной_сессии: CameraX ImageAnalysis задней камеры с `STRATEGY_KEEP_ONLY_LATEST`,
@@ -97,7 +100,7 @@ internal class AndroidCameraBinder(
 
     override suspend fun bind(sink: (ImageProxy) -> Unit, onLost: () -> Unit) = withContext(main) {
         try {
-            val provider = ProcessCameraProvider.awaitInstance(context)
+            val provider = awaitProvider()
             ensureActive()
             unbindNow()
             val selector = CameraSelector.DEFAULT_BACK_CAMERA
@@ -132,6 +135,15 @@ internal class AndroidCameraBinder(
 
     override fun unbind() {
         mainExecutor.execute { unbindNow() }
+    }
+
+    private suspend fun awaitProvider(): ProcessCameraProvider = suspendCancellableCoroutine { cont ->
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            runCatching { future.get() }
+                .onSuccess { cont.resume(it) }
+                .onFailure { cont.resumeWithException(it) }
+        }, mainExecutor)
     }
 
     private fun unbindNow() {
