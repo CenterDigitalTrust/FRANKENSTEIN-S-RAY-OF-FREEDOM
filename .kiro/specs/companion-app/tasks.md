@@ -506,7 +506,7 @@
     - AES-256-GCM ключ `companion_records_aes` без аутентификации пользователя; EC P-256 ключ `companion_summary_ec`, неэкспортируемый; ошибки ключа → `KEY_UNAVAILABLE`
     - _Requirements: 15.1, 15.11, 21.2, 21.5_
 
-  - [ ] 20.2 Реализовать Room и `EncryptedSessionStore`
+  - [x] 20.2 Реализовать Room и `EncryptedSessionStore`
     - `CompanionDatabase`, `RecordEntity`, `RecordDao`, `PlanMarkEntity`, `OpenRecordJournal`; открытые только служебные колонки, содержимое — шифротекст; одна транзакция на сохранение
     - _Requirements: 13.4, 13.6, 13.7, 13.10, 14.1, 14.8, 14.9, 14.10, 15.1, 15.4, 15.5, 15.12_
 
@@ -556,7 +556,7 @@
     - ML Kit Face Detection (бандлированная модель, `PERFORMANCE_MODE_FAST`, без landmarks и classification), `Pixelator`, тайм-аут 500 мс, `internal` конструктор кадра, освобождение памяти
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.10_
 
-  - [ ] 23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`
+  - [-] 23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`
     - CameraX `ImageAnalysis` с `STRATEGY_KEEP_ONLY_LATEST` и `FrameThrottle`; повтор подключения каждые 60 с; режим экономии по `BatteryEconomy`; ML Kit Image Labeling → `ImageLabelMapper`
     - _Requirements: 5.1, 5.4, 5.6, 6.2, 6.7_
 
