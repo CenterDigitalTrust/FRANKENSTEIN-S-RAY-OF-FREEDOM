@@ -35,7 +35,7 @@ import app.companion.core.escalation.ContactRole
 import app.companion.ui.R
 
 /** Разделы, доступные с главного экрана. */
-enum class HomeEntry(@StringRes val title: Int) {
+enum class HomeEntry(@param:StringRes val title: Int) {
     SESSION(R.string.screen_session),
     EVENING(R.string.screen_evening),
     RECORDS(R.string.screen_records),
