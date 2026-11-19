@@ -1,0 +1,63 @@
+package app.companion.sensors
+
+import android.app.PendingIntent
+import android.content.Context
+import app.companion.core.model.Language
+import app.companion.core.record.SessionRecorder
+import app.companion.core.session.SessionEvent
+import app.companion.core.signs.SignDetectorConfig
+import app.companion.core.signs.SignWindow
+import app.companion.core.speech.SpeechEngine
+import app.companion.core.time.Clock
+import app.companion.sensors.session.IndicatorStrings
+import app.companion.sensors.session.RiskInput
+import app.companion.sensors.session.SessionMessages
+import app.companion.sensors.session.SessionReminders
+import kotlinx.coroutines.CoroutineScope
+
+/**
+ * Соавторы [SensorService] из других модулей. Заполняет `:app` (Hilt, задача 27.1) через [install]
+ * в `Application.onCreate`; `:sensors` не зависит от `:data`, `:speech` и `:app`.
+ */
+interface SensorServiceDependencies {
+    val clock: Clock
+
+    /** Область процесса: закрытие записи доходит до конца и после `onDestroy` сервиса. */
+    val applicationScope: CoroutineScope
+    val recorder: SessionRecorder
+    val speech: SpeechEngine
+
+    /** Risk_Agent (см. `RiskAgent.asRiskInput()`); строится с тем же [signWindow]. */
+    val risk: RiskInput
+    val signWindow: SignWindow
+    val signConfig: SignDetectorConfig
+
+    /** См. `ReminderController.asSessionReminders()`. */
+    val reminders: SessionReminders
+    val messages: SessionMessages
+
+    /** Канал Индикатора_датчиков; создаётся в `:app`. */
+    val indicatorChannelId: String
+    val indicatorSmallIcon: Int
+
+    fun language(): Language
+    fun indicatorStrings(): IndicatorStrings
+
+    /** Нажатие на Индикатор открывает Companion_App; null — без перехода. */
+    fun contentIntent(context: Context): PendingIntent?
+
+    /** Условия «Начать»: разрешения датчиков, Согласие, разрешение уведомлений (1.4, 2.6, 3.8). */
+    suspend fun startConditions(): SessionEvent.Start
+
+    companion object {
+        @Volatile
+        private var installed: SensorServiceDependencies? = null
+
+        fun install(dependencies: SensorServiceDependencies) {
+            installed = dependencies
+        }
+
+        fun get(): SensorServiceDependencies =
+            checkNotNull(installed) { "SensorServiceDependencies are not installed" }
+    }
+}

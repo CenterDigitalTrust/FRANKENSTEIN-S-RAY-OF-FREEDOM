@@ -17,6 +17,8 @@ dependencies {
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
+    // LifecycleRegistry: SensorService сам является LifecycleOwner для CameraX.
+    implementation(libs.androidx.lifecycle.runtime)
     // Встроенные модели (bundled): работают без сети и без Google Play Services (6.7, 6.10).
     implementation(libs.mlkit.face)
     implementation(libs.mlkit.labeling)
