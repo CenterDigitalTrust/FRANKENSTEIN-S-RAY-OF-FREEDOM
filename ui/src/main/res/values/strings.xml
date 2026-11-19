@@ -58,4 +58,54 @@
     <string name="screen_settings">Settings</string>
     <string name="screen_about">About</string>
     <string name="screen_placeholder">This screen will be available soon.</string>
+
+    <!-- Permissions (Requirement 2) -->
+    <string name="permission_title">Permissions for the session</string>
+    <string name="permission_camera_name">Camera</string>
+    <string name="permission_camera_reason">During a session the camera helps notice possible signs of a difficult situation around you. Faces in the frame are blurred before any analysis. Images are not saved or sent.</string>
+    <string name="permission_microphone_name">Microphone</string>
+    <string name="permission_microphone_reason">During a session the microphone lets the phone recognise speech and loudness and notice possible signs of a difficult situation. Audio is not saved or sent.</string>
+    <string name="permission_notifications_name">Notifications</string>
+    <string name="permission_notifications_reason">Notifications show the indicator that the camera and microphone are on, with Pause and Stop buttons. The app works only while this indicator is visible.</string>
+    <string name="permission_you_decide">Next, Android will ask you for this permission. The choice is yours.</string>
+    <string name="permission_not_now">Not now</string>
+    <string name="permission_system_dialog">Android is asking for the permission.</string>
+    <string name="permission_settings_explain">Android no longer shows the request for this permission. You can turn it on in the app\'s settings page and then come back here.</string>
+    <string name="permission_open_settings">Open settings</string>
+    <string name="permission_recheck">When you are done in settings, come back to the app. The permissions will be checked again.</string>
+    <string name="permission_mic_only_title">The session will run with the microphone only</string>
+    <string name="permission_no_camera_features">Without the camera these features are unavailable:\n• noticing possible signs in what is around you: places, objects, people nearby\n• prompts for situations that are noticed only by the camera\nSpeech recognition and voice prompts still work.</string>
+    <string name="permission_camera_only_title">The session will run with the camera only</string>
+    <string name="permission_no_mic_features">Without the microphone these features are unavailable:\n• speech recognition on the phone\n• noticing possible signs in speech and loudness around you\n• noticing words that may mean danger\nThe camera and voice prompts through the speaker still work.</string>
+    <string name="permission_start_anyway">Got it, start</string>
+    <string name="permission_no_sensors_title">A session is not possible now</string>
+    <string name="permission_no_sensors_body">The session needs the camera or the microphone, and both are not allowed. The camera and microphone stay off. You can allow at least one of them in the app\'s settings.</string>
+    <string name="permission_no_notifications_title">A session is not possible without notifications</string>
+    <string name="permission_no_notifications_body">The app works only while you can see the indicator that the sensors are on. Without notifications the indicator cannot be shown, so the camera and microphone stay off. You can allow notifications in the app\'s settings.</string>
+    <string name="permission_back_home">Back to home</string>
+
+    <!-- Home (3.1, 5.5, 13.5–13.9) -->
+    <string name="home_start">Start</string>
+    <string name="home_open_session">Open the session</string>
+    <string name="home_status_idle">The session is not running.</string>
+    <string name="home_status_running">The session is on. The notification shows which sensors are active.</string>
+    <string name="home_status_paused">The session is paused. The camera and microphone are off.</string>
+    <string name="home_base_mode">Basic mode: prompts come from the built-in library. OpenAI is not used now.</string>
+    <string name="home_interrupted">Android stopped the previous session. Everything recorded before that is saved. You can start a new session when you are ready.</string>
+    <string name="home_dismiss">Close</string>
+    <string name="home_plan_title">Plan for today</string>
+    <string name="home_plan_none">A plan for the day appears after the evening review.</string>
+    <string name="home_no_recommendations">No recommendations for today</string>
+    <string name="home_done">Done</string>
+    <string name="home_not_suitable">Doesn\'t fit</string>
+    <string name="home_done_mark">Marked as done. Good that it worked out.</string>
+    <string name="home_mark_failed">The mark was not saved. Please try again.</string>
+    <string name="home_call_title">Who to call</string>
+    <string name="home_call_button">Call</string>
+    <string name="home_call_description">Call: %1$s</string>
+    <string name="home_avoid_title">What to avoid</string>
+    <string name="home_role_curator">Curator</string>
+    <string name="home_role_trusted">Trusted person</string>
+    <string name="home_role_helpline">Help line</string>
+    <string name="home_role_emergency">Emergency services</string>
 </resources>
