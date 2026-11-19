@@ -4,14 +4,22 @@ plugins {
 
 android {
     namespace = "app.companion.sensors"
+
+    // Заглушки android.jar в JVM-тестах возвращают значения по умолчанию (Bitmap.recycle и т. п.).
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
     implementation(project(":core"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.camerax.core)
-    // Встроенная модель (bundled): работает без сети и без Google Play Services (6.7, 6.10).
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    // Встроенные модели (bundled): работают без сети и без Google Play Services (6.7, 6.10).
     implementation(libs.mlkit.face)
+    implementation(libs.mlkit.labeling)
 
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
@@ -20,4 +28,6 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Тесты читают настоящий config/sign-detectors.json.
+    systemProperty("companion.configDir", rootProject.file("config").absolutePath)
 }
