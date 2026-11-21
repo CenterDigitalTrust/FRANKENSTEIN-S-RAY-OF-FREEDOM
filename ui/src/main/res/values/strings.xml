@@ -187,4 +187,14 @@
     <string name="evening_notice_signing">The summary could not be signed. It is saved without a signature.</string>
     <string name="evening_notice_plan">The plan for tomorrow could not be saved. Your answers from this review are kept in the record.</string>
     <string name="evening_notice_record">The evening review could not be saved. Everything stays on this screen, and you can try again.</string>
+
+    <!-- Help (18.3, 18.4, 18.6, 18.8, 18.11) -->
+    <string name="help_support_red">It seems things are hard right now. You can call someone who will support you.</string>
+    <string name="help_support_orange">It seems things are not easy right now. You can call your curator.</string>
+    <string name="help_support_manual">If you need support, you can call someone here.</string>
+    <string name="help_support_better">Good that you feel better. The buttons stay here if you need them.</string>
+    <string name="help_feel_better">I feel better</string>
+    <string name="help_curator_not_notified">The curator was not notified. The call buttons stay on the screen.</string>
+    <string name="help_curator_notified">The curator has been notified.</string>
+    <string name="help_no_contacts">No contacts are set up yet. You can add them in settings.</string>
 </resources>

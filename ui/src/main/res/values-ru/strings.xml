@@ -175,4 +175,14 @@
     <string name="evening_notice_signing">Итог дня не удалось подписать. Он сохраняется без подписи.</string>
     <string name="evening_notice_plan">План на завтра не удалось сохранить. Ответы из этого разбора остаются в записи.</string>
     <string name="evening_notice_record">Вечерний разбор не удалось сохранить. Всё остаётся на этом экране, можно попробовать ещё раз.</string>
+
+    <!-- Помощь (18.3, 18.4, 18.6, 18.8, 18.11) -->
+    <string name="help_support_red">Похоже, сейчас тяжело. Можно позвонить тому, кто поддержит.</string>
+    <string name="help_support_orange">Похоже, сейчас непросто. Можно позвонить куратору.</string>
+    <string name="help_support_manual">Если нужна поддержка, можно позвонить отсюда.</string>
+    <string name="help_support_better">Хорошо, что стало легче. Кнопки остаются здесь, если понадобятся.</string>
+    <string name="help_feel_better">Мне лучше</string>
+    <string name="help_curator_not_notified">Куратор не уведомлён. Кнопки звонка остаются на экране.</string>
+    <string name="help_curator_notified">Куратор уведомлён.</string>
+    <string name="help_no_contacts">Контакты пока не настроены. Их можно добавить в настройках.</string>
 </resources>
