@@ -35,9 +35,11 @@ import app.companion.ui.language.LanguageViewModel
 import app.companion.ui.permission.AndroidPermissionStatus
 import app.companion.ui.permission.PermissionRationaleScreen
 import app.companion.ui.permission.PermissionViewModel
+import app.companion.ui.session.SessionScreen
+import app.companion.ui.session.SessionViewModel
 import app.companion.ui.theme.LocalizedContent
 
-/** Маршруты экранов. Экраны сессии, вечера, помощи, записей, настроек и «О приложении» пока заглушки (26.3–26.8). */
+/** Маршруты экранов. Экраны вечера, помощи, записей, настроек и «О приложении» пока заглушки (26.3–26.8). */
 object Routes {
     const val LANGUAGE = "language"
     const val CONSENT = "consent"
@@ -52,7 +54,6 @@ object Routes {
 
     /** Заглушки и заголовки для них. */
     internal val placeholders: List<Pair<String, Int>> = listOf(
-        SESSION to R.string.screen_session,
         EVENING to R.string.screen_evening,
         HELP to R.string.screen_help,
         RECORDS to R.string.screen_records,
@@ -78,6 +79,7 @@ object Routes {
  * Фабрики ViewModel и действия передаются снаружи; подключение Hilt — задача 27.1.
  * [onStartSession] отправляет `ServiceActions.START` в Sensor_Service (`:ui` не зависит от `:sensors`),
  * [onCall] открывает системное приложение «Телефон» для роли контакта.
+ * [sessionViewModelFactory] получает от `:app` `SessionControls`, которые отправляют `ServiceActions`.
  */
 @Composable
 fun CompanionNavHost(
@@ -86,6 +88,7 @@ fun CompanionNavHost(
     languageViewModelFactory: () -> LanguageViewModel,
     consentViewModelFactory: (Language) -> ConsentViewModel,
     homeViewModelFactory: () -> HomeViewModel,
+    sessionViewModelFactory: () -> SessionViewModel,
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
@@ -130,6 +133,14 @@ fun CompanionNavHost(
                         onStartSession()
                         navController.popBackStack(Routes.HOME, inclusive = false)
                     },
+                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
+            composable(Routes.SESSION) {
+                val vm = viewModel { sessionViewModelFactory() }
+                SessionScreen(
+                    viewModel = vm,
+                    onOpenConsent = { navController.navigate(Routes.CONSENT) },
                     onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }

@@ -97,4 +97,34 @@
     <string name="home_role_trusted">Довірена особа</string>
     <string name="home_role_helpline">Лінія допомоги</string>
     <string name="home_role_emergency">Екстрені служби</string>
+
+    <string name="session_not_running">Сесія не триває. Її можна почати з головного екрана.</string>
+    <string name="session_paused">На паузі. Камера й мікрофон вимкнені.</string>
+    <string name="session_sensor_on">увімкнено</string>
+    <string name="session_sensor_off">вимкнено</string>
+    <string name="session_pause">Пауза</string>
+    <string name="session_pause_15">Пауза на 15 хвилин</string>
+    <string name="session_pause_30">Пауза на 30 хвилин</string>
+    <string name="session_pause_60">Пауза на 60 хвилин</string>
+    <string name="session_resume">Продовжити</string>
+    <string name="session_stop">Стоп</string>
+    <string name="session_status_camera_unavailable">Камера недоступна. Телефон пробуватиме підключити її щохвилини.</string>
+    <string name="session_status_mic_unavailable">Мікрофон недоступний. Він увімкнеться знову, коли звільниться.</string>
+    <string name="session_status_battery">Економія заряду: камера рідше перевіряє, що навколо.</string>
+    <string name="session_status_voice_language">Голосові функції недоступні для вибраної мови на цьому телефоні. Сесія триває лише з камерою.</string>
+    <string name="session_status_voice_temporary">Голосові функції тимчасово недоступні. Сесія триває лише з камерою.</string>
+    <string name="session_status_text_prompts">Голос недоступний, тому підказки надходитимуть текстовими сповіщеннями з короткою вібрацією.</string>
+    <string name="session_open_consent">Відкрити екран згоди</string>
+    <string name="session_msg_consent_title">Спочатку потрібна згода</string>
+    <string name="session_msg_consent_body">Перед сесією прочитайте, будь ласка, екран згоди й підтвердьте його, якщо погоджуєтеся. До того камера й мікрофон залишаються вимкненими.</string>
+    <string name="session_msg_no_sensors_body">Камера й мікрофон зараз обидва недоступні: немає дозволу або їх використовує інший застосунок. Сесія не почалася, камера й мікрофон залишаються вимкненими. Дозволи можна перевірити в налаштуваннях застосунку.</string>
+    <string name="session_msg_no_camera_title">Сесія триває без камери</string>
+    <string name="session_msg_no_mic_title">Сесія триває без мікрофона</string>
+    <string name="session_msg_camera_revoked_title">Дозвіл на камеру вимкнено. Сесія триває без камери</string>
+    <string name="session_msg_mic_revoked_title">Дозвіл на мікрофон вимкнено. Сесія триває без мікрофона</string>
+    <string name="session_msg_all_revoked_title">Сесію завершено</string>
+    <string name="session_msg_all_revoked_body">Дозволи на камеру й мікрофон вимкнено в налаштуваннях Android, тому сесію завершено. Усе, що записано до цього, збережено. Хоча б одне з них можна дозволити в налаштуваннях застосунку.</string>
+    <string name="session_msg_resume_failed_title">Сесія залишається на паузі</string>
+    <string name="session_msg_resume_failed_camera">Камеру не вдалося ввімкнути. Можна спробувати «Продовжити» трохи пізніше.</string>
+    <string name="session_msg_resume_failed_mic">Мікрофон не вдалося ввімкнути. Можливо, він зайнятий дзвінком або іншим застосунком. Можна спробувати «Продовжити» трохи пізніше.</string>
 </resources>

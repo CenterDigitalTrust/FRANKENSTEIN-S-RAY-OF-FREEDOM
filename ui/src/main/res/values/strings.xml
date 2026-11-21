@@ -108,4 +108,35 @@
     <string name="home_role_trusted">Trusted person</string>
     <string name="home_role_helpline">Help line</string>
     <string name="home_role_emergency">Emergency services</string>
+
+    <!-- Session (3.2–3.10, 4.7, 5.4, 5.8, 7.4, 7.5, 8.7) -->
+    <string name="session_not_running">The session is not running. You can start it from the home screen.</string>
+    <string name="session_paused">On pause. The camera and microphone are off.</string>
+    <string name="session_sensor_on">on</string>
+    <string name="session_sensor_off">off</string>
+    <string name="session_pause">Pause</string>
+    <string name="session_pause_15">Pause for 15 minutes</string>
+    <string name="session_pause_30">Pause for 30 minutes</string>
+    <string name="session_pause_60">Pause for 60 minutes</string>
+    <string name="session_resume">Continue</string>
+    <string name="session_stop">Stop</string>
+    <string name="session_status_camera_unavailable">Camera unavailable. The phone will try to connect it again every minute.</string>
+    <string name="session_status_mic_unavailable">Microphone unavailable. It will turn on again when it is free.</string>
+    <string name="session_status_battery">Battery saving: the camera checks the surroundings less often.</string>
+    <string name="session_status_voice_language">Voice features are unavailable for the selected language on this phone. The session continues with the camera only.</string>
+    <string name="session_status_voice_temporary">Voice features are temporarily unavailable. The session continues with the camera only.</string>
+    <string name="session_status_text_prompts">The voice is unavailable, so prompts will come as text notifications with a short vibration.</string>
+    <string name="session_open_consent">Open the consent screen</string>
+    <string name="session_msg_consent_title">Consent is needed first</string>
+    <string name="session_msg_consent_body">Before a session, please read the consent screen and confirm it if you agree. Until then the camera and microphone stay off.</string>
+    <string name="session_msg_no_sensors_body">The camera and the microphone are both unavailable now: there is no permission or another app is using them. The session did not start, and the camera and microphone stay off. You can check the permissions in the app\'s settings.</string>
+    <string name="session_msg_no_camera_title">The session continues without the camera</string>
+    <string name="session_msg_no_mic_title">The session continues without the microphone</string>
+    <string name="session_msg_camera_revoked_title">The camera permission was turned off. The session continues without the camera</string>
+    <string name="session_msg_mic_revoked_title">The microphone permission was turned off. The session continues without the microphone</string>
+    <string name="session_msg_all_revoked_title">The session has ended</string>
+    <string name="session_msg_all_revoked_body">The camera and microphone permissions were turned off in Android settings, so the session has ended. Everything recorded before that is saved. You can allow at least one of them in the app\'s settings.</string>
+    <string name="session_msg_resume_failed_title">The session stays on pause</string>
+    <string name="session_msg_resume_failed_camera">The camera could not be turned on. You can try Continue again a bit later.</string>
+    <string name="session_msg_resume_failed_mic">The microphone could not be turned on. It may be busy with a call or another app. You can try Continue again a bit later.</string>
 </resources>
