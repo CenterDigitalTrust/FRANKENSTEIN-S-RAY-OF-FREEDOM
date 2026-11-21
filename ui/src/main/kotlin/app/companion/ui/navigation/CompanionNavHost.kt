@@ -1,5 +1,6 @@
 package app.companion.ui.navigation
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +20,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import app.companion.core.escalation.ContactRole
 import app.companion.core.model.Language
+import app.companion.core.record.RecordId
 import app.companion.ui.R
 import app.companion.ui.consent.ConsentScreen
 import app.companion.ui.consent.ConsentViewModel
@@ -39,11 +43,15 @@ import app.companion.ui.language.LanguageViewModel
 import app.companion.ui.permission.AndroidPermissionStatus
 import app.companion.ui.permission.PermissionRationaleScreen
 import app.companion.ui.permission.PermissionViewModel
+import app.companion.ui.records.RecordDetailScreen
+import app.companion.ui.records.RecordDetailViewModel
+import app.companion.ui.records.RecordsScreen
+import app.companion.ui.records.RecordsViewModel
 import app.companion.ui.session.SessionScreen
 import app.companion.ui.session.SessionViewModel
 import app.companion.ui.theme.LocalizedContent
 
-/** Маршруты экранов. Экраны записей, настроек и «О приложении» пока заглушки (26.6–26.8). */
+/** Маршруты экранов. Экраны настроек и «О приложении» пока заглушки (26.7, 26.8). */
 object Routes {
     const val LANGUAGE = "language"
     const val CONSENT = "consent"
@@ -53,12 +61,15 @@ object Routes {
     const val EVENING = "evening"
     const val HELP = "help"
     const val RECORDS = "records"
+    const val RECORD_ID_ARG = "recordId"
+    const val RECORD_DETAIL = "records/{$RECORD_ID_ARG}"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
 
+    fun recordDetail(id: RecordId): String = "records/${Uri.encode(id.value)}"
+
     /** Заглушки и заголовки для них. */
     internal val placeholders: List<Pair<String, Int>> = listOf(
-        RECORDS to R.string.screen_records,
         SETTINGS to R.string.screen_settings,
         ABOUT to R.string.screen_about,
     )
@@ -85,6 +96,8 @@ object Routes {
  * [eveningViewModelFactory] собирает в `:app` автомат вечернего диалога, хранилище, подпись, голос и эскалацию.
  * [helpViewModelFactory] связывает `HelpViewModel` с общим `HelpController`, зарегистрированным в `EscalationManager`;
  * маршрут `help` открывается и из heads-up уведомления красного Уровня (конфликт 5).
+ * [recordsViewModelFactory] получает от `:app` Session_Store и `RecordsExport` поверх `RecordExporter`;
+ * [recordDetailViewModelFactory] — Session_Store и открытый ключ подписи (`SummarySigner.publicKeyX509()`).
  */
 @Composable
 fun CompanionNavHost(
@@ -96,6 +109,8 @@ fun CompanionNavHost(
     sessionViewModelFactory: () -> SessionViewModel,
     eveningViewModelFactory: () -> EveningViewModel,
     helpViewModelFactory: () -> HelpViewModel,
+    recordsViewModelFactory: () -> RecordsViewModel,
+    recordDetailViewModelFactory: (RecordId) -> RecordDetailViewModel,
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
@@ -158,6 +173,23 @@ fun CompanionNavHost(
             composable(Routes.HELP) {
                 val vm = viewModel { helpViewModelFactory() }
                 HelpScreen(viewModel = vm, onBack = { navController.popBackStack(Routes.HOME, inclusive = false) })
+            }
+            composable(Routes.RECORDS) {
+                val vm = viewModel { recordsViewModelFactory() }
+                RecordsScreen(
+                    viewModel = vm,
+                    onOpen = { id -> navController.navigate(Routes.recordDetail(id)) },
+                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
+            composable(
+                Routes.RECORD_DETAIL,
+                arguments = listOf(navArgument(Routes.RECORD_ID_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                val id = RecordId(entry.arguments?.getString(Routes.RECORD_ID_ARG).orEmpty())
+                val vm = viewModel(key = "record-${id.value}") { recordDetailViewModelFactory(id) }
+                val back = { navController.popBackStack(Routes.RECORDS, inclusive = false) }
+                RecordDetailScreen(viewModel = vm, onDeleted = { back() }, onBack = { back() })
             }
             Routes.placeholders.forEach { (route, title) ->
                 composable(route) { PlaceholderScreen(title) }
