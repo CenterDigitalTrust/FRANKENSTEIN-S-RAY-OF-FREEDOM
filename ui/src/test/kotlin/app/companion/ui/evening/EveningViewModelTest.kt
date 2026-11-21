@@ -133,9 +133,15 @@ private class RecordingVoiceOutput : VoiceOutput {
 private class ScriptedVoiceInput(vararg replies: VoiceReply) : EveningVoiceInput {
     private val queue = ArrayDeque(replies.toList())
     var calls = 0
+    var cancelled = 0
     override suspend fun listen(language: Language): VoiceReply {
         calls++
-        return queue.removeFirstOrNull() ?: awaitCancellation()
+        queue.removeFirstOrNull()?.let { return it }
+        try {
+            awaitCancellation()
+        } finally {
+            cancelled++
+        }
     }
 }
 
@@ -301,7 +307,8 @@ class EveningViewModelTest : FunSpec({
         voice.calls shouldBe 3
         f.state.listening shouldBe true
         f.vm.onSkip()
-        f.state.listening shouldBe false
+        voice.cancelled shouldBe 1 // кнопка выключает микрофон текущего прослушивания
         voice.calls shouldBe 4 // следующий вопрос снова слушается автоматически
+        f.state.listening shouldBe true
     }
 })
