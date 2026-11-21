@@ -14,7 +14,16 @@ dependencies {
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.kotlinx.coroutines.test)
+    // FakeClock и SoftwareEcSigner для тестов EveningViewModel.
+    testImplementation(testFixtures(project(":core")))
 }
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Тесты вечернего диалога читают реальные языковые наборы и конфигурацию из корня проекта.
+    val langDir = rootProject.layout.projectDirectory.dir("lang")
+    inputs.dir(langDir).withPropertyName("langDir")
+    systemProperty("companion.langDir", langDir.asFile.absolutePath)
+    val configDir = rootProject.layout.projectDirectory.dir("config")
+    inputs.dir(configDir).withPropertyName("configDir")
+    systemProperty("companion.configDir", configDir.asFile.absolutePath)
 }
