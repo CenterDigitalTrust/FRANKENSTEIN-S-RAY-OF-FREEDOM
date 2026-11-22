@@ -16,8 +16,7 @@ dependencies {
     implementation(libs.androidx.core)
     // ConsentState сериализуется сгенерированным в `:core` сериализатором.
     implementation(libs.kotlinx.serialization.json)
-    // RetentionWorker (задача 20.6). Версия 2.8.1 уже есть в кэше Gradle; CoroutineWorker в ней только в -ktx,
-    // поэтому воркер синхронный.
+    // RetentionWorker (задача 20.6). С 2.9 CoroutineWorker входит в work-runtime, -ktx не нужен.
     implementation(libs.work.runtime)
 
     testImplementation(libs.junit)

@@ -1,16 +1,15 @@
 package app.companion.data.work
 
 import android.content.Context
+import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
-import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.runBlocking
 
 /**
  * Источник [RetentionRunner] для [RetentionWorker]. Реализует `Application` в `:app`: воркер создаётся
@@ -21,14 +20,14 @@ interface RetentionHost {
 }
 
 /**
- * Удаление по сроку хранения (15.8) в фоне. Работа синхронная: WorkManager вызывает [doWork] в своём
- * фоновом потоке. Данные Пользователя в `Data` и журналы не попадают, только число удалённых строк.
+ * Удаление по сроку хранения (15.8) в фоне. Данные Пользователя в `Data` и журналы не попадают,
+ * только число удалённых строк.
  */
-class RetentionWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+class RetentionWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override fun doWork(): Result {
+    override suspend fun doWork(): Result {
         val host = applicationContext as? RetentionHost ?: return Result.failure()
-        val result = runBlocking { host.retentionRunner().run() }
+        val result = host.retentionRunner().run()
         val output = Data.Builder()
             .putInt(KEY_DELETED_RECORDS, result.deletedRecords)
             .putInt(KEY_DELETED_REMINDER_LOGS, result.deletedReminderLogs)
