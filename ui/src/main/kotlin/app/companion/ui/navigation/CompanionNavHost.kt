@@ -49,9 +49,13 @@ import app.companion.ui.records.RecordsScreen
 import app.companion.ui.records.RecordsViewModel
 import app.companion.ui.session.SessionScreen
 import app.companion.ui.session.SessionViewModel
+import app.companion.ui.settings.ExactAlarmRationaleScreen
+import app.companion.ui.settings.ExactAlarmRationaleViewModel
+import app.companion.ui.settings.SettingsScreen
+import app.companion.ui.settings.SettingsViewModel
 import app.companion.ui.theme.LocalizedContent
 
-/** Маршруты экранов. Экраны настроек и «О приложении» пока заглушки (26.7, 26.8). */
+/** Маршруты экранов. Экран «О приложении» пока заглушка (26.8). */
 object Routes {
     const val LANGUAGE = "language"
     const val CONSENT = "consent"
@@ -64,13 +68,13 @@ object Routes {
     const val RECORD_ID_ARG = "recordId"
     const val RECORD_DETAIL = "records/{$RECORD_ID_ARG}"
     const val SETTINGS = "settings"
+    const val EXACT_ALARM = "settings/exact-alarm"
     const val ABOUT = "about"
 
     fun recordDetail(id: RecordId): String = "records/${Uri.encode(id.value)}"
 
     /** Заглушки и заголовки для них. */
     internal val placeholders: List<Pair<String, Int>> = listOf(
-        SETTINGS to R.string.screen_settings,
         ABOUT to R.string.screen_about,
     )
 
@@ -98,6 +102,10 @@ object Routes {
  * маршрут `help` открывается и из heads-up уведомления красного Уровня (конфликт 5).
  * [recordsViewModelFactory] получает от `:app` Session_Store и `RecordsExport` поверх `RecordExporter`;
  * [recordDetailViewModelFactory] — Session_Store и открытый ключ подписи (`SummarySigner.publicKeyX509()`).
+ * [settingsViewModelFactory] связывает `SettingsViewModel` с репозиториями настроек, `SecretStore`, согласиями,
+ * `ReminderController`, остановкой Sensor_Service и удалением данных; [exactAlarmViewModelFactory] —
+ * `ExactAlarmRationaleViewModel` с `AndroidExactAlarmAccess` и `ReminderController.replan()`.
+ * После «Удалить все данные» граф начинается заново с выбора языка (15.6).
  */
 @Composable
 fun CompanionNavHost(
@@ -111,6 +119,8 @@ fun CompanionNavHost(
     helpViewModelFactory: () -> HelpViewModel,
     recordsViewModelFactory: () -> RecordsViewModel,
     recordDetailViewModelFactory: (RecordId) -> RecordDetailViewModel,
+    settingsViewModelFactory: () -> SettingsViewModel,
+    exactAlarmViewModelFactory: () -> ExactAlarmRationaleViewModel,
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
@@ -190,6 +200,26 @@ fun CompanionNavHost(
                 val vm = viewModel(key = "record-${id.value}") { recordDetailViewModelFactory(id) }
                 val back = { navController.popBackStack(Routes.RECORDS, inclusive = false) }
                 RecordDetailScreen(viewModel = vm, onDeleted = { back() }, onBack = { back() })
+            }
+            composable(Routes.SETTINGS) {
+                val vm = viewModel { settingsViewModelFactory() }
+                SettingsScreen(
+                    viewModel = vm,
+                    onLanguageApplied = { selected -> languageTag = selected.tag },
+                    onOpenExactAlarmRationale = { navController.navigate(Routes.EXACT_ALARM) },
+                    onOpenConsent = { navController.navigate(Routes.CONSENT) },
+                    onAllDataDeleted = {
+                        languageTag = null
+                        navController.navigate(Routes.LANGUAGE) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    },
+                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
+            composable(Routes.EXACT_ALARM) {
+                val vm = viewModel { exactAlarmViewModelFactory() }
+                ExactAlarmRationaleScreen(viewModel = vm, onDone = { navController.popBackStack() })
             }
             Routes.placeholders.forEach { (route, title) ->
                 composable(route) { PlaceholderScreen(title) }
