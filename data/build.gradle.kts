@@ -12,6 +12,8 @@ dependencies {
     implementation(project(":core"))
     // Настройки, согласия и зашифрованные секреты (задача 20.4).
     implementation(libs.datastore.preferences)
+    // FileProvider для экспорта Записей_сессий (задача 20.5).
+    implementation(libs.androidx.core)
     // ConsentState сериализуется сгенерированным в `:core` сериализатором.
     implementation(libs.kotlinx.serialization.json)
 
