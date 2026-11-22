@@ -16,9 +16,14 @@ dependencies {
     implementation(libs.androidx.core)
     // ConsentState сериализуется сгенерированным в `:core` сериализатором.
     implementation(libs.kotlinx.serialization.json)
+    // RetentionWorker (задача 20.6). Версия 2.8.1 уже есть в кэше Gradle; CoroutineWorker в ней только в -ktx,
+    // поэтому воркер синхронный.
+    implementation(libs.work.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // InMemorySessionStore, InMemoryReminderLogStore и FakeClock для тестов срока хранения и удаления данных.
+    testImplementation(testFixtures(project(":core")))
 
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
