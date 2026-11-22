@@ -399,6 +399,7 @@ class SettingsViewModelTest : FunSpec({
     }
 })
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExactAlarmRationaleViewModelTest : FunSpec({
     beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     afterTest { Dispatchers.resetMain() }
