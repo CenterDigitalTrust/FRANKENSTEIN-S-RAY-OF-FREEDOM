@@ -48,7 +48,6 @@
     <string name="screen_records">Записи</string>
     <string name="screen_settings">Налаштування</string>
     <string name="screen_about">Про застосунок</string>
-    <string name="screen_placeholder">Цей екран незабаром з\'явиться.</string>
 
     <string name="permission_title">Дозволи для сесії</string>
     <string name="permission_camera_name">Камера</string>
@@ -329,4 +328,14 @@
     <string name="exact_alarm_open">Відкрити сторінку дозволу</string>
     <string name="exact_alarm_not_now">Не зараз</string>
     <string name="exact_alarm_open_failed">Сторінку дозволу не вдалося відкрити на цьому телефоні. Нагадування приходитиме звичайним будильником.</string>
+
+    <string name="about_library_title">Бібліотека сценаріїв</string>
+    <string name="about_library_total">Сценаріїв усього: %1$d</string>
+    <string name="about_library_draft">Чернетка: %1$d</string>
+    <string name="about_library_reviewed">Перевірено: %1$d</string>
+    <string name="about_draft_warning">Сценарії зі статусом «чернетка» не перевірені психологом і юристом. Їх мають перевірити фахівці, які знають практику України: умовно-дострокове звільнення та роботу служби пробації.</string>
+    <string name="about_agent_title">ШІ-агент</string>
+    <string name="about_debug_title">Налагоджувальна інформація</string>
+    <string name="about_debug_builtin">Файли сценаріїв не завантажилися, тому використовується вбудований набір.</string>
+    <string name="about_debug_errors">Помилки завантаження: %1$d</string>
 </resources>

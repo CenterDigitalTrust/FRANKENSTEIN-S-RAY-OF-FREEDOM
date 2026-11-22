@@ -1,14 +1,6 @@
 package app.companion.ui.navigation
 
 import android.net.Uri
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,8 +8,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,7 +18,8 @@ import androidx.navigation.navArgument
 import app.companion.core.escalation.ContactRole
 import app.companion.core.model.Language
 import app.companion.core.record.RecordId
-import app.companion.ui.R
+import app.companion.ui.about.AboutScreen
+import app.companion.ui.about.AboutViewModel
 import app.companion.ui.consent.ConsentScreen
 import app.companion.ui.consent.ConsentViewModel
 import app.companion.ui.evening.EveningScreen
@@ -55,7 +46,7 @@ import app.companion.ui.settings.SettingsScreen
 import app.companion.ui.settings.SettingsViewModel
 import app.companion.ui.theme.LocalizedContent
 
-/** Маршруты экранов. Экран «О приложении» пока заглушка (26.8). */
+/** Маршруты экранов. */
 object Routes {
     const val LANGUAGE = "language"
     const val CONSENT = "consent"
@@ -72,11 +63,6 @@ object Routes {
     const val ABOUT = "about"
 
     fun recordDetail(id: RecordId): String = "records/${Uri.encode(id.value)}"
-
-    /** Заглушки и заголовки для них. */
-    internal val placeholders: List<Pair<String, Int>> = listOf(
-        ABOUT to R.string.screen_about,
-    )
 
     fun of(entry: HomeEntry): String = when (entry) {
         HomeEntry.SESSION -> SESSION
@@ -105,6 +91,7 @@ object Routes {
  * [settingsViewModelFactory] связывает `SettingsViewModel` с репозиториями настроек, `SecretStore`, согласиями,
  * `ReminderController`, остановкой Sensor_Service и удалением данных; [exactAlarmViewModelFactory] —
  * `ExactAlarmRationaleViewModel` с `AndroidExactAlarmAccess` и `ReminderController.replan()`.
+ * [aboutViewModelFactory] передаёт `AboutViewModel` загруженную Библиотеку_сценариев и `BuildConfig.DEBUG`.
  * После «Удалить все данные» граф начинается заново с выбора языка (15.6).
  */
 @Composable
@@ -121,6 +108,7 @@ fun CompanionNavHost(
     recordDetailViewModelFactory: (RecordId) -> RecordDetailViewModel,
     settingsViewModelFactory: () -> SettingsViewModel,
     exactAlarmViewModelFactory: () -> ExactAlarmRationaleViewModel,
+    aboutViewModelFactory: () -> AboutViewModel,
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
@@ -221,22 +209,10 @@ fun CompanionNavHost(
                 val vm = viewModel { exactAlarmViewModelFactory() }
                 ExactAlarmRationaleScreen(viewModel = vm, onDone = { navController.popBackStack() })
             }
-            Routes.placeholders.forEach { (route, title) ->
-                composable(route) { PlaceholderScreen(title) }
+            composable(Routes.ABOUT) {
+                val vm = viewModel { aboutViewModelFactory() }
+                AboutScreen(viewModel = vm, onBack = { navController.popBackStack(Routes.HOME, inclusive = false) })
             }
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(@StringRes title: Int) {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.screen_placeholder), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -48,7 +48,6 @@
     <string name="screen_records">Записи</string>
     <string name="screen_settings">Настройки</string>
     <string name="screen_about">О приложении</string>
-    <string name="screen_placeholder">Этот экран скоро появится.</string>
 
     <string name="permission_title">Разрешения для сессии</string>
     <string name="permission_camera_name">Камера</string>
@@ -329,4 +328,14 @@
     <string name="exact_alarm_open">Открыть страницу разрешения</string>
     <string name="exact_alarm_not_now">Не сейчас</string>
     <string name="exact_alarm_open_failed">Страницу разрешения не удалось открыть на этом телефоне. Напоминание будет приходить обычным будильником.</string>
+
+    <string name="about_library_title">Библиотека сценариев</string>
+    <string name="about_library_total">Сценариев всего: %1$d</string>
+    <string name="about_library_draft">Черновик: %1$d</string>
+    <string name="about_library_reviewed">Проверено: %1$d</string>
+    <string name="about_draft_warning">Сценарии со статусом «черновик» не проверены психологом и юристом. Их должны проверить специалисты, которые знают практику Украины: условно-досрочное освобождение и работу службы пробации.</string>
+    <string name="about_agent_title">ИИ-агент</string>
+    <string name="about_debug_title">Отладочная информация</string>
+    <string name="about_debug_builtin">Файлы сценариев не загрузились, поэтому используется встроенный набор.</string>
+    <string name="about_debug_errors">Ошибки загрузки: %1$d</string>
 </resources>

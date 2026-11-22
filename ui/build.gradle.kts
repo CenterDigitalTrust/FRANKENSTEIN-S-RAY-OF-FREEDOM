@@ -13,6 +13,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)
+    // Генераторы Arb из testFixtures `:core` (AboutViewModelTest).
+    testImplementation(libs.kotest.property)
     testImplementation(libs.kotlinx.coroutines.test)
     // FakeClock и SoftwareEcSigner для тестов EveningViewModel.
     testImplementation(testFixtures(project(":core")))
