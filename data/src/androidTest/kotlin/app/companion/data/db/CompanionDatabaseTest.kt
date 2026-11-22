@@ -12,12 +12,17 @@ import app.companion.core.record.RecordId
 import app.companion.core.record.RecordKind
 import app.companion.core.record.SaveResult
 import app.companion.core.time.Timestamp
+import app.companion.core.reminder.ReminderKey
+import app.companion.core.reminder.ReminderLog
+import app.companion.data.store.EncryptedReminderLogStore
 import app.companion.data.store.EncryptedSessionStore
 import java.time.Instant
+import java.time.LocalDate
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -73,6 +78,29 @@ class CompanionDatabaseTest {
         assertEquals(CloseReason.CRASH_RECOVERED, record.closeReason)
         assertTrue(db.recordDao().openRecords().isEmpty())
         assertTrue(db.recordDao().openEvents("s").isEmpty())
+    }
+
+    @Test
+    fun reminderClaimIsInsertOrIgnoreAndRetentionUsesDayOrder() = runBlocking {
+        val reminders = EncryptedReminderLogStore(db, cipher)
+        val day = LocalDate.of(2024, 3, 10)
+        assertTrue(reminders.claimShow(ReminderKey(day, 1)))
+        assertFalse(reminders.claimShow(ReminderKey(day, 1)))
+        assertTrue(reminders.claimShow(ReminderKey(day, 2)))
+
+        val log = ReminderLog(day = day, zoneId = "Europe/Kyiv", scheduledAt = ts(1_000))
+        reminders.upsert(log)
+        reminders.upsert(log.copy(day = day.minusDays(1)))
+        assertEquals(log, reminders.get(day))
+
+        assertEquals(1, reminders.deleteOlderThan(day))
+        assertNull(reminders.get(day.minusDays(1)))
+        assertEquals(log, reminders.get(day))
+        assertFalse(reminders.claimShow(ReminderKey(day, 1)))
+
+        reminders.deleteAll()
+        assertNull(reminders.get(day))
+        assertTrue(reminders.claimShow(ReminderKey(day, 1)))
     }
 
     private fun ts(s: Long) = Timestamp(s, "Europe/Kyiv")

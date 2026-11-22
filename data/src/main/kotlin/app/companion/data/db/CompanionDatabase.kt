@@ -11,12 +11,22 @@ import androidx.room.withTransaction
  * задаётся правилами backup в манифесте приложения.
  */
 @Database(
-    entities = [RecordEntity::class, OpenRecordEntity::class, OpenEventEntity::class, PlanMarkEntity::class],
+    entities = [
+        RecordEntity::class,
+        OpenRecordEntity::class,
+        OpenEventEntity::class,
+        PlanMarkEntity::class,
+        ReminderLogEntity::class,
+        ReminderClaimEntity::class,
+    ],
+    // Версия 1 до первого выпуска: схема ещё не попадала на устройства, миграций нет.
     version = 1,
     exportSchema = true,
 )
 abstract class CompanionDatabase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
+
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
         const val NAME = "companion.db"
