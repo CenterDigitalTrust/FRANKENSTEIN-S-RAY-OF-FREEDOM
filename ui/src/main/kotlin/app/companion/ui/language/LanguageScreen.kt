@@ -91,7 +91,7 @@ fun LanguageContent(state: LanguageUiState, onSelect: (Language) -> Unit, onCont
 
 /** Название языка на нём самом, чтобы человек узнал свой язык независимо от текущего интерфейса. */
 @Composable
-private fun languageName(language: Language): String = when (language) {
+internal fun languageName(language: Language): String = when (language) {
     Language.UK -> stringResource(R.string.language_name_uk)
     Language.RU -> stringResource(R.string.language_name_ru)
     Language.EN -> stringResource(R.string.language_name_en)
