@@ -7,11 +7,13 @@ import app.companion.core.model.Level
 import app.companion.core.risk.SuppressionReason
 import app.companion.core.risk.TextSource
 import app.companion.core.signing.SignedSummary
+import app.companion.core.speech.DeliveryMode
 import app.companion.core.time.Timestamp
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 private fun ts(s: Long, zone: String = "Europe/Kyiv") = Timestamp(1_704_103_530L + s, zone)
 
@@ -27,6 +29,10 @@ private val active = ActiveSessionRecord(
     triggers = listOf(
         TriggerEntry(ts(50), "S01", Level.YELLOW, listOf("bar"), TriggerOutcome.SPOKEN, "Похоже, тут непросто.", TextSource.LLM, null),
         TriggerEntry(ts(60), "S01", Level.YELLOW, listOf("bar"), TriggerOutcome.SUPPRESSED, null, null, SuppressionReason.SCENARIO_REPEAT, true),
+        TriggerEntry(
+            ts(70), "S02", Level.YELLOW, listOf("bar"), TriggerOutcome.SPOKEN, "Похоже, стоит сделать паузу.", TextSource.STATIC, null,
+            delivery = DeliveryMode.SILENT_NOTIFICATION,
+        ),
     ),
     agenda = listOf(AgendaEntry("S01", Level.YELLOW, ts(50), success = true)),
     replacements = listOf(ReplacementEvent(ts(50), TextType.PROMPT, "LEGAL_GUARANTEE")),
@@ -72,6 +78,24 @@ class RecordCodecTest : StringSpec({
         RecordCodec.decode(RecordCodec.encode(evening)) shouldBe evening
         RecordCodec.decode(RecordCodec.encode(evening.copy(endedAt = null, summary = null))) shouldBe
             evening.copy(endedAt = null, summary = null)
+    }
+
+    "record saved before the delivery field decodes with delivery = null" {
+        val old = """
+            {"kind":"active","id":"33333333-3333-3333-3333-333333333333",
+             "startedAt":{"epochSeconds":1704103530,"zoneId":"Europe/Kyiv"},
+             "endedAt":{"epochSeconds":1704107130,"zoneId":"Europe/Kyiv"},
+             "closeReason":"USER_STOP","pauses":[],
+             "triggers":[{"at":{"epochSeconds":1704103580,"zoneId":"Europe/Kyiv"},"scenarioId":"S01","level":"YELLOW",
+               "signLabels":["bar"],"outcome":"SPOKEN","promptText":"Похоже, тут непросто.","source":"LLM",
+               "suppression":null,"dismissedByUser":false}],
+             "agenda":[],"replacements":[],"escalations":[],"positiveCount":0}
+        """.trimIndent()
+        val record = RecordCodec.decode(old.toByteArray(Charsets.UTF_8)).shouldBeInstanceOf<ActiveSessionRecord>()
+        record.triggers.single() shouldBe
+            TriggerEntry(ts(50), "S01", Level.YELLOW, listOf("bar"), TriggerOutcome.SPOKEN, "Похоже, тут непросто.", TextSource.LLM, null)
+        record.triggers.single().delivery shouldBe null
+        RecordInvariants.violations(record).shouldBeEmpty()
     }
 
     "record events round-trip" {

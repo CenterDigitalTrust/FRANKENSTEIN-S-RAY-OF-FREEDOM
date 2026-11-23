@@ -2,8 +2,10 @@ package app.companion.core.speech
 
 import app.companion.core.model.Language
 import app.companion.core.time.Timestamp
+import kotlinx.serialization.Serializable
 
 /** Как Подсказка дошла до Пользователя; записывается в `TriggerEntry.delivery` (10.7, 10.16). */
+@Serializable
 enum class DeliveryMode { SPOKEN, SILENT_NOTIFICATION }
 
 /** Почему Подсказка показана Тихим_уведомлением_подсказки вместо речи. */

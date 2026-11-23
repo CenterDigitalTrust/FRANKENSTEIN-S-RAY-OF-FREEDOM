@@ -6,6 +6,7 @@ import app.companion.core.filter.TextType
 import app.companion.core.model.Level
 import app.companion.core.risk.SuppressionReason
 import app.companion.core.risk.TextSource
+import app.companion.core.speech.DeliveryMode
 import app.companion.core.time.Timestamp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -65,7 +66,11 @@ data class PausePeriod(val start: Timestamp, val end: Timestamp?, val exit: Paus
 @Serializable
 enum class PauseExit { RESUME_PRESSED, TIMER_EXPIRED, STOPPED }
 
-/** Срабатывание Сценария (10.7). Текст Подсказки хранится только для SPOKEN. */
+/**
+ * Срабатывание Сценария (10.7). Текст Подсказки хранится только для SPOKEN.
+ * [delivery] для SPOKEN: речью или Тихим_уведомлением_подсказки (10.16); в записях, сохранённых
+ * до появления поля, его нет, и при чтении оно равно `null` (14.6).
+ */
 @Serializable
 data class TriggerEntry(
     val at: Timestamp,
@@ -77,6 +82,7 @@ data class TriggerEntry(
     val source: TextSource?,
     val suppression: SuppressionReason?,
     val dismissedByUser: Boolean = false,
+    val delivery: DeliveryMode? = null,
 )
 
 @Serializable
