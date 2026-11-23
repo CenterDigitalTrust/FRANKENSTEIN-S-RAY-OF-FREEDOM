@@ -23,4 +23,6 @@ dependencies {
     implementation(libs.kotlin.serializationPlugin)
     implementation(libs.kotlin.composeCompilerPlugin)
     implementation(libs.ksp.gradlePlugin)
+    // Hilt для :app (задача 27.1).
+    implementation(libs.hilt.gradlePlugin)
 }

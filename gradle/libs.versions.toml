@@ -58,6 +58,8 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+# ComponentActivity.setContent для MainActivity (:app). Та же версия, что уже приходит с navigation-compose.
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.8.2" }
 
 # Плагины для build-logic (convention-плагины подключают их по id без версии)
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
