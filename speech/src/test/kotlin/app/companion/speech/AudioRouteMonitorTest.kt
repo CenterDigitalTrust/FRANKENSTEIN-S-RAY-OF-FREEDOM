@@ -1,6 +1,7 @@
 package app.companion.speech
 
 import app.companion.core.model.Language
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -25,14 +26,14 @@ class AudioRouteMonitorTest : StringSpec({
             monitor.headphonesConnected.value shouldBe true
             engine.ready()
 
-            val result = async { voice.speak("Похоже, стоит сделать паузу.", Language.UK) }
+            val result = async { voice.speak("Похоже, стоит сделать паузу.", Language.UK, OutputRoute.PRIVATE_ONLY) }
             runCurrent()
             engine.started()
             source.headphones = false
             source.listener!!.onBecomingNoisy()
             runCurrent()
 
-            result.await() shouldBe SpeakResult.Failed(fallbackShown = false)
+            result.await() shouldBe SpeakResult.Failed
             engine.stops shouldBe 1
             monitor.headphonesConnected.value shouldBe false
             focus.change(FocusChange.GAIN)

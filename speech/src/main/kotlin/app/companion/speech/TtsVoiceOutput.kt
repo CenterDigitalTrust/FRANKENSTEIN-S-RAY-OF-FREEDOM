@@ -2,7 +2,9 @@ package app.companion.speech
 
 import android.content.Context
 import app.companion.core.model.Language
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
+import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.speech.VoiceSettings
 import kotlinx.coroutines.CancellableContinuation
@@ -60,6 +62,8 @@ class TtsVoiceOutput(
     private class Utterance(
         val text: String,
         val language: Language,
+        // Пока не влияет на вывод: остановка только речи PRIVATE_ONLY и RouteLost — задача 22.4.
+        val route: OutputRoute,
         val cont: CancellableContinuation<SpeakResult>,
     ) {
         var params = VoiceParams(VoiceSettings.DEFAULT_VOLUME, VoiceSettings.DEFAULT_RATE)
@@ -78,7 +82,8 @@ class TtsVoiceOutput(
     private val _speaking = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
-    // Состояние меняется только на главном потоке.
+    // Состояние меняется только на главном потоке; engineState читает readiness с любого потока.
+    @Volatile
     private var engineState = EngineState.INITIALIZING
     private var initTimer: Cancellable? = null
     private var current: Utterance? = null
@@ -106,22 +111,31 @@ class TtsVoiceOutput(
         }
     }
 
-    override suspend fun speak(text: String, language: Language): SpeakResult {
+    override fun readiness(language: Language): TtsReadiness {
+        if (ttsLocaleTag(language) == null) return TtsReadiness.UNAVAILABLE
+        return when (engineState) {
+            EngineState.INITIALIZING -> TtsReadiness.INITIALIZING
+            EngineState.READY -> TtsReadiness.READY
+            EngineState.UNAVAILABLE -> TtsReadiness.UNAVAILABLE
+        }
+    }
+
+    override suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult {
         if (text.isBlank()) return SpeakResult.Completed
         return suspendCancellableCoroutine { cont ->
-            val u = Utterance(text, language, cont)
+            val u = Utterance(text, language, route, cont)
             cont.invokeOnCancellation { mainThread.post { finish(u, null) } }
             mainThread.post { begin(u) }
         }
     }
 
     override fun stop() = mainThread.post {
-        current?.let { finish(it, SpeakResult.Failed(fallbackShown = false)) }
+        current?.let { finish(it, SpeakResult.Failed) }
     }
 
     /** Останавливает речь и освобождает движок. После вызова объект не используется. */
     fun release() = mainThread.post {
-        current?.let { finish(it, SpeakResult.Failed(fallbackShown = false)) }
+        current?.let { finish(it, SpeakResult.Failed) }
         initTimer?.cancel()
         engineState = EngineState.UNAVAILABLE
         engine.shutdown()
@@ -129,7 +143,7 @@ class TtsVoiceOutput(
 
     private fun begin(u: Utterance) {
         if (!u.cont.isActive) return
-        current?.let { finish(it, SpeakResult.Failed(fallbackShown = false)) }
+        current?.let { finish(it, SpeakResult.Failed) }
         current = u
         val raw = preferences.current()
         u.params = VoiceParams(VoiceSettings.volume(raw.volumePercent), VoiceSettings.rate(raw.rate))
@@ -221,8 +235,9 @@ class TtsVoiceOutput(
 
     private fun showFallback(u: Utterance) {
         if (!finish(u, null)) return
-        val shown = runCatching { fallback.show(u.text, u.language) }.getOrDefault(false)
-        if (u.cont.isActive) u.cont.resume(SpeakResult.Failed(fallbackShown = shown))
+        // До задач 22.4 и 22.6 уведомление показывает ещё TtsVoiceOutput; затем запасной путь только в PrivatePromptOutput.
+        runCatching { fallback.show(u.text, u.language) }
+        if (u.cont.isActive) u.cont.resume(SpeakResult.Failed)
     }
 
     /** Завершает [u], если она текущая; [result] `null` — продолжение не возобновляется здесь. */

@@ -39,7 +39,9 @@ import app.companion.core.signing.SigningFailure
 import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignDetectorConfig
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
+import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
 import app.companion.core.time.Timestamp
@@ -120,12 +122,15 @@ private class RecordingStore : EveningStore {
 
 private class RecordingVoiceOutput : VoiceOutput {
     val spoken = mutableListOf<String>()
-    override suspend fun speak(text: String, language: Language): SpeakResult {
+    val routes = mutableListOf<OutputRoute>()
+    override suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult {
         spoken += text
+        routes += route
         return SpeakResult.Completed
     }
 
     override fun stop() = Unit
+    override fun readiness(language: Language) = TtsReadiness.READY
     override val speaking: StateFlow<Boolean> = MutableStateFlow(false)
 }
 
@@ -297,6 +302,7 @@ class EveningViewModelTest : FunSpec({
         val voice = ScriptedVoiceInput(VoiceReply.Recognized("4"), VoiceReply.NotRecognized)
         val f = Fixture(mode = EveningMode.VOICE, voice = voice)
         f.output.spoken.shouldNotBeEmpty()
+        f.output.routes.toSet() shouldBe setOf(OutputRoute.ANY)
         f.state.stage shouldBe 2
         voice.calls shouldBe 2
         f.state.listening shouldBe false

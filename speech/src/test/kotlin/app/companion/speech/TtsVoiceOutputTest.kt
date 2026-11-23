@@ -1,7 +1,9 @@
 package app.companion.speech
 
 import app.companion.core.model.Language
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
+import app.companion.core.speech.TtsReadiness
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -26,7 +28,7 @@ private class Harness(val scope: TestScope, var params: VoiceParams = VoiceParam
     val voice = TtsVoiceOutput(engine, focus, fallback, { params }, main, gate)
 
     fun speak(text: String = PROMPT, language: Language = Language.UK): Deferred<SpeakResult> =
-        scope.async { voice.speak(text, language) }.also { scope.runCurrent() }
+        scope.async { voice.speak(text, language, OutputRoute.PRIVATE_ONLY) }.also { scope.runCurrent() }
 
     fun advance(ms: Long) {
         main.advanceBy(ms)
@@ -80,7 +82,7 @@ class TtsVoiceOutputTest : StringSpec({
             val result = h.speak(language = Language.RU)
             runCurrent()
 
-            result.await() shouldBe SpeakResult.Failed(fallbackShown = true)
+            result.await() shouldBe SpeakResult.Failed
             h.fallback.shown shouldBe listOf(PROMPT to 0L)
             h.engine.spoken.shouldBeEmpty()
         }
@@ -91,16 +93,31 @@ class TtsVoiceOutputTest : StringSpec({
             val h = Harness(this)
             val first = h.speak()
             h.advance(TtsVoiceOutput.INIT_WAIT_MS)
-            first.await() shouldBe SpeakResult.Failed(fallbackShown = true)
+            first.await() shouldBe SpeakResult.Failed
             h.fallback.shown shouldBe listOf(PROMPT to 1_000L)
 
             h.advance(4_000)
             h.engine.ready(true)
             val second = h.speak("Ты справился.")
             runCurrent()
-            second.await() shouldBe SpeakResult.Failed(fallbackShown = true)
+            second.await() shouldBe SpeakResult.Failed
             h.fallback.shown.last() shouldBe ("Ты справился." to 5_000L)
             h.engine.spoken.shouldBeEmpty()
+        }
+    }
+
+    "readiness: INITIALIZING until init, READY after it, UNAVAILABLE after the 5 s timeout (8.7, 8.9)" {
+        runTest {
+            val h = Harness(this)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.INITIALIZING
+            h.engine.ready()
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.READY
+            h.voice.readiness(Language.EN) shouldBe TtsReadiness.READY
+
+            val late = Harness(this)
+            late.advance(TtsVoiceOutput.INIT_TIMEOUT_MS)
+            late.engine.ready(true)
+            late.voice.readiness(Language.RU) shouldBe TtsReadiness.UNAVAILABLE
         }
     }
 
@@ -127,7 +144,7 @@ class TtsVoiceOutputTest : StringSpec({
             h.engine.started()
             h.engine.error()
             runCurrent()
-            result.await() shouldBe SpeakResult.Failed(fallbackShown = true)
+            result.await() shouldBe SpeakResult.Failed
             h.fallback.shown shouldBe listOf(PROMPT to 0L)
             h.advance(10_000)
             h.engine.spoken shouldHaveSize 1
@@ -179,7 +196,7 @@ class TtsVoiceOutputTest : StringSpec({
             h.focus.change(FocusChange.TRANSIENT_LOSS)
             h.voice.stop()
             runCurrent()
-            result.await() shouldBe SpeakResult.Failed(fallbackShown = false)
+            result.await() shouldBe SpeakResult.Failed
             h.focus.change(FocusChange.GAIN)
             h.engine.spoken shouldHaveSize 1
         }

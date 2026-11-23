@@ -16,6 +16,7 @@ import app.companion.core.record.RecordEvent
 import app.companion.core.record.Speaker
 import app.companion.core.record.TurnType
 import app.companion.core.signing.SummarySigner
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.VoiceOutput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -296,7 +297,8 @@ class EveningViewModel(
         if (mode != EveningMode.VOICE) return
         val out = voiceOutput ?: return
         try {
-            out.speak(text, language)
+            // Вечерний диалог может звучать через динамик (Д9); дневные Подсказки сюда не попадают.
+            out.speak(text, language, OutputRoute.ANY)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
