@@ -51,6 +51,7 @@
     "callTomorrow": { "informal": "Xx call tomorrow." },
     "avoidIntro": { "informal": "Xx avoid this." },
     "summaryIntro": { "informal": "Xx summary." },
-    "closing": { "informal": "Xx good night." }
+    "closing": { "informal": "Xx good night." },
+    "promptNotificationTitle": { "informal": "Xx tip" }
   }
 }

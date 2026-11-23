@@ -121,6 +121,28 @@ class ContentValidationTest : StringSpec({
         lines.shouldBeEmpty()
     }
 
+    "neutral prompt notification title of every language is short, one line and passes ResponseFilter (8.11)" {
+        val packs = realPacks()
+        val filter = ResponseFilter(packs, HeuristicLanguageDetector(packs), allowedPhones = { emptySet() })
+        val lines = mutableListOf<String>()
+        var checked = 0
+        for (language in REQUIRED) for (form in AddressForm.entries) {
+            val title = packs.getValue(language).templates.text(BaseModeTemplates.PROMPT_NOTIFICATION_TITLE, form)
+            checked++
+            val issues = buildList {
+                if (title.isBlank() || title.length > 40) add("length ${title.length}")
+                if (title.contains('\n') || title.contains('{')) add("not a plain single line")
+                val r = filter.check(FilterInput(title, TextType.PROMPT, language, fromLlm = false, requireAssumptionMarker = false))
+                if (r != FilterResult.Pass) add("filter $r")
+            }
+            if (issues.isNotEmpty()) lines += "$language $form ${issues.joinToString("; ")}: $title"
+        }
+        report("Prompt notification titles (8.11)", lines, checked)
+        packs.getValue(Language.RU).templates.text(BaseModeTemplates.PROMPT_NOTIFICATION_TITLE, AddressForm.INFORMAL) shouldBe
+            "Подсказка от Спутника"
+        lines.shouldBeEmpty()
+    }
+
     "every static prompt passes format 23.1 (FormatChecker.checkPrompt)" {
         val checker = FormatChecker(realPacks())
         val lines = mutableListOf<String>()

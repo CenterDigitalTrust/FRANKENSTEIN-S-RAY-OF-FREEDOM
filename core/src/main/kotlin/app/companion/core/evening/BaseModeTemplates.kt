@@ -25,13 +25,19 @@ data class BaseModeTemplates(val templates: Map<String, FormVariants>) {
             "ruleSafeAction", "rulePraise", "ruleEscalation",
         )
 
+        /**
+         * Нейтральный заголовок Тихого_уведомления_подсказки (8.11), например «Подсказка от Спутника».
+         * Не вечерний шаблон, но хранится в `templates`, чтобы язык без заголовка считался неполным (19.5).
+         */
+        const val PROMPT_NOTIFICATION_TITLE: String = "promptNotificationTitle"
+
         /** Ключи, без которых язык не считается полным (19.5). */
         val REQUIRED_KEYS: List<String> = listOf(
             "baseModeLabel", "greeting", "rateDay", "rateDayRepeat", "successesIntro", "noIncidentsPositive",
             "whatWentWell", "whatMatters", "incidentIntro", "incidentSituation", "incidentFeeling", "incidentAction",
             "incidentDifferently", "describeSituation", "situationNoMatch", "patternNote", "questionsInvite",
             "noAnswer", "punishmentRedirect", "notRecognized", "planIntro", "generalRecommendation",
-            "callTomorrow", "avoidIntro", "summaryIntro", "closing",
+            "callTomorrow", "avoidIntro", "summaryIntro", "closing", PROMPT_NOTIFICATION_TITLE,
         )
     }
 }

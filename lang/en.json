@@ -125,6 +125,7 @@
     "avoidIntro": { "informal": "What is better to avoid tomorrow:", "formal": "What is better to avoid tomorrow:" },
     "summaryIntro": { "informal": "Let's sum up the day.", "formal": "Let's sum up the day." },
     "closing": { "informal": "Thank you for the talk. See you tomorrow.", "formal": "Thank you for the talk. See you tomorrow." },
+    "promptNotificationTitle": { "informal": "A tip from Companion", "formal": "A tip from Companion" },
     "situationAdvice": {
       "informal": "It seems this is the situation \"{scenario}\". What you can do: {action}. What is better to avoid: {inaction}. If you like, talk it over with your officer or a trusted person.",
       "formal": "It seems this is the situation \"{scenario}\". What you can do: {action}. What is better to avoid: {inaction}. If you like, talk it over with your officer or a trusted person."
