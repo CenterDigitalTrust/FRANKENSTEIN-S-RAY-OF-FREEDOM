@@ -1,6 +1,7 @@
 package app.companion.core.escalation
 
 import app.companion.core.model.Language
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.VoiceOutput
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -39,7 +40,8 @@ class SupportPhraseScheduler(
                 delay(interval)
                 val list = phrases().filter { it.isNotBlank() }
                 if (list.isEmpty()) return@launch
-                voice.speak(list[i % list.size], language())
+                // Только Приватный_аудиовывод (8.3); показ текстом без звука — задача 10.13.
+                voice.speak(list[i % list.size], language(), OutputRoute.PRIVATE_ONLY)
                 spokenCount++
             }
         }

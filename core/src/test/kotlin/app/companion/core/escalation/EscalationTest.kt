@@ -14,7 +14,9 @@ import app.companion.core.record.RecordId
 import app.companion.core.record.RecordKind
 import app.companion.core.record.CloseReason
 import app.companion.core.record.SessionRecorder
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
+import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Timestamp
 import io.kotest.core.spec.style.StringSpec
@@ -72,11 +74,13 @@ private fun scenario(id: String, level: Level) = Scenario(
 
 private class FakeVoice(private val scope: TestScope) : VoiceOutput {
     val spoken = mutableListOf<Pair<String, Long>>()
-    override suspend fun speak(text: String, language: Language): SpeakResult {
+    override suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult {
+        check(route == OutputRoute.PRIVATE_ONLY) { "escalation phrases go only to the private route" }
         spoken += text to scope.currentTime
         return SpeakResult.Completed
     }
     override fun stop() = Unit
+    override fun readiness(language: Language) = TtsReadiness.READY
     override val speaking: StateFlow<Boolean> = MutableStateFlow(false)
 }
 

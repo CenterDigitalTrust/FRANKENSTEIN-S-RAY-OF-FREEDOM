@@ -43,7 +43,9 @@ import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
 import app.companion.core.signs.realSignConfig
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
+import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Timestamp
 import io.kotest.core.spec.style.StringSpec
@@ -84,11 +86,13 @@ private fun ids(vararg s: String) = s.map(::SignId).toSet()
 private class FakeVoice(private val scope: TestScope) : VoiceOutput {
     var result: SpeakResult = SpeakResult.Completed
     val spoken = mutableListOf<Pair<String, Long>>()
-    override suspend fun speak(text: String, language: Language): SpeakResult {
+    override suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult {
+        check(route == OutputRoute.PRIVATE_ONLY) { "day prompts go only to the private route" }
         spoken += text to scope.currentTime
         return result
     }
     override fun stop() = Unit
+    override fun readiness(language: Language) = TtsReadiness.READY
     override val speaking: StateFlow<Boolean> = MutableStateFlow(false)
 }
 
@@ -247,7 +251,7 @@ class RiskAgentTest : StringSpec({
             h.open()
             h.voice.result = SpeakResult.NotStarted
             h.agent.onSigns(ids("drink_offer"))
-            h.voice.result = SpeakResult.Failed(fallbackShown = false)
+            h.voice.result = SpeakResult.Failed
             h.agent.onSigns(ids("drink_offer"))
             val rec = h.close()
             rec.triggers.map { it.outcome } shouldBe listOf(TriggerOutcome.NOT_SPOKEN, TriggerOutcome.NOT_SPOKEN)

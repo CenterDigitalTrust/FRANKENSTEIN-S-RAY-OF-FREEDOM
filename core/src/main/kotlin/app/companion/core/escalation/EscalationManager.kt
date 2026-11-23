@@ -6,6 +6,7 @@ import app.companion.core.model.Scenario
 import app.companion.core.record.EscalationEvent
 import app.companion.core.record.RecordEvent
 import app.companion.core.record.SessionRecorder
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
 import app.companion.core.time.Timestamp
@@ -101,7 +102,8 @@ class EscalationManager(
         mutex.withLock { current = episode }
         recordMain(episode, at)
         val lang = language()
-        voice.speak(curatorOffer(lang), lang)
+        // Только Приватный_аудиовывод (8.3); текст в уведомлении без наушников — задача 10.13.
+        voice.speak(curatorOffer(lang), lang, OutputRoute.PRIVATE_ONLY)
     }
 
     private suspend fun sendToCurator(name: String, at: Timestamp): Boolean = try {

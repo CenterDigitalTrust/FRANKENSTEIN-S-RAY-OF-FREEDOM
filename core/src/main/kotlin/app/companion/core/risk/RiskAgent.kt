@@ -15,6 +15,7 @@ import app.companion.core.record.TriggerOutcome
 import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
+import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
@@ -170,11 +171,12 @@ class RiskAgent(
     }
 
     private suspend fun speak(text: String, language: Language): SpeakResult = try {
-        voice.speak(text, language)
+        // До задачи 11.11 (переход на PromptOutput.deliver) Подсказки идут только в Приватный_аудиовывод (8.3).
+        voice.speak(text, language, OutputRoute.PRIVATE_ONLY)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        SpeakResult.Failed(fallbackShown = false)
+        SpeakResult.Failed
     }
 
     private fun isDismissCommand(text: String, ctx: DialogueContext): Boolean =
