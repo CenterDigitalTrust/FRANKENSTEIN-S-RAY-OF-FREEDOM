@@ -31,13 +31,19 @@ data class BaseModeTemplates(val templates: Map<String, FormVariants>) {
          */
         const val PROMPT_NOTIFICATION_TITLE: String = "promptNotificationTitle"
 
+        /**
+         * Предложение связаться с Куратором на оранжевом Уровне (18.3): одно предложение, мягкий тон, без обещаний исхода.
+         * Произносится в Приватный_аудиовывод или показывается текстом в уведомлении с Кнопкой_звонка «Куратор».
+         */
+        const val CURATOR_OFFER: String = "curatorOffer"
+
         /** Ключи, без которых язык не считается полным (19.5). */
         val REQUIRED_KEYS: List<String> = listOf(
             "baseModeLabel", "greeting", "rateDay", "rateDayRepeat", "successesIntro", "noIncidentsPositive",
             "whatWentWell", "whatMatters", "incidentIntro", "incidentSituation", "incidentFeeling", "incidentAction",
             "incidentDifferently", "describeSituation", "situationNoMatch", "patternNote", "questionsInvite",
             "noAnswer", "punishmentRedirect", "notRecognized", "planIntro", "generalRecommendation",
-            "callTomorrow", "avoidIntro", "summaryIntro", "closing", PROMPT_NOTIFICATION_TITLE,
+            "callTomorrow", "avoidIntro", "summaryIntro", "closing", PROMPT_NOTIFICATION_TITLE, CURATOR_OFFER,
         )
     }
 }

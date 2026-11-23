@@ -52,6 +52,7 @@
     "avoidIntro": { "informal": "Xx avoid this." },
     "summaryIntro": { "informal": "Xx summary." },
     "closing": { "informal": "Xx good night." },
-    "promptNotificationTitle": { "informal": "Xx tip" }
+    "promptNotificationTitle": { "informal": "Xx tip" },
+    "curatorOffer": { "informal": "Xx you can talk to your officer." }
   }
 }

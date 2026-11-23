@@ -9,6 +9,7 @@ import app.companion.core.filter.FilterInput
 import app.companion.core.filter.FilterResult
 import app.companion.core.filter.FormatChecker
 import app.companion.core.filter.ResponseFilter
+import app.companion.core.filter.SentenceSplitter
 import app.companion.core.filter.TextType
 import app.companion.core.lang.HeuristicLanguageDetector
 import app.companion.core.lang.LangFile
@@ -140,6 +141,28 @@ class ContentValidationTest : StringSpec({
         report("Prompt notification titles (8.11)", lines, checked)
         packs.getValue(Language.RU).templates.text(BaseModeTemplates.PROMPT_NOTIFICATION_TITLE, AddressForm.INFORMAL) shouldBe
             "Подсказка от Спутника"
+        lines.shouldBeEmpty()
+    }
+
+    "curator offer of every language and address form is one sentence and passes ResponseFilter (18.3)" {
+        val packs = realPacks()
+        val filter = ResponseFilter(packs, HeuristicLanguageDetector(packs), allowedPhones = { emptySet() })
+        val lines = mutableListOf<String>()
+        var checked = 0
+        for (language in REQUIRED) for (form in AddressForm.entries) {
+            val text = packs.getValue(language).templates.text(BaseModeTemplates.CURATOR_OFFER, form)
+            checked++
+            val issues = buildList {
+                val sentences = SentenceSplitter.split(text)
+                if (sentences.size != 1) add("sentences=${sentences.size}")
+                if (text.contains('\n') || text.contains('{')) add("not a plain single line")
+                val r = filter.check(FilterInput(text, TextType.PROMPT, language, fromLlm = false, requireAssumptionMarker = false))
+                if (r != FilterResult.Pass) add("filter $r")
+            }
+            if (issues.isNotEmpty()) lines += "$language $form ${issues.joinToString("; ")}: $text"
+        }
+        report("Curator offer texts (18.3)", lines, checked)
+        checked shouldBe REQUIRED.size * AddressForm.entries.size
         lines.shouldBeEmpty()
     }
 
