@@ -1,12 +1,18 @@
 package app.companion.core.escalation
 
+import app.companion.core.evening.BaseModeTemplates
+import app.companion.core.model.DialogueContext
 import app.companion.core.model.Language
 import app.companion.core.model.Level
 import app.companion.core.model.Scenario
 import app.companion.core.record.EscalationEvent
 import app.companion.core.record.RecordEvent
 import app.companion.core.record.SessionRecorder
+import app.companion.core.risk.Match
+import app.companion.core.speech.DeliveryMode
 import app.companion.core.speech.OutputRoute
+import app.companion.core.speech.RouteState
+import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
 import app.companion.core.time.Timestamp
@@ -21,7 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
 /**
- * Действия по Уровню (18.1–18.6, 18.8, 18.10, 18.11). Решения о наказании не принимает:
+ * Действия по Уровню (18.1–18.6, 18.8, 18.10, 18.11, 18.14). Решения о наказании не принимает:
  * серьёзные сигналы передаются живому человеку через Кнопки_звонка и, при согласии, уведомление Куратора.
  *
  * Записи эскалации содержат роли и статус уведомления, но не номера (18.10). Основное событие пишется,
@@ -34,7 +40,10 @@ class EscalationManager(
     private val policy: EscalationPolicy,
     private val notifier: CuratorNotifier,
     private val ui: HelpUi,
+    /** Только `PRIVATE_ONLY`: Подсказки идут через `PromptOutput`, вечер — не здесь (8.3). */
     private val voice: VoiceOutput,
+    /** Фактический маршрут вывода речи (8.3, конфликт 8). */
+    private val route: () -> RouteState,
     private val calls: CallLauncher,
     private val recorder: SessionRecorder,
     private val curatorConsent: () -> Boolean,
@@ -43,7 +52,6 @@ class EscalationManager(
     private val support: SupportPhraseScheduler,
     private val clock: Clock,
     private val scope: CoroutineScope,
-    private val curatorOffer: (Language) -> String = CuratorOfferTexts::forLanguage,
     private val notifyTimeout: Duration = 10.seconds,
 ) {
     private class Episode(
@@ -88,22 +96,38 @@ class EscalationManager(
     }
 
     /**
-     * После окончания произнесения Подсказки. Зелёный и жёлтый: ничего дополнительно (18.1, 18.2).
-     * Оранжевый: уведомление с кнопкой «Куратор» сразу и голосовое предложение (18.3), если Куратор задан (18.11).
-     * Красный обрабатывает [onRed].
+     * Сразу после доставки Подсказки ([delivery]: конец речи или показ Тихого_уведомления_подсказки).
+     * Зелёный и жёлтый: ничего дополнительно (18.1, 18.2). Красный обрабатывает [onRed].
+     *
+     * Оранжевый (18.3), если Куратор задан (18.11): уведомление с Кнопкой_звонка «Куратор» показывается сразу,
+     * без ожидания (≤ 2 с). Предложение связаться звучит голосом через `speak(…, PRIVATE_ONLY)`, только если
+     * Подсказка была произнесена и маршрут сейчас [RouteState.Private]. Иначе (Тихое_уведомление_подсказки:
+     * нет Приватного_аудиовывода, громкость 0 %, движок не готов, ошибка речи) предложение передаётся текстом
+     * в уведомлении. Если голосовое предложение не прозвучало целиком (RouteLost, ошибка), уведомление
+     * обновляется тем же текстом; повторной речи нет.
      */
-    suspend fun afterSpoken(level: Level, scenario: Scenario) {
-        if (level != Level.ORANGE) return
+    suspend fun afterDelivered(match: Match, delivery: DeliveryMode, ctx: DialogueContext) {
+        if (match.level != Level.ORANGE) return
         val buttons = policy.buttons(Level.ORANGE, contacts())
         if (buttons.isEmpty()) return
         val at = clock.timestamp()
-        ui.showOrangeOffer(buttons)
-        val episode = Episode(Level.ORANGE, scenario.id.value, buttons, CuratorNotifyStatus.NOT_ENABLED)
+        val offer = ctx.pack.templates.textOrNull(BaseModeTemplates.CURATOR_OFFER, ctx.addressForm)
+        val byVoice = offer != null && delivery == DeliveryMode.SPOKEN && route() is RouteState.Private
+        ui.showOrangeOffer(buttons, if (byVoice) null else offer)
+        val episode = Episode(Level.ORANGE, match.scenario.id.value, buttons, CuratorNotifyStatus.NOT_ENABLED)
         mutex.withLock { current = episode }
         recordMain(episode, at)
-        val lang = language()
-        // Только Приватный_аудиовывод (8.3); текст в уведомлении без наушников — задача 10.13.
-        voice.speak(curatorOffer(lang), lang, OutputRoute.PRIVATE_ONLY)
+        if (byVoice && speakPrivate(offer!!, ctx.language) != SpeakResult.Completed) {
+            ui.showOrangeOffer(buttons, offer)
+        }
+    }
+
+    private suspend fun speakPrivate(text: String, language: Language): SpeakResult = try {
+        voice.speak(text, language, OutputRoute.PRIVATE_ONLY)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SpeakResult.Failed
     }
 
     private suspend fun sendToCurator(name: String, at: Timestamp): Boolean = try {

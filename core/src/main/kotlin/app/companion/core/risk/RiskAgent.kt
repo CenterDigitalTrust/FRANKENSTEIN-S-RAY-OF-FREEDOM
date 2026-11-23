@@ -15,6 +15,7 @@ import app.companion.core.record.TriggerOutcome
 import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
+import app.companion.core.speech.DeliveryMode
 import app.companion.core.speech.OutputRoute
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.VoiceOutput
@@ -32,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
  *   и Статическая_подсказка в Voice_Output (≤ 2 с).
  * - Остальные Уровни — проверка [PromptRateLimiter], текст по Требованию 16 через [PromptSource] (≤ 4 с),
  *   после завершённого произнесения — учёт в ограничителе, запись, Повестка_вечера и
- *   [EscalationManager.afterSpoken].
+ *   [EscalationManager.afterDelivered].
  *
  * Расшифровка речи используется только для поиска Признаков и команды отклонения и сразу
  * отбрасывается (6.9): она не сохраняется в полях, не пишется в журнал и не попадает в записи и запросы.
@@ -133,7 +134,9 @@ class RiskAgent(
                     val result = speak(outcome.text, ctx.language)
                     if (result == SpeakResult.Completed) {
                         onCompleted(match, ctx, outcome.text, outcome.source)
-                        escalation.afterSpoken(match.level, match.scenario)
+                        // До задачи 11.11 доставкой считается только завершённая речь, поэтому SPOKEN.
+                        // В 11.11 сюда придёт режим из PromptOutput.deliver (речь или Тихое_уведомление_подсказки).
+                        escalation.afterDelivered(match, DeliveryMode.SPOKEN, ctx)
                     } else {
                         notSpoken(match, ctx, t0) // 10.13: не учитывается в ограничениях
                     }
