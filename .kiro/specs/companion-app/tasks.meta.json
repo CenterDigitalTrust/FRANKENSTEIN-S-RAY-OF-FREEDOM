@@ -927,6 +927,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225006433
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795347924296
+      },
+      {
+        "executionId": "db928a09-6c64-47e9-864e-ae919f82840a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795348331078
+      },
+      {
+        "executionId": "65f1ea9a-79a6-43d3-90d0-103cfcdf0f1f",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795349139192
       }
     ],
     "20.4 Реализовать `SettingsRepository`, `SecretStore` и `ConsentRepository`": [
@@ -956,6 +971,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225007182
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795344507559
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795346597925
       }
     ],
     "20.6 Реализовать `RetentionWorker` и «Удалить все данные»": [
@@ -963,6 +988,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225007637
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795346606653
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795347923358
       }
     ],
     "21. Checkpoint — хранилище": [
@@ -1068,6 +1103,26 @@
         "executionId": "53564c28-9ca4-4911-bc02-62f219015448",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795109296097
+      },
+      {
+        "executionId": "1d43270c-4dba-47ca-83bd-5359c53f0b90",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795110973639
+      },
+      {
+        "executionId": "1f011f3a-dfbd-40ac-b267-dcc3e55c072a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795125307107
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795125604335
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795127593216
       }
     ],
     "23.3 Реализовать `SensorService`, `SensorIndicator` и `ServiceActions`": [
@@ -1075,6 +1130,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225010028
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795127594213
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130528515
       }
     ],
     "24. Checkpoint — речь и датчики": [
@@ -1121,6 +1186,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225011076
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130532687
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130554261
       }
     ],
     "26.1 Создать тему, навигационный граф и экраны выбора языка и согласия": [
@@ -1155,6 +1230,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225011777
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130555831
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795131286483
       }
     ],
     "26.3 Реализовать `SessionScreen`": [
@@ -1162,6 +1247,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225012181
+      },
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795131287332
+      },
+      {
+        "executionId": "b333e2f8-f7ef-4884-8e3e-34901bdcaa06",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795262624894
+      },
+      {
+        "executionId": "b333e2f8-f7ef-4884-8e3e-34901bdcaa06",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795263982618
       }
     ],
     "26.4 Реализовать `EveningScreen` и ViewModel": [
@@ -1169,6 +1269,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225012584
+      },
+      {
+        "executionId": "b333e2f8-f7ef-4884-8e3e-34901bdcaa06",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795263983674
+      },
+      {
+        "executionId": "b333e2f8-f7ef-4884-8e3e-34901bdcaa06",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795265728863
       }
     ],
     "26.5 Реализовать `HelpScreen`": [
@@ -1176,6 +1286,31 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225013208
+      },
+      {
+        "executionId": "b333e2f8-f7ef-4884-8e3e-34901bdcaa06",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795265729761
+      },
+      {
+        "executionId": "475196cc-57b5-47e9-b760-d96ebf381973",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795286752404
+      },
+      {
+        "executionId": "91af1bf0-2fe6-484c-9919-8907f839ab43",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795288636458
+      },
+      {
+        "executionId": "0e0f4adc-1e06-409b-9aa2-eae4780185e1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795289800550
+      },
+      {
+        "executionId": "0e0f4adc-1e06-409b-9aa2-eae4780185e1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795290022597
       }
     ],
     "26.6 Реализовать `RecordsScreen` и `RecordDetailScreen`": [
@@ -1183,6 +1318,31 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225013578
+      },
+      {
+        "executionId": "0e0f4adc-1e06-409b-9aa2-eae4780185e1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795290023279
+      },
+      {
+        "executionId": "e41bbffd-234d-497f-a007-20d09b1526f3",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795291312322
+      },
+      {
+        "executionId": "04d67d3d-7d31-41db-945e-a3e28939a9e8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795292726201
+      },
+      {
+        "executionId": "b83468bd-4468-4b37-b25c-7250528bd036",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795293326202
+      },
+      {
+        "executionId": "b83468bd-4468-4b37-b25c-7250528bd036",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795293582968
       }
     ],
     "26.7 Реализовать `SettingsScreen` и `ExactAlarmRationaleScreen`": [
@@ -1190,6 +1350,21 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225014011
+      },
+      {
+        "executionId": "b83468bd-4468-4b37-b25c-7250528bd036",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795293586357
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795341145077
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795343777727
       }
     ],
     "26.8 Реализовать `AboutScreen`": [
@@ -1197,6 +1372,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225014613
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795343778738
+      },
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795344499938
       }
     ],
     "27.1 Реализовать манифест, `CompanionApplication`, `MainActivity` и Hilt-модули": [
@@ -1204,6 +1389,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225015101
+      },
+      {
+        "executionId": "1c9bc1d1-b2e6-444a-8fd8-fe8381cf6bd1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795349204065
       }
     ],
     "27.2 Реализовать эскалацию на Android": [
@@ -1386,6 +1576,89 @@
         "executionId": "39e75cd7-6fd1-4570-acd4-0471eb100ca1",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794847890325
+      }
+    ],
+    "23. Датчики `:sensors`": [
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130531009
+      }
+    ],
+    "25. Клиент OpenAI `:llm`": [
+      {
+        "executionId": "42633c01-abe3-47c0-aae7-cabb596b0e9b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795130554932
+      }
+    ],
+    "26. Интерфейс `:ui`": [
+      {
+        "executionId": "9d5ee510-0a04-4799-8cc7-f29315065c84",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795344500833
+      }
+    ],
+    "20. Хранилище `:data`": [
+      {
+        "executionId": "65f1ea9a-79a6-43d3-90d0-103cfcdf0f1f",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795349139847
+      }
+    ],
+    "10.6 Реализовать `AudioOutputClassifier` и интерфейс `AudioDeviceAnswers`": [
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795456038746
+      },
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795458466441
+      }
+    ],
+    "10.10 Реализовать `SilentPromptPolicy` и `PromptNotificationTracker`": [
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795458472522
+      },
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795459281407
+      }
+    ],
+    "10.8 Переработать `VoiceOutput` и реализовать `PromptOutput` и `PrivatePromptOutput`": [
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795459287860
+      },
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795460538939
+      }
+    ],
+    "9.6 Добавить поле `delivery` в `TriggerEntry` с совместимостью старых записей": [
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795460545794
+      },
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795461725520
+      }
+    ],
+    "10.13 Переработать `EscalationManager`, `SupportPhraseScheduler` и `HelpUi` для приватного вывода": [
+      {
+        "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795461732836
       }
     ]
   }

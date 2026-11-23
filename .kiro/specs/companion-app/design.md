@@ -2,7 +2,7 @@
 
 ## Overview
 
-«Спутник» — Android-приложение на Kotlin, которое в фоне сопровождает Пользователя: получает кадры с камеры и звук с микрофона, на устройстве размывает лица, находит Признаки рискованных ситуаций, сопоставляет их со Сценариями S01–S14 и произносит короткую Подсказку. Вечером приложение ведёт разбор дня из шести этапов и сохраняет подписанный Итог_дня. Языковая модель OpenAI получает только текст из разрешённого перечня (Требование 16.5) и решает четыре задачи: дневная Подсказка, ведение вечернего диалога, разбор описанной ситуации, План_на_завтра.
+«Спутник» — Android-приложение на Kotlin, которое в фоне сопровождает Пользователя: получает кадры с камеры и звук с микрофона, на устройстве размывает лица, находит Признаки рискованных ситуаций, сопоставляет их со Сценариями S01–S14 и доставляет короткую Подсказку: речью только в Приватный_аудиовывод (наушники, гарнитура, аудиоочки), а без него Тихим_уведомлением_подсказки (короткий звук, вибрация, текст). Вечером приложение ведёт разбор дня из шести этапов и сохраняет подписанный Итог_дня. Языковая модель OpenAI получает только текст из разрешённого перечня (Требование 16.5) и решает четыре задачи: дневная Подсказка, ведение вечернего диалога, разбор описанной ситуации, План_на_завтра.
 
 API-ключ будет предоставлен позже. Поэтому архитектура строится так, что каждый путь, зависящий от OpenAI, имеет рабочую замену в Базовом_режиме, а `LlmClient` — интерфейс с тремя реализациями: `OpenAiLlmClient` (боевая), `DisabledLlmClient` (нет ключа, нет согласия или сети) и `FakeLlmClient` (тесты).
 
@@ -29,6 +29,7 @@ API-ключ будет предоставлен позже. Поэтому ар
 | Подпись | SHA-256 канонического JSON + ECDSA P-256 (`SHA256withECDSA`) неэкспортируемым ключом Android Keystore | Аппаратно защищённый ключ, проверка открытым ключом вне приложения (экспорт). |
 | Тесты | Kotest (`kotest-property`) в `:core`, JUnit4 + Robolectric / instrumented в Android-модулях | PBT для чистой логики, примеры и интеграционные тесты для платформы. |
 | Вечернее_напоминание | `AlarmManager.setExactAndAllowWhileIdle` при `canScheduleExactAlarms()`, иначе `setAndAllowWhileIdle`; логика в чистом `ReminderPolicy` | WorkManager не гарантирует минуту; будильник с разрешением гарантирует. Автомат состояний в `:core` проверяется PBT без устройства. |
+| Вывод дневных Подсказок | Речь только при маршруте `USAGE_ASSISTANT`, все устройства которого — Приватный_аудиовывод (`AudioManager.getAudioDevicesForAttributes`, API 33); иначе единственный запасной путь — `SilentPromptNotifier` | Требование 8.3 запрещает динамик и Bluetooth-колонки при любом состоянии подключения. Проверка фактического маршрута надёжнее, чем «наушники где-то подключены». Решение принимается в чистом `PrivatePromptOutput` в `:core` и проверяется PBT. См. конфликты 8 и 9. |
 
 ### Компромисс шифрования (Требование 15.1)
 
@@ -40,16 +41,41 @@ Room хранит в открытом виде только служебные �
 2. **Тишина при воспроизведении Подсказки (8.2) и непрерывность распознавания (7.1).** Требование 8.2 запрещает передавать в распознавание звук во время Подсказки и 500 мс после неё. Единственный честный способ — остановить распознаватель (`cancel()`) на время произнесения и перезапустить через 500 мс. Пауза в приёме при этом может превышать 2 секунды. **Решено (ОД1):** Требование 7.1 явно называет остановку на время Подсказки + 500 мс вторым разрешённым исключением наряду с перезапуском по 7.3.
 3. **Непрерывное распознавание.** Офлайн-распознаватель завершает сеанс после паузы в речи. `OnDeviceSpeechEngine` перезапускает его сразу после `onResults`/`onEndOfSegmentedSession` (на API 33 используется `EXTRA_SEGMENTED_SESSION`, чтобы сеанс не обрывался на каждой фразе). Коды `ERROR_NO_MATCH` и `ERROR_SPEECH_TIMEOUT` — штатное окончание, а не ошибка по 7.3/7.5.
 4. **Несмахиваемый индикатор (4.1) на Android 14+.** С API 34 Пользователь может смахнуть уведомление сервиса переднего плана. Полностью запретить это нельзя. Решение: уведомление ставится `setOngoing(true)`, а `deleteIntent` ведёт в сервис и выполняет действие по 4.10 (остановка захвата за 1 с, завершение сессии). Скрытой работы без индикатора не бывает.
-5. **Экран помощи красного Уровня из фона (18.4).** Android запрещает запуск Activity из фона, а `USE_FULL_SCREEN_INTENT` на API 34 ограничено и отсутствует в перечне 2.5. Решение: уведомление в канале с `IMPORTANCE_HIGH` (heads-up) с кнопками звонка прямо в уведомлении; если приложение на переднем плане — сразу открывается `HelpScreen`. Голосовая поддержка (18.8) работает в обоих случаях.
+5. **Экран помощи красного Уровня из фона (18.4).** Android запрещает запуск Activity из фона, а `USE_FULL_SCREEN_INTENT` на API 34 ограничено и отсутствует в перечне 2.5. Решение: уведомление в канале с `IMPORTANCE_HIGH` (heads-up) с кнопками звонка прямо в уведомлении; если приложение на переднем плане — сразу открывается `HelpScreen`. Фразы поддержки звучат только в Приватный_аудиовывод (18.8); без него `HelpScreen` показывает фразу текстом, без речи и без повторных звуковых сигналов (18.14, Д10). Уведомление высокого приоритета и кнопки (18.4) от этого не меняются.
 6. **Вечернее_напоминание как будильник (12.1, 12.19–12.25). Решено (ОД2).** Разрешение `SCHEDULE_EXACT_ALARM` входит в перечень 2.5. Если `AlarmManager.canScheduleExactAlarms()` возвращает `true`, напоминание планируется через `setExactAndAllowWhileIdle(RTC_WAKEUP, …)` и срабатывает в заданную минуту даже в Doze. Иначе используется `setAndAllowWhileIdle` (Android может сдвинуть срабатывание на несколько минут), а в настройках показывается предупреждение по 12.24. При первой настройке напоминания без разрешения показывается экран пояснения с кнопкой `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` и `package:`-URI (12.23). На Android 14+ это разрешение для новых установок по умолчанию не выдано, поэтому экран пояснения будет виден большинству Пользователей. `USE_EXACT_ALARM` не используется: Google Play разрешает его только приложениям-будильникам и календарям.
    - **Перезагрузка устройства.** Android сбрасывает все будильники при перезагрузке, а `RECEIVE_BOOT_COMPLETED` нет в перечне 2.5. Поэтому после перезагрузки напоминание не восстановится, пока Пользователь не откроет Companion_App. Компенсация: план напоминаний пересчитывается при каждом запуске процесса Companion_App, при `ACTION_TIMEZONE_CHANGED`, `ACTION_TIME_CHANGED` (эти широковещательные сообщения разрешено получать через манифест) и при `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. В настройках рядом со временем напоминания показывается пояснение: «После перезагрузки телефона откройте приложение, чтобы напоминание снова работало». Если владелец проекта разрешит `RECEIVE_BOOT_COMPLETED`, достаточно добавить ещё один фильтр в `ReminderReceiver`. Тот же сброс происходит при принудительной остановке приложения в настройках Android.
    - **Во время Активной_сессии** Sensor_Service сам показывает напоминание по корутинному таймеру в запланированную минуту (12.25). Будильник `AlarmManager` при этом не отменяется заранее: он страхует случай, когда сервис остановлен. Оба источника вызывают общий `ReminderController.fire(day, ordinal)`, который атомарно «занимает» показ в Журнале_напоминаний. Второй источник получает отказ и ничего не показывает; после показа запланированный будильник для этого номера отменяется. Каждое напоминание показывается ровно один раз.
    - **Переход через полночь.** Напоминание и все его отложения относятся к календарным суткам D исходного запланированного времени в часовом поясе, действовавшем при планировании. Отложенное напоминание, срабатывающее после 00:00, остаётся напоминанием суток D, и его отложения расходуют лимит суток D. Срок «не начат до 23:59» (12.21) считается для суток D; если на 23:59 ещё ожидается отложенное напоминание суток D, срок продлевается до его показа плюс 60 минут (длина одного отложения). Вечерний диалог, начатый до фиксации итога суток D, засчитывается как «начат» для суток D. Напоминание суток D+1 планируется независимо на своё время.
 7. **Номер экстренных служб.** Требование 18.13 описывает отсутствие номера линии помощи. Для номера экстренных служб дизайн применяет то же правило: без номера в Конфигурации_контактов_помощи кнопка «Экстренные службы» не показывается, в настройках — сообщение «Номер экстренных служб не настроен». Номера не берутся из памяти модели.
+8. **Как отличить колонку от наушников и аудиоочков (8.3). Решено (О10).** Android сообщает тип устройства вывода (`AudioDeviceInfo.getType()`), но у классического Bluetooth тип одинаков для наушников, колонки и автомобиля: `TYPE_BLUETOOTH_A2DP` или `TYPE_BLUETOOTH_SCO`. Класс устройства (`BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES`, `AUDIO_VIDEO_WEARABLE_HEADSET`, `AUDIO_VIDEO_HANDSFREE` против `AUDIO_VIDEO_LOUDSPEAKER`, `AUDIO_VIDEO_PORTABLE_AUDIO`, `AUDIO_VIDEO_HIFI_AUDIO`, `AUDIO_VIDEO_CAR_AUDIO`) читается через `BluetoothDevice.getBluetoothClass()`, а на API 31+ этот вызов требует разрешения `BLUETOOTH_CONNECT` (группа «Устройства поблизости», отдельный системный диалог). `BLUETOOTH_CONNECT` нет в перечне Требования 2.5. **Поэтому дизайн не читает класс Bluetooth и использует подтверждение Пользователя:**
+   - По типу без вопроса Приватный_аудиовывод: `TYPE_WIRED_HEADPHONES`, `TYPE_WIRED_HEADSET`, `TYPE_USB_HEADSET`, `TYPE_BLE_HEADSET`, `TYPE_HEARING_AID`.
+   - По типу без вопроса не Приватный_аудиовывод: `TYPE_BUILTIN_SPEAKER`, `TYPE_BUILTIN_SPEAKER_SAFE`, `TYPE_BUILTIN_EARPIECE`, `TYPE_BLE_SPEAKER`, `TYPE_BLE_BROADCAST`, `TYPE_HDMI*`, `TYPE_LINE_ANALOG`, `TYPE_LINE_DIGITAL`, `TYPE_AUX_LINE`, `TYPE_DOCK*`, `TYPE_REMOTE_SUBMIX`, `TYPE_BUS`, `TYPE_IP`, `TYPE_MULTICHANNEL_GROUP` и прочие.
+   - Требуют ответа Пользователя: `TYPE_BLUETOOTH_A2DP`, `TYPE_BLUETOOTH_SCO`, `TYPE_USB_DEVICE`, `TYPE_USB_ACCESSORY` (USB-переходник с наушниками часто сообщает `TYPE_USB_DEVICE`). При первом подключении такого устройства Companion_App один раз спрашивает: «„{имя устройства}“: это наушники или очки?» с кнопками «Да, наушники или очки» и «Нет, колонка или другое». Пока ответа нет, устройство не считается Приватным_аудиовыводом, и Подсказки приходят Тихим_уведомлением_подсказки. Ответ хранится на устройстве и меняется в настройках («Аудиоустройства»). Если вопрос закрыт без ответа, он повторяется только при следующем подключении этого устройства.
+   - Ключ устройства — SHA-256 от строки «тип | адрес | имя» (`getType()`, `getAddress()`, `getProductName()`). Адрес и имя наружу не уходят; в настройках хранится только хеш, имя для показа и ответ. На части версий Android адрес Bluetooth-устройства для приложения без `BLUETOOTH_CONNECT` может возвращаться частично скрытым. Ключ от этого остаётся стабильным для одного устройства; два устройства с одинаковым именем и одинаковой видимой частью адреса получат один ответ. Риск принят как маловероятный.
+   - Аудиоочки (смарт-очки с динамиками) подключаются как Bluetooth-аудиоустройство и обычно сообщают класс гарнитуры. Без чтения класса они проходят тот же вопрос. Очки с дисплеем вне рамок (Д11).
+   - Если владелец проекта добавит `BLUETOOTH_CONNECT` в перечень 2.5, класс Bluetooth станет подсказкой классификатора: наушники, носимая гарнитура и громкая связь — Приватный_аудиовывод без вопроса; колонка, портативное аудио, Hi-Fi и автомобиль — не приватный без вопроса; прочие классы — вопрос. До этого кода для `BluetoothClass` нет.
+   - **Фактический маршрут.** Подключённые наушники не гарантируют, что звук пойдёт в них: при одновременно подключённых колонке и наушниках Android сам выбирает активное устройство. Поэтому перед каждой Подсказкой и при каждом изменении устройств проверяется `AudioManager.getAudioDevicesForAttributes(AudioAttributes(USAGE_ASSISTANT, CONTENT_TYPE_SPEECH))` (публичный API с уровня 33, разрешений не требует). Речь разрешена, только если список не пуст и каждое устройство в нём классифицировано как Приватный_аудиовывод. `TextToSpeech` не даёт выбрать устройство (`AudioTrack.setPreferredDevice` к нему неприменим). `AudioManager.setCommunicationDevice` предназначен для голосовой связи, переводит аудиорежим в разговор и не нужен. Синтез в файл с проигрыванием через собственный `AudioTrack` отклонён: он добавляет временный аудиофайл и задержку, а проверка маршрута уже исключает динамик.
+   - **Отключение во время речи (8.4).** `AudioDeviceCallback.onAudioDevicesRemoved`, `ACTION_AUDIO_BECOMING_NOISY` или смена маршрута на неприватный вызывают `TtsVoiceOutput.onPrivateRouteLost()`: синтез останавливается (`TextToSpeech.stop()`) сразу, в пределах 1 с, речь не продолжается и не переключается на другое устройство, `speak` возвращает `SpeakResult.RouteLost`, а `PrivatePromptOutput` показывает Подсказку Тихим_уведомлением_подсказки. `ACTION_AUDIO_BECOMING_NOISY` приходит до переключения звука на динамик, поэтому на динамик не попадает даже начало слова.
+9. **Текст Подсказки на экране блокировки (8.11, 8.14). Решено (О12).** Видимость `VISIBILITY_PRIVATE` с публичной версией скрывает текст только при системной настройке «скрывать конфиденциальные данные», а `VISIBILITY_SECRET` прячет уведомление целиком, хотя 8.11 требует нейтральный заголовок. Поэтому текст не попадает в уведомление вообще, пока экран заблокирован:
+   - Состояние «заблокировано» = `KeyguardManager.isKeyguardLocked() || !PowerManager.isInteractive()`. Выключенный экран считается заблокированным, чтобы уведомление, опубликованное в льготный период до блокировки, не показало текст после включения экрана.
+   - Пока заблокировано, уведомление публикуется с заголовком «Подсказка от Спутника» (на Выбранном_языке) без текста, с `VISIBILITY_PRIVATE` и публичной версией с тем же нейтральным содержимым. Полный текст хранится только в памяти `PromptNotificationTracker` и в Записи_сессии (10.7).
+   - `ACTION_SCREEN_OFF`: все активные уведомления Подсказок перепубликуются с нейтральным содержимым (`setOnlyAlertOnce(true)`, без повторного звука и вибрации).
+   - `ACTION_USER_PRESENT` и `ACTION_SCREEN_ON` при `isKeyguardLocked() == false`: уведомления, которые ещё активны (`NotificationManager.getActiveNotifications()`), перепубликуются с полным текстом под тем же id и с `setOnlyAlertOnce(true)` не позднее 1 с (8.14). Приёмники регистрируются динамически в `LockStateMonitor`: эти рассылки не доставляются получателям из манифеста.
+   - Если процесс завершён до разблокировки, уведомление остаётся нейтральным. Нажатие на него открывает Companion_App, и текст доступен в Записи_сессии. Это не нарушает 8.11; 8.14 в этом случае не выполняется — ограничение записано в «Открытых вопросах дизайна».
+   - Решение не зависит от системной настройки показа содержимого на экране блокировки, поэтому выполняет 8.11 при любом её значении.
+10. **Тихое_уведомление_подсказки: звук, беззвучный режим и «Не беспокоить» (8.9, 8.10, 8.13).** Звук и вибрацию уведомления на Android 8+ задаёт канал, поэтому `SilentPromptNotifier` использует два канала с `IMPORTANCE_HIGH` и `CATEGORY_REMINDER`:
+   - `prompts` («Подсказки»): звук `res/raw/prompt_chime.ogg` длительностью около 0,5 с с `AudioAttributes.USAGE_NOTIFICATION`, вибрация `[0, 300]` мс. Системный звук уведомления по умолчанию не используется: его длительность зависит от устройства и может превысить 2 с (8.9). Если владелец проекта предпочтёт системный звук, меняется одна строка создания канала.
+   - `prompts_quiet` («Подсказки без звука»): без звука, вибрация `[0, 300]` мс.
+   - Выбор канала при каждой публикации: `prompts`, только если `AudioManager.getRingerMode() == RINGER_MODE_NORMAL` и `NotificationManager.getCurrentInterruptionFilter() == INTERRUPTION_FILTER_ALL`; иначе `prompts_quiet`. В режиме вибрации система вибрирует без звука (8.10). В режиме «Не беспокоить» звука нет (8.13), а вибрацию и всплывающий показ разрешает или подавляет система по своим правилам для канала. Приложение не обходит «Не беспокоить»: нет `setBypassDnd` и нет доступа к политике уведомлений. Предлагать ли Пользователю исключение для канала, решает О11; до решения действует только системная политика.
+   - Вибрацию задаёт канал, поэтому разрешение `VIBRATE` не нужно.
+   - После создания канала Пользователь может изменить его звук и вибрацию в настройках Android. Это его выбор; приложение каналы не пересоздаёт.
 
 ### Открытые вопросы дизайна
 
-- **ОД1 (решено).** Распознаватель останавливается (`cancel()`) на время произнесения Подсказки и 500 мс после неё. Это разрешённое исключение из Требования 7.1 (конфликт 2).
+- **ОД1 (решено).** Распознаватель останавливается (`cancel()`) на время произнесения Подсказки и 500 мс после неё. Это разрешённое исключение из Требования 7.1 (конфликт 2). При доставке Тихим_уведомлением_подсказки распознаватель не останавливается (8.12): `RecognitionGate` реагирует только на `VoiceOutput.speaking`, а тихий путь речь не запускает.
+- **ОД5 (решено). Вибрация в полностью беззвучном режиме (8.10).** По уточнённому Требованию 8.10 в режиме вибрации Подсказка приходит вибрацией и текстом без звука, а в полностью беззвучном режиме только текстом, без звука и вибрации. Приложение не переопределяет режим звука Пользователя, и разрешение `VIBRATE` не нужно.
+- **ОД6. Разблокировка после завершения процесса (8.14).** Полный текст в нейтральном уведомлении восстанавливается из памяти процесса (конфликт 9). Если система завершила процесс до разблокировки, уведомление остаётся нейтральным, а текст виден в Записи_сессии по нажатию. Сохранять тексты Подсказок в отдельном хранилище ради этого случая дизайн не предлагает.
+- **О11 остаётся открытым.** До решения приложение не предлагает исключение из «Не беспокоить» и следует системной политике (конфликт 10).
 - **ОД2 (решено).** Вечернее_напоминание работает как будильник с `SCHEDULE_EXACT_ALARM`, отложениями и Журналом_напоминаний (конфликт 6, Требования 12.1, 12.19–12.25). Остаётся ограничение: без `RECEIVE_BOOT_COMPLETED` напоминание после перезагрузки восстанавливается только при открытии Companion_App.
 - **ОД3.** Тексты Документа_предметной_области для S01, S03–S13 содержат три предложения или несколько действий и не проходят Требования 9.1 и 23.1. Встроенная библиотека содержит сокращённые черновые тексты (статус «черновик»), которые должен отредактировать психолог (О6).
 - **ОД4.** О1 (модель): по умолчанию в настройках предлагается идентификатор `gpt-4o-mini`, запросы отправляются с `store: false`. Окончательный выбор за владельцем ключа.
@@ -104,13 +130,19 @@ graph LR
     ra --> rl["PromptRateLimiter"]
     ra --> ps["PromptSource<br/>LLM или статическая"]
     ps --> rf["ResponseFilter + FormatChecker"]
-    rf --> vo["VoiceOutput (TTS)"]
+    rf --> po["PrivatePromptOutput"]
+    rt["PrivateAudioRoute<br/>(AudioRouteMonitor)"] -- "маршрут приватный?" --> po
+    po -- "да: PRIVATE_ONLY" --> vo["VoiceOutput (TTS)<br/>только Приватный_аудиовывод"]
+    po -- "нет / сбой / отключение" --> sn["SilentPromptNotifier<br/>звук ≤ 2 с, вибрация 300 мс, текст"]
+    vo -- "speaking" --> gate["RecognitionGate"]
     ra --> em["EscalationManager"]
     ra --> rec["SessionRecorder → Session_Store"]
     em --> rec
 ```
 
 Расшифровка речи живёт только внутри `KeywordSignSource` и `DangerSignalDetector` и обнуляется сразу после поиска (6.9). Наружу уходят только идентификаторы Признаков.
+
+`RecognitionGate` получает только флаг `speaking` от `VoiceOutput`. Тихое_уведомление_подсказки речь не запускает, поэтому распознавание при нём не останавливается (8.2, 8.12).
 
 ### Основные состояния сессии
 
@@ -139,7 +171,7 @@ sequenceDiagram
     participant RL as PromptRateLimiter
     participant LLM as LlmClient
     participant RF as ResponseFilter/FormatChecker
-    participant VO as VoiceOutput
+    participant VO as PromptOutput (речь или тихое уведомление)
     participant EM as EscalationManager
     participant REC as SessionRecorder
 
@@ -154,14 +186,18 @@ sequenceDiagram
         par не позднее t0 + 2 с
             RA->>RF: check(staticPrompt S11 с номером линии помощи)
             RF-->>RA: ok
-            RA->>VO: speak(static)
+            RA->>VO: deliver(static)
         and
             EM->>EM: heads-up уведомление + HelpScreen + кнопки звонка
             EM->>EM: CuratorNotifier.notify() при согласии (≤ 10 с)
         end
         EM->>REC: EscalationEvent(статус уведомления Куратора)
         loop пока открыт HelpScreen, раз в 60 с, ≤ 10 раз
-            EM->>VO: speak(фраза поддержки)
+            alt маршрут приватный
+                EM->>EM: VoiceOutput.speak(фраза поддержки, PRIVATE_ONLY), не через PromptOutput
+            else нет Приватного_аудиовывода или RouteLost
+                EM->>EM: HelpUi.showSupportPhrase(текст), без звука (18.14)
+            end
         end
     else Уровень зелёный / жёлтый / оранжевый
         SM-->>RA: Match(Sxx, level)
@@ -183,16 +219,71 @@ sequenceDiagram
                 RA->>RF: проверить staticPrompt
             end
             alt итоговый текст проходит формат
-                RA->>VO: speak(text) [≤ t0 + 4 с]
-                VO-->>RA: completed
-                RA->>RL: recordCompleted(Sxx)
-                RA->>REC: Trigger(spoken, source)
-                RA->>EM: afterSpoken(level)
-                Note over EM: оранжевый: голосом предложить Куратора + кнопка ≤ 2 с
+                RA->>VO: deliver(text) [≤ t0 + 4 с]
+                alt Spoken или SilentNotification
+                    VO-->>RA: Delivered(mode)
+                    RA->>RL: recordCompleted(Sxx) (10.16: тихое уведомление тоже)
+                    RA->>REC: Trigger(spoken, source, delivery = mode)
+                    RA->>EM: afterDelivered(level, mode)
+                    Note over EM: оранжевый: предложить Куратора голосом в Приватный_аудиовывод или текстом в уведомлении + кнопка ≤ 2 с
+                else NotDelivered
+                    VO-->>RA: NotDelivered
+                    RA->>REC: Trigger(не произнесено) (10.13)
+                end
             else статическая тоже не проходит
                 RA->>REC: Trigger(отклонено: нарушены ограничения формата)
             end
         end
+    end
+```
+
+### Доставка дневной Подсказки (Требование 8)
+
+```mermaid
+sequenceDiagram
+    participant RA as RiskAgent / EscalationManager
+    participant PO as PrivatePromptOutput
+    participant RT as PrivateAudioRoute
+    participant TTS as TtsVoiceOutput
+    participant SN as SilentPromptNotifier
+    participant LK as LockStateMonitor
+    participant G as RecognitionGate
+
+    RA->>PO: deliver(text, language) в момент t
+    PO->>RT: current()
+    PO->>TTS: readiness, громкость из настроек
+    alt маршрут приватный, громкость > 0, TTS READY
+        PO->>TTS: speak(text, PRIVATE_ONLY) — начало ≤ t + 1 с (8.1)
+        TTS->>G: speaking = true (распознавание остановлено, 8.2)
+        alt речь завершена
+            TTS-->>PO: Completed
+            PO-->>RA: Spoken
+        else наушники отключены / маршрут стал неприватным
+            RT->>TTS: onPrivateRouteLost() — stop ≤ 1 с, без переключения (8.4)
+            TTS-->>PO: RouteLost
+            PO->>SN: show(полный текст) ≤ 2 с после отключения
+            PO-->>RA: SilentNotification(ROUTE_LOST)
+        else ошибка синтеза до или во время речи
+            TTS-->>PO: Failed
+            PO->>SN: show(полный текст) ≤ 2 с, без повтора речи (8.8)
+            PO-->>RA: SilentNotification(TTS_ERROR)
+        else речь не началась за 3 с
+            TTS-->>PO: NotStarted
+            PO-->>RA: NotDelivered (10.13)
+        end
+        TTS->>G: speaking = false, перезапуск через 500 мс
+    else нет Приватного_аудиовывода / громкость 0 % / TTS не готов или недоступен
+        PO->>SN: show(полный текст) ≤ t + 2 с (8.7, 8.9), речь не запускается
+        Note over G: распознавание не останавливается (8.12)
+        PO-->>RA: SilentNotification(reason)
+    end
+    SN->>LK: заблокировано?
+    alt экран заблокирован или выключен
+        SN->>SN: заголовок «Подсказка от Спутника», без текста (8.11)
+        LK-->>SN: USER_PRESENT / SCREEN_ON без keyguard
+        SN->>SN: перепубликовать с полным текстом ≤ 1 с, без повторного сигнала (8.14)
+    else разблокирован
+        SN->>SN: заголовок + полный текст; SCREEN_OFF → нейтральная перепубликация
     end
 ```
 
@@ -370,6 +461,7 @@ PROJECT KIRO/
 │       │   ├── lang/         LanguageLists.kt, LanguagePack.kt, TextNormalizer.kt, PhraseMatcher.kt, LanguageDetector.kt
 │       │   ├── signs/        SignDetectorConfig.kt, KeywordSignSource.kt, LoudnessAnalyzer.kt, ImageLabelMapper.kt, SignWindow.kt, DangerSignalDetector.kt
 │       │   ├── risk/         ScenarioMatcher.kt, PromptRateLimiter.kt, RiskAgent.kt, PromptSource.kt
+│       │   ├── speech/       VoiceOutput.kt, SpeechEngine.kt, VoiceSettings.kt, RecognitionGate.kt, PromptOutput.kt, PrivatePromptOutput.kt, AudioOutputClassifier.kt, AudioDeviceAnswers.kt, SilentPromptPolicy.kt, PromptNotificationTracker.kt
 │       │   ├── filter/       ResponseFilter.kt, FormatChecker.kt, SentenceSplitter.kt, PhoneNumberScanner.kt, FallbackTexts.kt
 │       │   ├── llm/          LlmClient.kt, LlmPayload.kt, LlmResults.kt, PromptTemplates.kt, LlmRequestBuilder.kt, DisabledLlmClient.kt
 │       │   ├── escalation/   EscalationManager.kt, EscalationPolicy.kt, CuratorNotifier.kt, HelpContacts.kt, CallLauncher.kt
@@ -402,10 +494,13 @@ PROJECT KIRO/
 │       ├── privacy/     FaceAnonymizer.kt, AnonymizedFrame.kt
 │       └── labeling/    ImageLabelSignSource.kt
 ├── speech/                            # Android library
-│   └── src/main/kotlin/app/companion/speech/
-│       ├── OnDeviceSpeechEngine.kt, RecognitionGate.kt
-│       ├── VoiceOutput.kt, TtsVoiceOutput.kt, AudioRouteMonitor.kt
-│       └── LanguageSupportChecker.kt
+│   ├── src/main/kotlin/app/companion/speech/
+│   │   ├── OnDeviceSpeechEngine.kt, RecognitionGate.kt
+│   │   ├── TtsVoiceOutput.kt, AndroidTtsEngine.kt, AndroidAudioFocus.kt
+│   │   ├── AudioRouteMonitor.kt (PrivateAudioRoute), AndroidAudioRouteSource.kt, AudioDeviceKinds.kt
+│   │   ├── AndroidSilentPromptNotifier.kt, PromptChannels.kt, LockStateMonitor.kt   # заменяют AndroidFallbackNotifier
+│   │   └── LanguageSupportChecker.kt
+│   └── src/main/res/raw/prompt_chime.ogg   # короткий звук Тихого_уведомления_подсказки, ≈ 0,5 с
 ├── llm/                               # Android library (OkHttp)
 │   └── src/main/kotlin/app/companion/llm/
 │       ├── OpenAiLlmClient.kt, OpenAiTransport.kt, OpenAiDto.kt, JsonSchemas.kt
@@ -423,6 +518,7 @@ PROJECT KIRO/
             ├── CompanionApplication.kt, MainActivity.kt
             ├── di/  CoreModule.kt, LlmModule.kt, DataModule.kt, SensorsModule.kt, EscalationModule.kt
             ├── escalation/ AndroidCallLauncher.kt, HelpNotifier.kt, NoOpCuratorNotifier.kt
+            ├── audio/      AudioDeviceQuestionNotifier.kt, AudioDeviceAnswerReceiver.kt   # вопрос «Это наушники или очки?» (О10)
             └── reminder/   EveningReminderScheduler.kt, ReminderReceiver.kt, ReminderNotifier.kt, AndroidReminderEffects.kt
 ```
 
@@ -488,6 +584,8 @@ kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref =
 <!-- Нет CALL_PHONE: звонки через ACTION_DIAL (2.5). Нет READ_PHONE_STATE: звонок определяется через AudioManager. -->
 <!-- Нет RECEIVE_BOOT_COMPLETED (нет в 2.5): после перезагрузки план напоминаний восстанавливается при запуске приложения. -->
 <!-- Нет USE_EXACT_ALARM: только для приложений-будильников и календарей. -->
+<!-- Нет BLUETOOTH_CONNECT (нет в 2.5): класс Bluetooth-устройства не читается, неизвестное устройство подтверждает Пользователь (конфликт 8). -->
+<!-- Нет VIBRATE: вибрацию Тихого_уведомления_подсказки задаёт канал уведомлений (конфликт 10). -->
 
 <application
     android:allowBackup="false"
@@ -507,6 +605,10 @@ kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref =
             <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
         </intent-filter>
     </receiver>
+    <!-- Ответы на вопрос «Это наушники или очки?»: только явные PendingIntent приложения. -->
+    <receiver
+        android:name="app.companion.audio.AudioDeviceAnswerReceiver"
+        android:exported="false"/>
 </application>
 ```
 
@@ -752,7 +854,7 @@ class RiskAgent(
     private val matcher: ScenarioMatcher,
     private val limiter: PromptRateLimiter,
     private val prompts: PromptSource,
-    private val voice: VoiceOutput,
+    private val output: PromptOutput,          // речь в Приватный_аудиовывод или Тихое_уведомление_подсказки
     private val escalation: EscalationManager,
     private val recorder: SessionRecorder,
     private val agenda: AgendaCollector,
@@ -768,16 +870,29 @@ data class DialogueContext(val language: Language, val addressForm: AddressForm,
 
 Порядок обработки в `onSigns` повторяет диаграмму «Дневная подсказка». Для красного Уровня `RiskAgent` не вызывает `LlmClient` и не проверяет ограничения частоты. Тайм-аут 4 с (10.2) обеспечивается бюджетом: LLM 3 с + фильтр 300 мс + запас.
 
+Итог `PromptOutput.deliver` обрабатывается одинаково для `Spoken` и `SilentNotification` (10.16): момент окончания речи или публикации уведомления считается моментом завершения произнесения; к нему применяются повтор Сценария и лимит в час (10.5, 10.6), запись в Запись_сессии с полем `delivery` (10.7), окно команды отклонения (10.10) и Повестка_вечера (10.14, 10.15). `NotDelivered` записывается как «не произнесено» и в ограничениях не учитывается (10.13). Команду отклонения после тихого уведомления Пользователь может произнести, потому что распознавание при тихом пути не останавливается (8.12).
+
 ### Голос и речь (интерфейсы в `:core`, реализации в `:speech`)
 
 ```kotlin
-// :core
-sealed interface SpeakResult { data object Completed : SpeakResult; data object NotStarted : SpeakResult; data class Failed(val fallbackShown: Boolean) : SpeakResult }
+// :core speech/VoiceOutput.kt — синтез речи без решения «куда и как доставить»
+enum class OutputRoute {
+    PRIVATE_ONLY,   // дневные Подсказки и фразы поддержки 18.8: только Приватный_аудиовывод (5.7, 8.3)
+    ANY,            // вечерний диалог и прочие ответы: встроенный динамик или любое устройство (Д9)
+}
+enum class TtsReadiness { INITIALIZING, READY, UNAVAILABLE }   // UNAVAILABLE: нет голоса языка, отказ движка или > 5 с (8.7)
+sealed interface SpeakResult {
+    data object Completed : SpeakResult
+    data object NotStarted : SpeakResult    // речь не началась за 3 с (10.13)
+    data object RouteLost : SpeakResult     // только PRIVATE_ONLY: маршрут перестал быть приватным, речь остановлена (8.4)
+    data object Failed : SpeakResult        // ошибка синтеза до или во время речи, отказ аудиофокуса (8.8)
+}
 interface VoiceOutput {
-    /** Возвращается после окончания речи. NotStarted — не началась за 3 с (10.13). */
-    suspend fun speak(text: String, language: Language): SpeakResult
+    /** Возвращается после окончания речи. Уведомлений не показывает: запасной путь — в PromptOutput. */
+    suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult
     fun stop()
-    val speaking: StateFlow<Boolean>
+    fun readiness(language: Language): TtsReadiness
+    val speaking: StateFlow<Boolean>        // только фактический звук речи; его читает RecognitionGate (8.2)
 }
 interface SpeechEngine {
     val fragments: Flow<String>          // непустые фрагменты (7.2)
@@ -794,8 +909,118 @@ interface SpeechEngine {
 - `OnDeviceSpeechEngine` создаёт `SpeechRecognizer.createOnDeviceSpeechRecognizer`, язык через `EXTRA_LANGUAGE` (`uk-UA`, `ru-RU`, `en-US`), `EXTRA_PARTIAL_RESULTS = true`. Перезапуск ≤ 2 с после ошибки; счётчик подряд идущих неудач, при 3 — `TEMPORARILY_UNAVAILABLE` до конца сессии (7.5). Счётчик сбрасывается после успешного фрагмента.
 - `RecognitionGate` подписан на `VoiceOutput.speaking`: на время речи вызывает `cancel()`, перезапуск через 500 мс после окончания (8.2).
 - `LanguageSupportChecker` вызывает `checkRecognitionSupport` и проверяет `installedOnDeviceLanguages` (7.4).
-- `TtsVoiceOutput` — `TextToSpeech` с `AudioAttributes.USAGE_ASSISTANT`; инициализация ждёт до 5 с (8.7); громкость через `KEY_PARAM_VOLUME`, скорость через `setSpeechRate` (8.5). Аудиофокус `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`; при потере фокуса речь останавливается, запоминается позиция из `onRangeStart`, после возврата фокуса остаток произносится заново (5.9). При ошибке TTS — уведомление с полным текстом и вибрацией 300 мс (8.7, 8.8).
-- `AudioRouteMonitor`: `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` для наушников; Android сам направляет звук в подключённые наушники (8.3). `ACTION_AUDIO_BECOMING_NOISY` останавливает текущую Подсказку без переключения на динамик (8.4). `AudioManager.addOnModeChangedListener` определяет звонок (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) без `READ_PHONE_STATE` (5.8).
+- `TtsVoiceOutput` — `TextToSpeech` с `AudioAttributes(USAGE_ASSISTANT, CONTENT_TYPE_SPEECH)`; инициализация до 5 с, после отказа или тайм-аута `readiness = UNAVAILABLE` до следующего запуска или смены языка (8.7); громкость через `KEY_PARAM_VOLUME`, скорость через `setSpeechRate` (8.5). Аудиофокус `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`; при временной потере фокуса речь останавливается, запоминается позиция из `onRangeStart`, после возврата фокуса остаток произносится заново не позднее 2 с (5.9); для `PRIVATE_ONLY` перед продолжением маршрут проверяется снова, и при неприватном маршруте возвращается `RouteLost`. Окончательная потеря фокуса или отказ в фокусе — `Failed`. Уведомлений `TtsVoiceOutput` больше не показывает: это делает `PrivatePromptOutput` через `SilentPromptNotifier`. `onPrivateRouteLost()` останавливает только речь `PRIVATE_ONLY`; речь `ANY` (вечер) отключение наушников не прерывает (Д9). Ожидание инициализации до 1 с применяется только к `ANY`; для `PRIVATE_ONLY` неготовый движок означает тихое уведомление сразу (8.9).
+- `AudioRouteMonitor` (роль `PrivateAudioRoute`): список подключённых выводов из `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` и `AudioDeviceCallback`; фактический маршрут из `getAudioDevicesForAttributes(USAGE_ASSISTANT)`; `AudioDeviceKinds.kind(type)` переводит константы `AudioDeviceInfo` в `OutputKind`; итог — `StateFlow<RouteState>` по `AudioOutputClassifier` (конфликт 8). Переход `Private → NotPrivate`, `onAudioDevicesRemoved` и `ACTION_AUDIO_BECOMING_NOISY` вызывают `onPrivateRouteLost` (8.4). Новое подключённое устройство с `NeedsAnswer` один раз за подключение передаётся `AudioDeviceQuestionNotifier` (`:app`). `AudioManager.addOnModeChangedListener` определяет звонок (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) без `READ_PHONE_STATE` (5.8).
+- `AndroidSilentPromptNotifier` — реализация `SilentPromptNotifier` (заменяет `AndroidFallbackNotifier`). Читает `AudioManager.getRingerMode()`, `NotificationManager.getCurrentInterruptionFilter()` и `LockStateMonitor.locked`, строит уведомление по `PromptNotificationSpec` из `SilentPromptPolicy`, публикует его в канал `prompts` или `prompts_quiet` и передаёт события блокировки в `PromptNotificationTracker` (конфликты 9 и 10). У каждой Подсказки свой id в диапазоне канала и общий `setGroup("prompts")`. Возвращает `false`, если уведомления запрещены или канал отключён.
+- `PromptChannels.ensure(context)` создаёт оба канала до первой публикации; вызывается из `SensorService.onCreate`. Константа вибрации — `PROMPT_VIBRATION_MS = 300` (в пределах 200–500 мс, 8.9); прежняя `AndroidFallbackNotifier.applyFallbackVibration` заменяется этой функцией.
+- `LockStateMonitor` — `StateFlow<Boolean> locked` = `KeyguardManager.isKeyguardLocked() || !PowerManager.isInteractive()`; динамические приёмники `ACTION_SCREEN_OFF`, `ACTION_SCREEN_ON`, `ACTION_USER_PRESENT`, регистрируются на время Активной_сессии и пока есть активные уведомления Подсказок.
+
+### Доставка дневной Подсказки (`:core speech/`)
+
+Контракт Voice_Output для Подсказок и фраз красного Уровня. Решение «речь или Тихое_уведомление_подсказки» принимается в чистом Kotlin и проверяется PBT с фейками.
+
+```kotlin
+// :core speech/PromptOutput.kt
+enum class DeliveryMode { SPOKEN, SILENT_NOTIFICATION }
+enum class SilentReason { NO_PRIVATE_ROUTE, VOLUME_ZERO, TTS_NOT_READY, TTS_UNAVAILABLE, TTS_ERROR, ROUTE_LOST }
+sealed interface DeliveryResult {
+    data class Spoken(val at: Timestamp) : DeliveryResult                                   // речь завершена
+    data class SilentNotification(val at: Timestamp, val reason: SilentReason) : DeliveryResult  // уведомление опубликовано
+    data object NotDelivered : DeliveryResult                                               // ни речь, ни уведомление (10.13)
+}
+val DeliveryResult.mode: DeliveryMode? get() = when (this) {
+    is DeliveryResult.Spoken -> DeliveryMode.SPOKEN
+    is DeliveryResult.SilentNotification -> DeliveryMode.SILENT_NOTIFICATION
+    DeliveryResult.NotDelivered -> null
+}
+interface PromptOutput {
+    /** Возвращается после окончания речи или публикации тихого уведомления. Повторной речи не бывает. */
+    suspend fun deliver(text: String, language: Language): DeliveryResult
+}
+
+sealed interface DeliveryDecision { data object Speak : DeliveryDecision; data class Silent(val reason: SilentReason) : DeliveryDecision }
+object DeliveryPolicy {
+    /** Speak ⇔ route is Private ∧ volume > 0 ∧ readiness == READY (8.1, 8.7, 8.9). */
+    fun decide(route: RouteState, volumePercent: Int, readiness: TtsReadiness): DeliveryDecision
+}
+
+// :core speech/PrivatePromptOutput.kt
+class PrivatePromptOutput(
+    private val voice: VoiceOutput,
+    private val route: () -> RouteState,
+    private val volumePercent: () -> Int,
+    private val silent: SilentPromptNotifier,
+    private val clock: Clock,
+) : PromptOutput {
+    /**
+     * Silent(reason) → silent.show(text) сразу, речь не запускается (8.7, 8.9).
+     * Speak → voice.speak(text, language, PRIVATE_ONLY):
+     *   Completed → Spoken; RouteLost → SilentNotification(ROUTE_LOST) (8.4); Failed → SilentNotification(TTS_ERROR) (8.8);
+     *   NotStarted → NotDelivered (10.13).
+     * silent.show(...) == false → NotDelivered.
+     */
+    override suspend fun deliver(text: String, language: Language): DeliveryResult
+}
+fun interface SilentPromptNotifier { suspend fun show(text: String, language: Language): Boolean }
+```
+
+```kotlin
+// :core speech/AudioOutputClassifier.kt — решение О10 (конфликт 8)
+enum class OutputKind {
+    WIRED_HEADPHONES, WIRED_HEADSET, USB_HEADSET, BLE_HEADSET, HEARING_AID,   // приватные по типу
+    BLUETOOTH_CLASSIC, USB_OTHER,                                            // нужен ответ Пользователя
+    BUILTIN_SPEAKER, BUILTIN_EARPIECE, BLE_SPEAKER, BLE_BROADCAST, OTHER,    // не приватные по типу
+}
+@JvmInline value class DeviceKey(val sha256Hex: String)                      // SHA-256("тип|адрес|имя")
+data class OutputDevice(val kind: OutputKind, val key: DeviceKey, val displayName: String)
+enum class DeviceAnswer { PRIVATE, NOT_PRIVATE }
+enum class DeviceClass { PRIVATE, NOT_PRIVATE, NEEDS_ANSWER }
+sealed interface RouteState {
+    data class Private(val devices: List<OutputDevice>) : RouteState
+    data class NotPrivate(val needsAnswer: List<OutputDevice>) : RouteState
+}
+object AudioOutputClassifier {
+    fun classify(device: OutputDevice, answers: Map<DeviceKey, DeviceAnswer>): DeviceClass
+    /** Private ⇔ список маршрута не пуст и каждое устройство классифицировано PRIVATE (8.3). */
+    fun route(routeDevices: List<OutputDevice>, answers: Map<DeviceKey, DeviceAnswer>): RouteState
+}
+interface AudioDeviceAnswers {                                                // :data, DataStore
+    val answers: StateFlow<Map<DeviceKey, DeviceAnswer>>
+    suspend fun set(key: DeviceKey, displayName: String, answer: DeviceAnswer)  // из вопроса или из настроек
+    suspend fun forget(key: DeviceKey)
+}
+```
+
+```kotlin
+// :core speech/SilentPromptPolicy.kt, PromptNotificationTracker.kt — решения О12 и 8.10, 8.13 (конфликты 9, 10)
+enum class RingerMode { NORMAL, VIBRATE, SILENT }
+data class DeviceAlertState(val locked: Boolean, val ringer: RingerMode, val dndActive: Boolean)
+enum class PromptChannel { PROMPTS, PROMPTS_QUIET }
+data class PromptNotificationSpec(
+    val channel: PromptChannel,
+    val title: String,          // нейтральный заголовок на Выбранном_языке («Подсказка от Спутника»)
+    val text: String?,          // null, пока locked (8.11)
+    val publicTitle: String,    // публичная версия: тот же нейтральный заголовок, без текста
+    val alert: Boolean,         // false при перепубликации: setOnlyAlertOnce, без повторного звука и вибрации
+)
+object SilentPromptPolicy {
+    /** channel = PROMPTS ⇔ ringer == NORMAL ∧ ¬dndActive; text = promptText ⇔ ¬locked. */
+    fun spec(promptText: String, neutralTitle: String, state: DeviceAlertState, alert: Boolean): PromptNotificationSpec
+}
+data class NotifyEffect(val id: Int, val spec: PromptNotificationSpec)
+class PromptNotificationTracker(private val neutralTitle: () -> String) {
+    fun onPost(text: String, state: DeviceAlertState): NotifyEffect                              // новый id, alert = true
+    /** Смена блокировки: перепубликация каждого ещё активного id с alert = false (8.11, 8.14). */
+    fun onLockChanged(state: DeviceAlertState, activeIds: Set<Int>): List<NotifyEffect>
+}
+```
+
+Правила доставки:
+
+- Дневные Подсказки всех Уровней, включая Статическую_подсказку красного Уровня, идут только через `PromptOutput.deliver` (8.1–8.4, 8.7–8.9). `RiskAgent` и `EscalationManager` не вызывают `VoiceOutput` с `ANY`.
+- Фразы поддержки красного Уровня (18.8) и голосовое предложение связаться с Куратором на оранжевом Уровне (18.3) — `voice.speak(…, PRIVATE_ONLY)` только при `RouteState.Private`. Без приватного маршрута или при `RouteLost` фраза поддержки показывается текстом на экране помощи через `HelpUi.showSupportPhrase` без звука (18.14), а предложение связаться — текстом в уведомлении с Кнопкой_звонка «Куратор» через `HelpUi.showOrangeOffer` (18.3). В `SilentPromptNotifier` эти фразы не уходят, чтобы не было повторных звуковых сигналов.
+- Вечерний диалог использует `voice.speak(…, ANY)` (5.7, Д9).
+- `RecognitionGate` подписан на `VoiceOutput.speaking` и не знает о тихом пути, поэтому приём аудио останавливается только при речи (8.2, 8.12).
 
 ### Датчики (`:sensors`)
 
@@ -1027,8 +1252,11 @@ interface CuratorNotifier {
 }
 interface CallLauncher { fun dial(role: ContactRole) }              // ACTION_DIAL с tel:
 interface HelpUi {
-    fun showOrangeOffer(buttons: Set<ContactRole>)
+    /** offerText ≠ null — предложение связаться текстом, когда оно не произнесено в Приватный_аудиовывод (18.3). */
+    fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?)
     fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?)
+    /** Фраза поддержки текстом на экране помощи, без звука (18.14). */
+    fun showSupportPhrase(text: String)
     fun showCuratorNotNotified()
     val userFeelsBetter: Flow<Unit>
     val dialedRoles: Flow<ContactRole>
@@ -1044,17 +1272,24 @@ class EscalationManager(
     private val policy: EscalationPolicy,
     private val notifier: CuratorNotifier,
     private val ui: HelpUi,
-    private val voice: VoiceOutput,
+    private val voice: VoiceOutput,              // только PRIVATE_ONLY
+    private val route: () -> RouteState,
     private val recorder: SessionRecorder,
     private val consent: () -> ConsentState,
     private val contacts: () -> HelpContacts,
     private val clock: Clock,
     private val scope: CoroutineScope,
 ) {
-    suspend fun onRed(scenario: Scenario, ctx: DialogueContext)          // 18.4–18.8, 18.10
-    suspend fun afterSpoken(match: Match, ctx: DialogueContext)          // зелёный/жёлтый: ничего; оранжевый: 18.3
+    suspend fun onRed(scenario: Scenario, ctx: DialogueContext)          // 18.4–18.8, 18.10, 18.14
+    /** Зелёный/жёлтый: ничего; оранжевый: 18.3 — голосом при Private, иначе offerText в уведомлении. */
+    suspend fun afterDelivered(match: Match, delivery: DeliveryMode, ctx: DialogueContext)
 }
+
+/** Одна фраза поддержки по расписанию 18.8: речь при приватном маршруте, иначе текст на экране помощи (18.14). */
+sealed interface SupportPhraseOutcome { data object Spoken : SupportPhraseOutcome; data object ShownAsText : SupportPhraseOutcome }
 ```
+
+`SupportPhraseScheduler` (18.8) считает показ текстом так же, как произнесение: не чаще одного раза в 60 с и не более 10 раз, пока Пользователь не нажмёт Кнопку_звонка или «Мне лучше». Если маршрут пропал посреди фразы (`RouteLost`), та же фраза сразу показывается текстом и повторно не произносится.
 
 `NoOpCuratorNotifier` (`available = false`) поставляется по умолчанию (О2). Пока канал не реализован, переключатель Согласия_на_уведомление_куратора в настройках неактивен с пояснением «Канал уведомления не настроен». Если согласие включено, а отправка вернула `false`, статус `NOT_DELIVERED` и сообщение по 18.6.
 
@@ -1471,6 +1706,8 @@ class AesGcmCipher(private val key: () -> javax.crypto.SecretKey) : RecordCipher
 
 `AboutScreen` показывает статус проверки библиотеки (число Сценариев «черновик» и «проверено») и тексты 22.3, 22.4.
 
+`HelpScreen` показывает последнюю фразу поддержки текстом, когда она не произнесена в Приватный_аудиовывод (18.14). `SettingsScreen` получает раздел «Аудиоустройства»: список устройств с ответом на вопрос «Это наушники или очки?», переключатель «Наушники или очки / Колонка или другое» и «Забыть устройство» (конфликт 8). Вопрос о новом устройстве показывает `AudioDeviceQuestionNotifier` (`:app`) уведомлением с двумя кнопками; если приложение на переднем плане, тот же вопрос показывается диалогом.
+
 ## Data Models
 
 ### Файл Сценария (JSON)
@@ -1628,7 +1865,9 @@ data class TriggerEntry(
     val source: TextSource?,
     val suppression: SuppressionReason?,
     val dismissedByUser: Boolean = false,
+    val delivery: DeliveryMode? = null, // для SPOKEN: речью или Тихим_уведомлением_подсказки (10.16); null в старых записях
 )
+/** SPOKEN — Подсказка доставлена (речью или тихим уведомлением, 10.16); NOT_SPOKEN — не доставлена за 3 с (10.13). */
 enum class TriggerOutcome { SPOKEN, SUPPRESSED, NOT_SPOKEN, REJECTED_FORMAT }
 
 @Serializable data class AgendaEntry(val scenarioId: String, val level: Level, val at: Timestamp, val success: Boolean)
@@ -1706,9 +1945,12 @@ data class Settings(
     val openAiModel: String /* по умолчанию "gpt-4o-mini" */, val apiKeyState: ApiKeyState,
 )
 enum class ApiKeyState { ABSENT, PRESENT, INVALID }
+
+// Ответы «Это наушники или очки?» (конфликт 8); отдельный ключ DataStore, не входит в записи и экспорт
+@Serializable data class AudioDeviceEntry(val key: String /* SHA-256 hex */, val displayName: String, val answer: DeviceAnswer, val answeredAt: Timestamp)
 ```
 
-API_ключ, номера Куратора и Доверенного_лица хранятся только в `SecretStore` и никогда не входят в `Settings`, записи и экспорт.
+API_ключ, номера Куратора и Доверенного_лица хранятся только в `SecretStore` и никогда не входят в `Settings`, записи и экспорт. Ответы об аудиоустройствах хранят хеш вместо адреса устройства и удаляются вместе со всеми данными (15.6).
 
 ### Сохранение отметок времени
 
@@ -2064,7 +2306,7 @@ API_ключ, номера Куратора и Доверенного_лица �
 
 ### Property 55: Действия по Уровню
 
-*For any* совпадения и языка Escalation_Manager выполняет: зелёный — итоговая Подсказка содержит формулировку из Списка_похвалы (в том числе для S14), без предложения Куратора; жёлтый — только Подсказка; оранжевый — после произнесения голосовое предложение и кнопка «Куратор»; красный — уведомление высокого приоритета и экран помощи с Кнопками_звонка.
+*For any* совпадения и языка Escalation_Manager выполняет: зелёный — итоговая Подсказка содержит формулировку из Списка_похвалы (в том числе для S14), без предложения Куратора; жёлтый — только Подсказка; оранжевый — после доставки Подсказки (речью или тихим уведомлением) предложение связаться с Куратором (голосом или текстом по Property 75) и кнопка «Куратор»; красный — уведомление высокого приоритета и экран помощи с Кнопками_звонка.
 
 **Validates: Requirements 18.1, 18.2, 18.3, 18.4, 23.3**
 
@@ -2088,7 +2330,7 @@ API_ключ, номера Куратора и Доверенного_лица �
 
 ### Property 59: Расписание фраз поддержки
 
-*For any* времени открытия экрана помощи, текущего момента и момента нажатия кнопки звонка или «Мне лучше» `SupportPhraseScheduler` разрешает не более 10 фраз, с интервалом не меньше 60 с, и ни одной после нажатия.
+*For any* времени открытия экрана помощи, текущего момента и момента нажатия кнопки звонка или «Мне лучше» `SupportPhraseScheduler` разрешает не более 10 фраз (произнесённых или показанных текстом), с интервалом не меньше 60 с, и ни одной после нажатия.
 
 **Validates: Requirements 18.8**
 
@@ -2152,6 +2394,50 @@ API_ключ, номера Куратора и Доверенного_лица �
 
 **Validates: Requirements 12.25**
 
+### Приватный вывод Подсказок
+
+### Property 69: Классификация маршрута: динамик и колонки никогда не приватны
+
+*For any* списка устройств маршрута (любые `OutputKind`, включая пустой список и смешанные маршруты) и любой карты ответов Пользователя `AudioOutputClassifier.route` возвращает `Private` тогда и только тогда, когда список не пуст и каждое устройство либо приватно по типу (проводные наушники и гарнитура, USB-гарнитура, BLE-гарнитура, слуховой аппарат), либо относится к `BLUETOOTH_CLASSIC` или `USB_OTHER` с ответом `PRIVATE`; встроенный динамик, слуховой динамик телефона, BLE-колонка, широковещательный BLE и устройство без ответа или с ответом `NOT_PRIVATE` всегда дают `NotPrivate`, а устройства без ответа перечислены в `needsAnswer`.
+
+**Validates: Requirements 8.3**
+
+### Property 70: Решение и запасной путь доставки дневной Подсказки
+
+*For any* состояния маршрута, громкости 0..100, готовности TTS, текста, языка и исхода речи фейкового `VoiceOutput` (`Completed`, `RouteLost`, `Failed`, `NotStarted`) `PrivatePromptOutput.deliver` вызывает `speak` не более одного раза и только с `PRIVATE_ONLY`, только при `RouteState.Private`, громкости больше 0 и `READY`; во всех остальных случаях речь не запускается, а `SilentPromptNotifier.show` вызывается ровно один раз с полным исходным текстом не позднее 2 с виртуального времени; `RouteLost` и `Failed` дают ровно одно тихое уведомление с полным текстом и без повторной речи; `Completed` даёт `Spoken` без уведомления; `NotStarted` или отказ публикации дают `NotDelivered`.
+
+**Validates: Requirements 5.7, 8.1, 8.3, 8.4, 8.7, 8.8, 8.9**
+
+### Property 71: Содержимое и канал Тихого_уведомления_подсказки
+
+*For any* текста Подсказки, языка и состояния устройства (заблокировано или нет, режим звука `NORMAL`/`VIBRATE`/`SILENT`, «Не беспокоить» включён или нет) `SilentPromptPolicy.spec` выбирает канал со звуком тогда и только тогда, когда режим звука `NORMAL` и «Не беспокоить» выключен; заголовок и публичная версия всегда равны нейтральному заголовку Выбранного_языка; текст равен полному тексту Подсказки тогда и только тогда, когда устройство не заблокировано, а в заблокированном состоянии текст и публичная версия не содержат ни одного символа Подсказки, кроме совпадающих с нейтральным заголовком.
+
+**Validates: Requirements 8.9, 8.10, 8.11, 8.13**
+
+### Property 72: Экран блокировки и разблокировка
+
+*For any* последовательности событий (новая Подсказка, блокировка, выключение экрана, разблокировка, закрытие уведомления Пользователем) `PromptNotificationTracker` в каждый момент блокировки не публикует ни одного уведомления с текстом Подсказки; после каждого события разблокировки каждое ещё активное уведомление перепубликовано под своим id с полным текстом своей Подсказки, закрытые уведомления не публикуются снова, а перепубликации никогда не повторяют звук и вибрацию (`alert = false`).
+
+**Validates: Requirements 8.11, 8.14**
+
+### Property 73: Распознавание останавливается только при речи
+
+*For any* последовательности доставок с произвольными исходами (речь завершена, тихое уведомление до речи, отключение маршрута во время речи, ошибка TTS) интервалы, в которые `RecognitionGate` не передаёт аудио, покрывают только интервалы фактической речи плюс 500 мс после их окончания или прекращения; доставка, в которой речь не начиналась, не создаёт ни одного такого интервала.
+
+**Validates: Requirements 8.2, 8.12**
+
+### Property 74: Тихое уведомление засчитывается как доставка
+
+*For any* последовательности срабатываний и исходов доставки `RiskAgent` с фейковым `PromptOutput`, замена любого исхода `Spoken` на `SilentNotification` с тем же моментом не меняет решений ограничителя частоты, Повестки_вечера, числа Положительных_откликов, окна команды отклонения и записей о срабатываниях, кроме поля `delivery`; исход `NotDelivered` записывается как «не произнесено», не повторяется и не учитывается в повторе Сценария и лимите в час.
+
+**Validates: Requirements 10.5, 10.6, 10.7, 10.10, 10.13, 10.14, 10.15, 10.16**
+
+### Property 75: Реплики эскалации следуют правилу приватного вывода
+
+*For any* последовательности состояний маршрута и исходов речи, пока открыт экран помощи красного Уровня или выполняется предложение оранжевого Уровня, каждая плановая фраза поддержки либо произносится через `speak(…, PRIVATE_ONLY)` при `RouteState.Private`, либо показывается текстом через `HelpUi.showSupportPhrase` (в том числе сразу после `RouteLost`), и ни одна не уходит в `SilentPromptNotifier` или `speak(…, ANY)`; предложение связаться с Куратором произносится только при приватном маршруте, иначе передаётся текстом в `HelpUi.showOrangeOffer` вместе с Кнопкой_звонка «Куратор».
+
+**Validates: Requirements 18.3, 18.8, 18.14**
+
 ## Error Handling
 
 Общий принцип: отказ компонента не останавливает Активную_сессию и вечерний диалог (16.11), непроверенный текст никогда не показывается и не произносится, и каждый отказ фиксируется в Записи_сессии без персональных данных.
@@ -2167,8 +2453,17 @@ API_ключ, номера Куратора и Доверенного_лица �
 | FaceAnonymizer | исключение ML Kit, тайм-аут 500 мс | кадр отброшен, память освобождена ≤ 100 мс | 6.3 |
 | Распознавание речи | `onError` | перезапуск ≤ 2 с; 3 ошибки подряд — голос недоступен до конца сессии | 7.3, 7.5 |
 | Нет офлайн-языка | `checkRecognitionSupport` | сообщение, сессия только с камерой | 7.4 |
-| TTS | `onInit` ≠ SUCCESS за 5 с, `onError` | текстовое уведомление + вибрация, без повтора | 8.7, 8.8 |
-| Потеря аудиофокуса | `OnAudioFocusChangeListener` | остановка, продолжение с последнего слова | 5.9 |
+| TTS не готов, недоступен или без голоса языка | `onInit` ≠ SUCCESS за 5 с, `setLanguage` = false, `readiness ≠ READY` | каждая Подсказка — Тихое_уведомление_подсказки ≤ 2 с, без голоса другого языка, до перезапуска или смены языка | 8.7, 8.9 |
+| Ошибка синтеза до или во время речи | `UtteranceProgressListener.onError`, `speak` отклонён, отказ аудиофокуса | `SpeakResult.Failed` → Тихое_уведомление_подсказки с полным текстом ≤ 2 с, речь не повторяется | 8.8 |
+| Нет Приватного_аудиовывода | `RouteState.NotPrivate` (динамик, колонка, пустой маршрут) | речь не запускается, Тихое_уведомление_подсказки ≤ 2 с, распознавание не останавливается | 8.3, 8.9, 8.12 |
+| Неизвестное Bluetooth- или USB-устройство | `DeviceClass.NEEDS_ANSWER` | считается неприватным; один вопрос «Это наушники или очки?» за подключение; ответ хранится, меняется в настройках | 8.3 (О10) |
+| Наушники отключены во время речи | `onAudioDevicesRemoved`, `ACTION_AUDIO_BECOMING_NOISY`, маршрут стал неприватным | `TextToSpeech.stop()` ≤ 1 с, без переключения на другое устройство, `RouteLost` → полный текст тихим уведомлением ≤ 2 с | 8.4 |
+| Громкость Voice_Output 0 % | настройка `ttsVolumePercent = 0` | речь не запускается, Тихое_уведомление_подсказки | 8.9 |
+| Беззвучный режим, вибрация, «Не беспокоить» | `getRingerMode()`, `getCurrentInterruptionFilter()` | канал `prompts_quiet` без звука; вибрация и всплывающий показ — по правилам системы; в `RINGER_MODE_SILENT` система вибрацию подавляет (ОД5) | 8.10, 8.13 |
+| Экран заблокирован или выключен | `isKeyguardLocked()`, `!isInteractive()`, `ACTION_SCREEN_OFF` | уведомление только с нейтральным заголовком; после `ACTION_USER_PRESENT` — полный текст ≤ 1 с без повторного сигнала; если процесс завершён — текст в Записи_сессии (ОД6) | 8.11, 8.14 |
+| Тихое уведомление не опубликовано | `areNotificationsEnabled() == false`, канал отключён, `SecurityException` | `NotDelivered`, срабатывание «не произнесено», без повтора | 10.13 |
+| Потеря аудиофокуса | `OnAudioFocusChangeListener` | остановка, продолжение с последнего слова ≤ 2 с после освобождения; для Подсказки — только если маршрут всё ещё приватный, иначе тихое уведомление | 5.9, 8.4 |
+| Приватный вывод пропал на экране помощи | `RouteState.NotPrivate`, `RouteLost` во время фразы | фраза поддержки текстом на экране помощи, без звука; уведомление высокого приоритета и кнопки не меняются | 18.8, 18.14 |
 | Библиотека сценариев | `ScenarioError` | некорректные пропущены; ни одного — `BuiltInLibrary`; ошибки на экране «О приложении» в отладочной сборке | 9.5–9.10 |
 | LLM | `BaseModeReason` | Статическая_подсказка или шаблон Базового_режима, без повтора; `KEY_INVALID` — однократное сообщение | 16.4, 16.6, 16.9 |
 | Фильтр | `Reject`, тайм-аут 300 мс | замена по правилу 17.6 / 17.8, событие замены | 11.2, 17.6–17.8 |
@@ -2196,7 +2491,7 @@ API_ключ, номера Куратора и Доверенного_лица �
 
 Используются два взаимодополняющих вида тестов:
 
-- **Property-based тесты** (Kotest `kotest-property`) в `:core` проверяют свойства 1–68 на сгенерированных входах. Они покрывают основную логику решений.
+- **Property-based тесты** (Kotest `kotest-property`) в `:core` проверяют свойства 1–75 на сгенерированных входах. Они покрывают основную логику решений.
 - **Примеры и интеграционные тесты** проверяют конкретные сценарии, платформенное поведение Android и содержимое библиотеки. Их немного: большие пространства входов покрывают свойства.
 
 PBT подходит этой системе, потому что её ядро — чистые функции с большим пространством входов: разбор и печать JSON, выбор по наборам Признаков, ограничители по последовательностям событий, фильтр текстов, сериализация записей, подпись. Для платформенного слоя (CameraX, ML Kit, SpeechRecognizer, TTS, Keystore, уведомления) PBT не применяется: это поведение внешних компонентов, и 100 повторов не найдут больше ошибок, чем 1–3 примера.
@@ -2204,11 +2499,11 @@ PBT подходит этой системе, потому что её ядро 
 ### Настройка property-based тестов
 
 - Библиотека: Kotest Property (`io.kotest:kotest-property`), раннер JUnit 5 в `:core`. Свой фреймворк PBT не пишется.
-- Каждое свойство реализуется **одним** property-тестом с минимум 100 итерациями: `checkAll(PropTestConfig(iterations = 100), ...)`; для свойств модели (17, 22, 40, 61, 67) — 500 итераций.
+- Каждое свойство реализуется **одним** property-тестом с минимум 100 итерациями: `checkAll(PropTestConfig(iterations = 100), ...)`; для свойств модели (17, 22, 40, 61, 67, 69, 72) — 500 итераций.
 - Каждый тест помечается комментарием формата:
   `// Feature: companion-app, Property 22: Ограничения частоты подсказок`
 - Фиксированное зерно генератора выводится при падении (`PropTestConfig(seed = ...)` для воспроизведения), сжатие (shrinking) включено.
-- Генераторы в `core/src/testFixtures`: `Arb.scenario()`, `Arb.library()`, `Arb.signSet(library)`, `Arb.languagePack()`, `Arb.textWithForbidden(pack)`, `Arb.sessionEvents()`, `Arb.sessionRecord()`, `Arb.eveningRecord()`, `Arb.daySummary()`, `Arb.llmBehavior()`, `Arb.timestamps(zone)`, `Arb.reminderEvents()` (Fire от двух источников с дублями, Snooze с задержками до 70 минут, Dismiss, DialogueStarted, DeadlineReached), `Arb.reminderDay()` (включая даты перехода на летнее и зимнее время в `Europe/Kyiv` и время напоминания после 23:00). `InMemoryReminderLogStore` с инъекцией сбоев — в `testFixtures`. Тексты включают кириллицу трёх языков, апострофы, смешанный регистр и пунктуацию.
+- Генераторы в `core/src/testFixtures`: `Arb.scenario()`, `Arb.library()`, `Arb.signSet(library)`, `Arb.languagePack()`, `Arb.textWithForbidden(pack)`, `Arb.sessionEvents()`, `Arb.sessionRecord()`, `Arb.eveningRecord()`, `Arb.daySummary()`, `Arb.llmBehavior()`, `Arb.timestamps(zone)`, `Arb.reminderEvents()` (Fire от двух источников с дублями, Snooze с задержками до 70 минут, Dismiss, DialogueStarted, DeadlineReached), `Arb.reminderDay()` (включая даты перехода на летнее и зимнее время в `Europe/Kyiv` и время напоминания после 23:00). `InMemoryReminderLogStore` с инъекцией сбоев — в `testFixtures`. Для приватного вывода: `Arb.outputDevices()` (все `OutputKind`, пустой и смешанный маршрут, повторяющиеся ключи), `Arb.deviceAnswers()`, `Arb.deviceAlertState()`, `Arb.lockEvents()` (блокировка, выключение экрана, разблокировка, закрытие уведомления), `Arb.deliveryOutcomes()`; фейки `FakeVoiceOutput` (программируемые `SpeakResult`, флаг `speaking` только во время «речи»), `FakeSilentPromptNotifier`, `FakePromptOutput`. Тексты включают кириллицу трёх языков, апострофы, смешанный регистр и пунктуацию.
 - Время только через `FakeClock`; `runTest` с виртуальным временем для тайм-аутов 3 с / 10 с / 300 мс.
 
 ### Примеры и граничные случаи (unit-тесты `:core`)
@@ -2242,12 +2537,14 @@ PBT подходит этой системе, потому что её ядро 
 | `:sensors` | instrumented | `FaceAnonymizer` на наборе фикстур с лицами: после пикселизации ML Kit не находит лиц в областях (6.4); отбрасывание кадра при сбое детектора (6.3); после остановки сессии в `filesDir`, `cacheDir` нет файлов изображений или аудио (6.6) |
 | `:sensors` | instrumented | `SensorService`: индикатор до захвата ≤ 1 с, «Пауза» и «Стоп» ≤ 1 с, смахивание завершает сессию (4.2, 4.5, 4.6, 4.10) |
 | `:speech` | instrumented | офлайн-распознавание в режиме полёта, проверка `checkRecognitionSupport`, TTS для трёх языков (6.7, 7.1, 7.4, 8.1) |
+| `:speech` | JVM с фейками + Robolectric | `TtsVoiceOutput`: `onPrivateRouteLost()` останавливает движок и возвращает `RouteLost`, речь `ANY` не прерывается; после `GAIN` при неприватном маршруте — `RouteLost` (5.9, 8.4). `AudioDeviceKinds`: каждая константа `AudioDeviceInfo.TYPE_*` попадает в ожидаемый `OutputKind`. `AndroidSilentPromptNotifier` через `ShadowNotificationManager`: канал по режиму звука и «Не беспокоить», нейтральное уведомление при `isKeyguardLocked`, перепубликация с текстом после `ACTION_USER_PRESENT` (8.10, 8.11, 8.13, 8.14) |
+| `:speech` | ручная проверка на устройстве | проводные наушники, Bluetooth-наушники, Bluetooth-колонка, аудиоочки, колонка и наушники одновременно: речь только в приватное устройство, с колонкой — тихое уведомление; выдёргивание наушников посреди фразы — остановка без звука из динамика ≤ 1 с; экран блокировки при системной настройке «показывать всё содержимое» — только «Подсказка от Спутника» (8.3, 8.4, 8.11) |
 | `:llm` | JVM + MockWebServer | URL `https://api.openai.com`, заголовок авторизации, модель из настроек, `store: false`, `json_schema`, 401 → `KEY_INVALID` (16.1, 16.9, 16.10) |
 | `:data` | Robolectric + instrumented | Room-транзакции, `KeystoreAesCipher` и `KeystoreEcSigner` на устройстве, экспорт через `FileProvider`, `RetentionWorker` (15.1, 15.7, 15.8, 21.2) |
 | `:app` | Robolectric | `EveningReminderScheduler`: при `canScheduleExactAlarms() = true` через `ShadowAlarmManager` виден точный будильник на нужное время, при `false` — неточный и предупреждение в настройках (12.1, 12.24); `ReminderReceiver` на `TIMEZONE_CHANGED`/`TIME_SET` вызывает `replan()`; уведомление третьего показа без действия «Отложить»; «Начать» — `PendingIntent` на Activity (12.20) |
 | `:sensors` | instrumented | во время Активной_сессии напоминание показывается таймером сервиса один раз, будильник того же номера после этого не показывает второе уведомление (12.25) |
 | `:ui` | Compose UI | экран пояснения точного будильника при первой настройке, кнопка открывает `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` (12.23) |
-| `:app` | smoke | объединённый манифест содержит ровно разрешения 2.5 (включая `SCHEDULE_EXACT_ALARM`, без `RECEIVE_BOOT_COMPLETED` и `USE_EXACT_ALARM`); `allowBackup=false` и правила извлечения данных (15.2); APK и `BuildConfig` не содержат строк, похожих на ключ OpenAI (`sk-`) (16.2); `:core`, `:sensors`, `:speech`, `:data`, `:ui` не зависят от OkHttp (6.8) |
+| `:app` | smoke | объединённый манифест содержит ровно разрешения 2.5 (включая `SCHEDULE_EXACT_ALARM`, без `RECEIVE_BOOT_COMPLETED`, `USE_EXACT_ALARM`, `BLUETOOTH_CONNECT` и `VIBRATE`); длительность `res/raw/prompt_chime.ogg` не больше 2 с, вибрация каналов `prompts` и `prompts_quiet` в пределах 200–500 мс (8.9); `allowBackup=false` и правила извлечения данных (15.2); APK и `BuildConfig` не содержат строк, похожих на ключ OpenAI (`sk-`) (16.2); `:core`, `:sensors`, `:speech`, `:data`, `:ui` не зависят от OkHttp (6.8) |
 | `:ui` | Compose UI | экран согласия с шестью разделами на трёх языках и снятой отметкой (1.1, 1.2), выбор языка до согласия (19.2), экран «О приложении» (22.3, 22.4), «Рекомендаций на сегодня нет» (13.9) |
 
 ### Документация

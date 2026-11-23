@@ -13,7 +13,7 @@
 7. `:app` (манифест, Hilt, напоминания, эскалация на Android).
 8. Готовность к демо.
 
-Генераторы Kotest лежат в `core/src/testFixtures`. Базовые генераторы находятся в `Generators.kt`, генераторы отдельных областей — в отдельных файлах `gen/<Область>Arbs.kt`, чтобы параллельные задачи не правили один файл. Каждый property-тест помечается комментарием `// Feature: companion-app, Property N: ...` и выполняет не меньше 100 итераций (500 для свойств 17, 22, 40, 61, 67).
+Генераторы Kotest лежат в `core/src/testFixtures`. Базовые генераторы находятся в `Generators.kt`, генераторы отдельных областей — в отдельных файлах `gen/<Область>Arbs.kt`, чтобы параллельные задачи не правили один файл. Каждый property-тест помечается комментарием `// Feature: companion-app, Property N: ...` и выполняет не меньше 100 итераций (500 для свойств 17, 22, 40, 61, 67, 69, 72).
 
 ## Tasks
 
@@ -214,6 +214,16 @@
     - **Property 47: Восстановление после аварии**
     - **Validates: Requirements 5.5, 14.10**
 
+  - [x] 9.6 Добавить поле `delivery` в `TriggerEntry` с совместимостью старых записей
+    - `TriggerEntry.delivery: DeliveryMode? = null` (тип из задачи 10.8): для `SPOKEN` — речью или Тихим_уведомлением_подсказки
+    - `RecordCodec` читает записи без поля `delivery` (значение по умолчанию `null`), уже сохранённые записи загружаются без ошибок; `RecordInvariants` не меняются
+    - `Arb.sessionRecord()` генерирует `delivery`, чтобы Property 44 проверяла обратимость с новым полем
+    - _Requirements: 10.7, 10.16, 14.4, 14.6_
+
+  - [ ]* 9.7 Написать unit-тест чтения старых записей
+    - JSON записи, сохранённой до появления `delivery`, разбирается с `delivery = null`; запись с `delivery = SILENT_NOTIFICATION` проходит обратимость
+    - _Requirements: 10.16, 14.6_
+
 - [x] 10. Escalation_Manager в `:core`
   - [x] 10.1 Реализовать пакет `escalation/` и интерфейс `VoiceOutput`
     - `VoiceOutput`, `SpeakResult`; `ContactRole`, `HelpContacts`, `VerifiedNumber`, `CuratorNotifier`, `CallLauncher`, `HelpUi`, `EscalationPolicy` (кнопки по заданным номерам, предупреждение о проверке старше 180 дней), `EscalationManager` (`onRed`, `afterSpoken`), `SupportPhraseScheduler`
@@ -235,6 +245,55 @@
   - [ ]* 10.5 Написать property-тест расписания фраз поддержки
     - **Property 59: Расписание фраз поддержки**
     - **Validates: Requirements 18.8**
+
+  - [x] 10.6 Реализовать `AudioOutputClassifier` и интерфейс `AudioDeviceAnswers`
+    - `speech/AudioOutputClassifier.kt`: `OutputKind`, `DeviceKey` (SHA-256 строки «тип|адрес|имя»), `OutputDevice`, `DeviceAnswer`, `DeviceClass`, `RouteState` (`Private`, `NotPrivate(needsAnswer)`)
+    - `classify`: проводные наушники и гарнитура, USB-гарнитура, BLE-гарнитура, слуховой аппарат — приватны по типу; `BLUETOOTH_CLASSIC` и `USB_OTHER` — приватны только с ответом `PRIVATE`, без ответа `NEEDS_ANSWER`; динамик, слуховой динамик телефона, BLE-колонка, широковещательный BLE и прочие — не приватны
+    - `route`: `Private` тогда и только тогда, когда список маршрута не пуст и каждое устройство `PRIVATE`; устройства без ответа перечислены в `needsAnswer`
+    - `speech/AudioDeviceAnswers.kt`: интерфейс `answers`, `set(key, displayName, answer)`, `forget(key)`; `InMemoryAudioDeviceAnswers` в test fixtures; генераторы `Arb.outputDevices()` (все `OutputKind`, пустой и смешанный маршрут, повторяющиеся ключи) и `Arb.deviceAnswers()` в `gen/AudioArbs.kt`
+    - _Requirements: 8.3_
+
+  - [ ]* 10.7 Написать property-тест классификации маршрута
+    - **Property 69: Классификация маршрута: динамик и колонки никогда не приватны**
+    - **Validates: Requirements 8.3**
+
+  - [x] 10.8 Переработать `VoiceOutput` и реализовать `PromptOutput` и `PrivatePromptOutput`
+    - `speech/VoiceOutput.kt`: `OutputRoute` (`PRIVATE_ONLY`, `ANY`), `TtsReadiness` (`INITIALIZING`, `READY`, `UNAVAILABLE`), `SpeakResult.RouteLost`, `speak(text, language, route)`, `readiness(language)`; `speaking` — только фактический звук речи
+    - `speech/PromptOutput.kt`: `DeliveryMode`, `SilentReason`, `DeliveryResult` (`Spoken`, `SilentNotification`, `NotDelivered`) и `mode`, интерфейс `PromptOutput.deliver`, `DeliveryDecision`, `DeliveryPolicy.decide` (речь тогда и только тогда, когда маршрут `Private`, громкость больше 0 и `READY`), `fun interface SilentPromptNotifier`
+    - `speech/PrivatePromptOutput.kt`: `Silent(reason)` → `silent.show(text, language)` сразу, речь не запускается; `Speak` → `speak(…, PRIVATE_ONLY)`: `Completed` → `Spoken`, `RouteLost` → `SilentNotification(ROUTE_LOST)`, `Failed` → `SilentNotification(TTS_ERROR)`, `NotStarted` → `NotDelivered`; `show == false` → `NotDelivered`; тихое уведомление не позднее 2 с, повторной речи нет
+    - Test fixtures: `FakeVoiceOutput` (программируемые `SpeakResult`, флаг `speaking` только во время «речи»), `FakeSilentPromptNotifier`, `FakePromptOutput`; генератор `Arb.deliveryOutcomes()` в `gen/AudioArbs.kt`
+    - Чтобы сборка проходила, минимально обновить вызовы и реализации: `TtsVoiceOutput` принимает `route` (полная логика — задача 22.4), `EveningViewModel` вызывает `speak(…, ANY)`, `RiskAgent` и `EscalationManager` — `speak(…, PRIVATE_ONLY)` до задач 10.13 и 11.11; фейки в существующих тестах получают новый параметр
+    - _Requirements: 5.7, 8.1, 8.3, 8.4, 8.7, 8.8, 8.9, 10.13_
+
+  - [ ]* 10.9 Написать property-тест решения и запасного пути доставки
+    - **Property 70: Решение и запасной путь доставки дневной Подсказки**
+    - **Validates: Requirements 5.7, 8.1, 8.3, 8.4, 8.7, 8.8, 8.9**
+
+  - [x] 10.10 Реализовать `SilentPromptPolicy` и `PromptNotificationTracker`
+    - `speech/SilentPromptPolicy.kt`: `RingerMode`, `DeviceAlertState`, `PromptChannel`, `PromptNotificationSpec`; `spec`: канал `PROMPTS` тогда и только тогда, когда режим звука `NORMAL` и «Не беспокоить» выключен, иначе `PROMPTS_QUIET`; заголовок и публичная версия — нейтральный заголовок Выбранного_языка; текст Подсказки только при незаблокированном устройстве
+    - `speech/PromptNotificationTracker.kt`: `onPost` выдаёт новый id и `alert = true`, полный текст хранится только в памяти; `onLockChanged` перепубликует каждый ещё активный id с `alert = false` (без текста при блокировке, с полным текстом после разблокировки); закрытые уведомления снова не публикуются
+    - Генераторы `Arb.deviceAlertState()` и `Arb.lockEvents()` (блокировка, выключение экрана, разблокировка, закрытие уведомления) в `gen/NotificationArbs.kt`
+    - _Requirements: 8.9, 8.10, 8.11, 8.13, 8.14_
+
+  - [ ]* 10.11 Написать property-тест содержимого и канала Тихого_уведомления_подсказки
+    - **Property 71: Содержимое и канал Тихого_уведомления_подсказки**
+    - **Validates: Requirements 8.9, 8.10, 8.11, 8.13**
+
+  - [ ]* 10.12 Написать property-тест экрана блокировки и разблокировки
+    - **Property 72: Экран блокировки и разблокировка**
+    - **Validates: Requirements 8.11, 8.14**
+
+  - [ ] 10.13 Переработать `EscalationManager`, `SupportPhraseScheduler` и `HelpUi` для приватного вывода
+    - `HelpUi.showOrangeOffer(buttons, offerText)` и `HelpUi.showSupportPhrase(text)`
+    - `EscalationManager` получает `route: () -> RouteState` и вызывает `VoiceOutput` только с `PRIVATE_ONLY`; `afterSpoken` заменяется на `afterDelivered(match, delivery, ctx)`: оранжевый Уровень — предложение связаться с Куратором голосом при `RouteState.Private`, иначе `offerText` в уведомлении с Кнопкой_звонка «Куратор», не позднее 2 с после окончания речи или показа Тихого_уведомления_подсказки; зелёный и жёлтый — без предложения
+    - `SupportPhraseScheduler` и `SupportPhraseOutcome`: фраза поддержки произносится при `RouteState.Private`, иначе показывается через `showSupportPhrase` без звука; при `RouteLost` та же фраза сразу показывается текстом и не произносится повторно; показ текстом считается как произнесение (не чаще 1 раза в 60 с, не более 10 раз, до Кнопки_звонка или «Мне лучше»); фразы не уходят в `SilentPromptNotifier` и `speak(…, ANY)`
+    - Текст предложения связаться с Куратором — одно предложение на uk, ru, en в формах «ты» и «вы», мягкий тон без обещаний исхода; если шаблона нет в `lang/*.json`, добавить его, проверка в `ContentValidationTest` через Response_Filter
+    - Чтобы сборка проходила, обновить вызов в `RiskAgent`, `EscalationTest` и минимально `HelpController` в `:ui` (показ текста — задача 26.10)
+    - _Requirements: 8.3, 18.1, 18.2, 18.3, 18.8, 18.14_
+
+  - [ ]* 10.14 Написать property-тест реплик эскалации
+    - **Property 75: Реплики эскалации следуют правилу приватного вывода**
+    - **Validates: Requirements 18.3, 18.8, 18.14**
 
 - [x] 11. Risk_Agent и дневная подсказка
   - [x] 11.1 Реализовать интерфейс `SpeechEngine` и `PromptSource`
@@ -279,6 +338,18 @@
   - [ ]* 11.10 Написать property-тест формата подсказок всей библиотеки
     - **Property 65: Формат итоговой Подсказки для всей библиотеки**
     - **Validates: Requirements 23.1**
+
+  - [ ] 11.11 Перевести `RiskAgent` на `PromptOutput.deliver`
+    - Конструктор получает `PromptOutput` вместо `VoiceOutput`; Подсказки всех Уровней, включая Статическую_подсказку красного Уровня, доставляются только через `deliver`
+    - `Spoken` и `SilentNotification` обрабатываются одинаково: момент окончания речи или публикации уведомления — момент завершения; `limiter.onCompleted`, запись «произнесено» с `delivery = mode`, окно команды «Всё в порядке» 30 с, Повестка_вечера и Положительные_отклики
+    - `NotDelivered` (ни речь, ни уведомление за 3 с) записывается как «не произнесено», не повторяется и не учитывается в повторе Сценария и лимите в час
+    - После доставки вызывается `escalation.afterDelivered(match, mode, ctx)`
+    - Обновить `RiskAgentTest` под `FakePromptOutput`
+    - _Requirements: 10.3, 10.5, 10.6, 10.7, 10.10, 10.13, 10.14, 10.15, 10.16, 18.1, 18.2, 18.3_
+
+  - [ ]* 11.12 Написать property-тест засчитывания тихого уведомления
+    - **Property 74: Тихое уведомление засчитывается как доставка**
+    - **Validates: Requirements 10.5, 10.6, 10.7, 10.10, 10.13, 10.14, 10.15, 10.16**
 
 - [ ] 12. Checkpoint — дневной путь в Базовом_режиме
   - Ensure all tests pass, ask the user if questions arise.
@@ -362,6 +433,10 @@
   - [ ]* 14.13 Написать property-тест обратимости шифрования
     - **Property 48: Обратимость шифрования**
     - **Validates: Requirements 15.9**
+
+  - [ ]* 14.14 Написать property-тест остановки распознавания только при речи
+    - **Property 73: Распознавание останавливается только при речи**
+    - **Validates: Requirements 8.2, 8.12**
 
 - [x] 15. История, срок хранения и План_на_завтра
   - [x] 15.1 Реализовать `PatternAnalyzer`, `HistorySummaryBuilder` и `RetentionPolicy`
@@ -501,7 +576,7 @@
 - [ ] 19. Checkpoint — модуль `:core` завершён
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 20. Хранилище `:data`
+- [x] 20. Хранилище `:data`
   - [x] 20.1 Реализовать `KeystoreAesCipher` и `KeystoreEcSigner`
     - AES-256-GCM ключ `companion_records_aes` без аутентификации пользователя; EC P-256 ключ `companion_summary_ec`, неэкспортируемый; ошибки ключа → `KEY_UNAVAILABLE`
     - _Requirements: 15.1, 15.11, 21.2, 21.5_
@@ -510,7 +585,7 @@
     - `CompanionDatabase`, `RecordEntity`, `RecordDao`, `PlanMarkEntity`, `OpenRecordJournal`; открытые только служебные колонки, содержимое — шифротекст; одна транзакция на сохранение
     - _Requirements: 13.4, 13.6, 13.7, 13.10, 14.1, 14.8, 14.9, 14.10, 15.1, 15.4, 15.5, 15.12_
 
-  - [ ] 20.3 Реализовать `EncryptedReminderLogStore`
+  - [x] 20.3 Реализовать `EncryptedReminderLogStore`
     - Таблицы `reminder_logs` и `reminder_claims` (`INSERT OR IGNORE`) в `CompanionDatabase`
     - _Requirements: 12.21, 12.25, 15.6, 15.8_
 
@@ -518,11 +593,11 @@
     - DataStore для настроек и согласий с временем; API_ключ и контакты — AES-GCM отдельным ключом Keystore; модель по умолчанию `gpt-4o-mini`
     - _Requirements: 1.5, 1.6, 1.13, 8.6, 11.4, 16.2, 16.3, 16.10, 19.4_
 
-  - [ ] 20.5 Реализовать `RecordExporter`
+  - [x] 20.5 Реализовать `RecordExporter`
     - JSON в `cacheDir/export/` через `FileProvider`, `ACTION_SEND` с `createChooser`; хеши, подписи, открытый ключ X.509; без API_ключа
     - _Requirements: 15.7_
 
-  - [ ] 20.6 Реализовать `RetentionWorker` и «Удалить все данные»
+  - [x] 20.6 Реализовать `RetentionWorker` и «Удалить все данные»
     - WorkManager раз в 24 ч и при запуске; удаление записей и журналов напоминаний старше срока; полное удаление данных, ключей и настроек
     - _Requirements: 15.6, 15.8_
 
@@ -533,6 +608,16 @@
   - [ ]* 20.8 Написать Robolectric и instrumented тесты `:data`
     - Транзакции Room без частичных записей, шифрование и подпись на устройстве, восстановление из `open_events`, `RetentionWorker`
     - _Requirements: 14.9, 14.10, 15.1, 15.8, 21.2_
+
+  - [ ] 20.9 Реализовать хранилище ответов об аудиоустройствах
+    - `DataStoreAudioDeviceAnswers` — реализация `AudioDeviceAnswers` на DataStore: для каждого устройства только хеш-ключ `DeviceKey`, имя для показа и ответ; адрес устройства не хранится и наружу не уходит
+    - `answers` как `StateFlow`, `set` из вопроса и из настроек, `forget`; ответы не входят в экспорт
+    - «Удалить все данные» очищает ответы вместе с остальными данными; файл в приватной папке, исключён из резервного копирования
+    - _Requirements: 8.3, 15.2, 15.6_
+
+  - [ ]* 20.10 Написать Robolectric тесты хранилища ответов
+    - Ответ сохраняется после перезапуска, `forget` удаляет устройство, «Удалить все данные» очищает ответы, в хранилище нет адреса устройства
+    - _Requirements: 8.3, 15.6_
 
 - [ ] 21. Checkpoint — хранилище
   - Ensure all tests pass, ask the user if questions arise.
@@ -551,16 +636,44 @@
     - Офлайн-распознавание в режиме полёта, `checkRecognitionSupport`, TTS для трёх языков
     - _Requirements: 6.7, 7.1, 7.4, 8.1_
 
-- [ ] 23. Датчики `:sensors`
+  - [ ] 22.4 Переработать `TtsVoiceOutput` под маршрут вывода
+    - `speak(text, language, route)`, `readiness(language)`: `UNAVAILABLE` при отсутствии голоса языка, отказе движка или инициализации дольше 5 с — до следующего запуска или смены языка; ожидание инициализации до 1 с только для `ANY`
+    - `onPrivateRouteLost()`: `TextToSpeech.stop()` в пределах 1 с только для речи `PRIVATE_ONLY`, результат `RouteLost`, без продолжения и без переключения на другое устройство; речь `ANY` (вечер) отключение наушников не прерывает
+    - После возврата аудиофокуса для `PRIVATE_ONLY` маршрут проверяется снова, неприватный маршрут даёт `RouteLost`; окончательная потеря или отказ в фокусе — `Failed`
+    - `TtsVoiceOutput` больше не показывает уведомлений и не вибрирует: запасной путь только в `PrivatePromptOutput`
+    - Обновить `TtsVoiceOutputTest` и конструктор `TtsVoiceOutput` в `AudioRouteMonitorTest` под новый контракт
+    - _Requirements: 5.7, 5.9, 8.1, 8.3, 8.4, 8.7, 8.8, 8.9_
+
+  - [ ] 22.5 Переработать `AudioRouteMonitor` в `PrivateAudioRoute`
+    - `AudioDeviceKinds.kind(type)` переводит константы `AudioDeviceInfo` в `OutputKind`; `DeviceKey` из `getType()`, `getAddress()`, `getProductName()`
+    - `AndroidAudioRouteSource`: `getDevices(GET_DEVICES_OUTPUTS)`, `AudioDeviceCallback` и фактический маршрут `getAudioDevicesForAttributes(AudioAttributes(USAGE_ASSISTANT, CONTENT_TYPE_SPEECH))` перед каждой Подсказкой и при каждом изменении устройств
+    - `StateFlow<RouteState>` через `AudioOutputClassifier` и `AudioDeviceAnswers.answers`; переход `Private → NotPrivate`, `onAudioDevicesRemoved` и `ACTION_AUDIO_BECOMING_NOISY` вызывают `onPrivateRouteLost()`
+    - Новое устройство с `NEEDS_ANSWER` передаётся колбэку вопроса «Это наушники или очки?» один раз за подключение; класс Bluetooth не читается, `BLUETOOTH_CONNECT` не нужен; определение звонка через `addOnModeChangedListener` сохраняется
+    - Обновить `AudioRouteMonitorTest` с фейковым источником устройств
+    - _Requirements: 5.8, 8.3, 8.4_
+
+  - [ ] 22.6 Заменить `AndroidFallbackNotifier` на `AndroidSilentPromptNotifier`, `PromptChannels` и `LockStateMonitor`
+    - `PromptChannels.ensure(context)`: каналы `prompts` (звук `res/raw/prompt_chime.ogg` около 0,5 с, `USAGE_NOTIFICATION`, вибрация `[0, 300]` мс) и `prompts_quiet` (без звука, вибрация `[0, 300]` мс), оба `IMPORTANCE_HIGH`; `PROMPT_VIBRATION_MS = 300`; добавить файл `prompt_chime.ogg` короче 2 с
+    - `LockStateMonitor`: `locked = isKeyguardLocked() || !isInteractive()`, динамические приёмники `ACTION_SCREEN_OFF`, `ACTION_SCREEN_ON`, `ACTION_USER_PRESENT`
+    - `AndroidSilentPromptNotifier` реализует `SilentPromptNotifier`: `getRingerMode()`, `getCurrentInterruptionFilter()` и `locked` → `DeviceAlertState` → `SilentPromptPolicy.spec`; `CATEGORY_REMINDER`, `VISIBILITY_PRIVATE` с нейтральной публичной версией, свой id и `setGroup("prompts")`; эффекты `PromptNotificationTracker` при блокировке и разблокировке перепубликуются по `getActiveNotifications()` с `setOnlyAlertOnce(true)` не позднее 1 с; `false`, если уведомления запрещены или канал отключён; без `setBypassDnd` и без разрешения `VIBRATE`
+    - Нейтральный заголовок «Подсказка от Спутника» на uk, ru, en
+    - Удалить `AndroidFallbackNotifier` и его фейк в тестах
+    - _Requirements: 8.9, 8.10, 8.11, 8.13, 8.14, 10.13_
+
+  - [ ]* 22.7 Написать Robolectric тесты тихого уведомления и маршрута
+    - Выбор канала по режиму звука и «Не беспокоить», нейтральное уведомление при блокировке и полный текст после `ACTION_USER_PRESENT` без повторного сигнала, отказ публикации при запрещённых уведомлениях, `RouteLost` при `ACTION_AUDIO_BECOMING_NOISY` во время речи `PRIVATE_ONLY`
+    - _Requirements: 8.4, 8.9, 8.10, 8.11, 8.13, 8.14_
+
+- [x] 23. Датчики `:sensors`
   - [x] 23.1 Реализовать `FaceAnonymizer` и `AnonymizedFrame`
     - ML Kit Face Detection (бандлированная модель, `PERFORMANCE_MODE_FAST`, без landmarks и classification), `Pixelator`, тайм-аут 500 мс, `internal` конструктор кадра, освобождение памяти
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.10_
 
-  - [-] 23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`
+  - [x] 23.2 Реализовать `CameraController`, `BatteryMonitor` и `ImageLabelSignSource`
     - CameraX `ImageAnalysis` с `STRATEGY_KEEP_ONLY_LATEST` и `FrameThrottle`; повтор подключения каждые 60 с; режим экономии по `BatteryEconomy`; ML Kit Image Labeling → `ImageLabelMapper`
     - _Requirements: 5.1, 5.4, 5.6, 6.2, 6.7_
 
-  - [ ] 23.3 Реализовать `SensorService`, `SensorIndicator` и `ServiceActions`
+  - [x] 23.3 Реализовать `SensorService`, `SensorIndicator` и `ServiceActions`
     - `startForeground(camera|microphone)` до захвата; исполнение эффектов `SessionStateMachine`; индикатор с «Пауза»/«Продолжить»/«Стоп» и статусами; `deleteIntent` и `onDestroy` завершают сессию за 1 с
     - Связка датчиков с `SignWindow` и `RiskAgent`, очистка памяти при остановке
     - Таймер Вечернего_напоминания по `ReminderController.nextPlanned` во время Активной_сессии
@@ -574,15 +687,21 @@
     - Индикатор ≤ 1 с до захвата, «Пауза» и «Стоп» ≤ 1 с, смахивание завершает сессию, однократный показ напоминания таймером сервиса
     - _Requirements: 4.2, 4.5, 4.6, 4.10, 12.25_
 
+  - [ ] 23.6 Подключить приватный вывод Подсказок в `SensorService`
+    - `SensorServiceDependencies` получает операции приватного вывода без зависимости `:sensors` от `:speech`: создание каналов Подсказок в `onCreate` (`PromptChannels.ensure`), запуск и остановка `PrivateAudioRoute` и `LockStateMonitor` на время Активной_сессии; `LockStateMonitor` работает, пока есть активные уведомления Подсказок
+    - `RiskInput` строится из `RiskAgent` с `PrivatePromptOutput`; Подсказки не идут в `VoiceOutput` напрямую
+    - Обновить существующие тесты `:sensors` под новые зависимости
+    - _Requirements: 8.1, 8.3, 8.4, 8.9, 8.11, 8.14_
+
 - [ ] 24. Checkpoint — речь и датчики
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 25. Клиент OpenAI `:llm`
+- [x] 25. Клиент OpenAI `:llm`
   - [x] 25.1 Реализовать `OpenAiDto`, `JsonSchemas` и `OpenAiTransport`
     - `POST /v1/chat/completions`, базовый URL параметром конструктора (по умолчанию `https://api.openai.com`, в тестах — MockWebServer), `store: false`, `temperature: 0.3`, `response_format` `json_schema` со `strict: true`
     - _Requirements: 16.1, 16.10_
 
-  - [ ] 25.2 Реализовать `OpenAiLlmClient` и `LlmClientSelector`
+  - [x] 25.2 Реализовать `OpenAiLlmClient` и `LlmClientSelector`
     - Проверка ключа, согласия и сети до запроса; `withTimeout` 3 с / 10 с и `callTimeout`; 401 → `KEY_INVALID` с одним сообщением; без повторов; ошибка разбора → `BAD_FORMAT`
     - Выбор `OpenAiLlmClient` или `DisabledLlmClient`; изменение согласия действует для запросов позже 1 с
     - _Requirements: 1.13, 16.4, 16.6, 16.9, 16.11_
@@ -599,36 +718,36 @@
     - Путь запроса, заголовок авторизации, модель из настроек, `store: false`, `json_schema`, 401 → `KEY_INVALID`, четыре задачи с корректными ответами
     - _Requirements: 16.1, 16.9, 16.10_
 
-- [ ] 26. Интерфейс `:ui`
+- [x] 26. Интерфейс `:ui`
   - [x] 26.1 Создать тему, навигационный граф и экраны выбора языка и согласия
     - Маршруты всех экранов с заглушками; `LanguageScreen` до согласия; `ConsentScreen` с шестью разделами, снятой отметкой и неактивной кнопкой; текст «ИИ-агент не юрист»
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.10, 19.2, 19.3, 22.4_
 
-  - [ ] 26.2 Реализовать `PermissionRationaleScreen` и `HomeScreen`
+  - [x] 26.2 Реализовать `PermissionRationaleScreen` и `HomeScreen`
     - Пояснения перед запросами, режимы с одним датчиком, переход в настройки Android; кнопка «Начать»; План_на_завтра с «не подходит» и «выполнено», Кнопка_звонка, «Рекомендаций на сегодня нет»; уведомление о прерванной сессии
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 3.1, 3.8, 5.5, 13.5, 13.6, 13.7, 13.9_
 
-  - [ ] 26.3 Реализовать `SessionScreen`
+  - [x] 26.3 Реализовать `SessionScreen`
     - «Пауза», пауза на 15/30/60 минут, «Продолжить», «Стоп», статусы датчиков и сообщения о недоступных функциях
     - _Requirements: 2.8, 3.2, 3.4, 3.5, 3.6, 3.10, 7.4, 7.5_
 
-  - [ ] 26.4 Реализовать `EveningScreen` и ViewModel
+  - [x] 26.4 Реализовать `EveningScreen` и ViewModel
     - Голосовой и текстовый режим, кнопки оценки, «Пропустить вопрос», «Завершить диалог», отметка «базовый режим», этап 6 с «Сохранить с подписью» и «Без подписи», повтор сохранения
     - _Requirements: 12.2, 12.3, 12.12, 12.14, 12.15, 12.16, 12.17, 13.10, 21.1, 21.4, 21.5_
 
-  - [ ] 26.5 Реализовать `HelpScreen`
+  - [x] 26.5 Реализовать `HelpScreen`
     - Кнопки звонка по `EscalationPolicy`, «Мне лучше», сообщение «Куратор не уведомлён», фразы поддержки
     - _Requirements: 18.4, 18.6, 18.8, 18.11_
 
-  - [ ] 26.6 Реализовать `RecordsScreen` и `RecordDetailScreen`
+  - [x] 26.6 Реализовать `RecordsScreen` и `RecordDetailScreen`
     - Список от новых к старым или сообщение «записей нет», удаление с подтверждением, выбор и экспорт, результат проверки подписи
     - _Requirements: 15.4, 15.5, 15.7, 21.6_
 
-  - [ ] 26.7 Реализовать `SettingsScreen` и `ExactAlarmRationaleScreen`
+  - [x] 26.7 Реализовать `SettingsScreen` и `ExactAlarmRationaleScreen`
     - Язык, форма обращения, голос, текстовый режим, срок хранения, защита входа, API_ключ в маске, модель, статус «базовый режим», согласия (переключатель куратора неактивен при `available = false`), контакты, предупреждения о номерах помощи, время напоминания с пояснением о перезагрузке, предупреждение о неточном будильнике, отзыв согласия с выбором удаления, «Удалить все данные»
     - _Requirements: 1.8, 1.9, 1.11, 1.12, 1.13, 8.5, 8.6, 11.4, 12.23, 12.24, 15.6, 16.3, 16.4, 16.9, 18.12, 18.13, 19.4_
 
-  - [ ] 26.8 Реализовать `AboutScreen`
+  - [x] 26.8 Реализовать `AboutScreen`
     - Число Сценариев «черновик» и «проверено», предупреждение о черновике, «ИИ-агент не юрист»
     - _Requirements: 22.3, 22.4_
 
@@ -636,15 +755,33 @@
     - Согласие на трёх языках со снятой отметкой, выбор языка до согласия, «О приложении», «Рекомендаций на сегодня нет», экран пояснения точного будильника открывает `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`
     - _Requirements: 1.1, 1.2, 12.23, 13.9, 19.2, 22.3, 22.4_
 
+  - [ ] 26.10 Показать фразу поддержки и предложение связаться текстом в `HelpScreen`
+    - `HelpController` реализует `showSupportPhrase(text)` и `showOrangeOffer(buttons, offerText)`; состояние экрана хранит последнюю фразу поддержки и текст предложения
+    - `HelpScreen` показывает последнюю фразу поддержки текстом без звука, когда она не произнесена в Приватный_аудиовывод; на оранжевом Уровне — текст предложения рядом с Кнопкой_звонка «Куратор»
+    - Обновить `HelpViewModelTest`
+    - _Requirements: 18.3, 18.8, 18.14_
+
+  - [ ] 26.11 Добавить в `SettingsScreen` раздел «Аудиоустройства»
+    - Список устройств из `AudioDeviceAnswers` (имя для показа и ответ), переключатель «Наушники или очки / Колонка или другое», кнопка «Забыть устройство»; адрес устройства не показывается
+    - Диалог «„{имя устройства}“: это наушники или очки?» с кнопками «Да, наушники или очки» и «Нет, колонка или другое», когда приложение на переднем плане
+    - Тексты на uk, ru, en
+    - _Requirements: 8.3_
+
+  - [ ]* 26.12 Написать Compose UI тесты экрана помощи и раздела «Аудиоустройства»
+    - Фраза поддержки текстом на экране помощи, текст предложения с кнопкой «Куратор», смена ответа и «Забыть устройство» в настройках
+    - _Requirements: 8.3, 18.3, 18.14_
+
 - [ ] 27. Сборка приложения `:app`
   - [ ] 27.1 Реализовать манифест, `CompanionApplication`, `MainActivity` и Hilt-модули
     - Разрешения ровно из 2.5, `SensorService` с `camera|microphone`, `allowBackup=false`, `data_extraction_rules.xml` и `backup_rules.xml`
     - `CoreModule`, `DataModule`, `LlmModule`, `SensorsModule`; `LlmClientSelector` по умолчанию даёт `DisabledLlmClient`; `closeOpenRecordsAfterCrash` и `RetentionWorker` при запуске
-    - _Requirements: 2.5, 5.5, 6.8, 9.10, 14.10, 15.2, 15.8, 16.4_
+    - Приватный вывод: `PromptOutput` → `PrivatePromptOutput`, `SilentPromptNotifier` → `AndroidSilentPromptNotifier`, `AudioDeviceAnswers` → `DataStoreAudioDeviceAnswers`; `AudioDeviceQuestionNotifier` (уведомление «Это наушники или очки?» с двумя кнопками) и `AudioDeviceAnswerReceiver` в манифесте с `exported="false"`, только явные `PendingIntent` приложения
+    - _Requirements: 2.5, 5.5, 6.8, 8.3, 8.9, 9.10, 14.10, 15.2, 15.8, 16.4_
 
   - [ ] 27.2 Реализовать эскалацию на Android
     - `AndroidCallLauncher` (`ACTION_DIAL`), `HelpNotifier` (канал `IMPORTANCE_HIGH`, кнопки звонка, `HelpScreen` на переднем плане), `NoOpCuratorNotifier`, `EscalationModule`
-    - _Requirements: 18.3, 18.4, 18.5, 18.6_
+    - `HelpNotifier` показывает `offerText` оранжевого Уровня текстом в уведомлении с Кнопкой_звонка «Куратор»; фразы поддержки уведомлениями не публикуются; `EscalationManager` получает `route` от `PrivateAudioRoute`
+    - _Requirements: 18.3, 18.4, 18.5, 18.6, 18.14_
 
   - [ ] 27.3 Реализовать Вечернее_напоминание на Android
     - `EveningReminderScheduler` (точный или неточный будильник), `ReminderReceiver` (`goAsync`, системные события → `replan()`), `ReminderNotifier` (`PendingIntent.getActivity` для «Начать»), `AndroidReminderEffects`; `replan()` в `CompanionApplication.onCreate`
@@ -693,6 +830,7 @@
 - Приложение работает в Базовом_режиме уже после задачи 28. API_ключ нужен только для ручной проверки с живой моделью OpenAI.
 - Ручной прогон демо выполняет Пользователь: (1) режим полёта, без ключа — подсказки, красный Уровень, вечерний диалог в Базовом_режиме; (2) с реальным ключом и Согласием_на_OpenAI.
 - Тексты Сценариев и Языковых_списков — черновик, требуют проверки психологом и юристом (Требование 22).
+- Задачи 9.6–9.7, 10.6–10.14, 11.11–11.12, 14.14, 20.9–20.10, 22.4–22.7, 23.6 и 26.10–26.12 переделывают уже выполненные компоненты под новое Требование 8: Подсказки звучат только в Приватный_аудиовывод, иначе приходят Тихим_уведомлением_подсказки (конфликты 8, 9, 10 дизайна). Выполненные задачи не сбрасываются; переделка идёт до сборки `:app` (задача 27).
 
 ## Task Dependency Graph
 
@@ -715,11 +853,17 @@
     { "id": 13, "tasks": ["20.1", "20.4", "22.1", "22.2", "23.1", "25.1", "26.1"] },
     { "id": 14, "tasks": ["20.2", "20.5", "20.6", "22.3", "23.2", "25.2", "26.2", "26.3", "26.4", "26.5", "26.6", "26.7", "26.8"] },
     { "id": 15, "tasks": ["20.3", "20.7", "23.3", "23.4", "25.3", "25.4", "25.5", "26.9"] },
-    { "id": 16, "tasks": ["20.8", "23.5", "27.1"] },
-    { "id": 17, "tasks": ["27.2", "27.3", "27.5"] },
-    { "id": 18, "tasks": ["27.4", "27.6", "27.7"] },
-    { "id": 19, "tasks": ["29.1"] },
-    { "id": 20, "tasks": ["29.2", "29.3"] }
+    { "id": 16, "tasks": ["10.6", "10.10"] },
+    { "id": 17, "tasks": ["10.7", "10.8", "10.11", "10.12", "20.9"] },
+    { "id": 18, "tasks": ["9.6", "10.9", "10.13", "14.14", "20.10", "22.4"] },
+    { "id": 19, "tasks": ["9.7", "10.14", "11.11", "22.5", "26.10", "26.11"] },
+    { "id": 20, "tasks": ["11.12", "22.6", "26.12"] },
+    { "id": 21, "tasks": ["22.7", "23.6"] },
+    { "id": 22, "tasks": ["20.8", "23.5", "27.1"] },
+    { "id": 23, "tasks": ["27.2", "27.3", "27.5"] },
+    { "id": 24, "tasks": ["27.4", "27.6", "27.7"] },
+    { "id": 25, "tasks": ["29.1"] },
+    { "id": 26, "tasks": ["29.2", "29.3"] }
   ]
 }
 ```
