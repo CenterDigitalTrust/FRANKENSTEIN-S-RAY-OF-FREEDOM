@@ -19,9 +19,10 @@ class AudioRouteMonitorTest : StringSpec({
             val main = FakeMainThread()
             val engine = FakeTtsEngine()
             val focus = FakeAudioFocus()
-            val voice = TtsVoiceOutput(engine, focus, FakeFallbackNotifier(main), { VoiceParams(100, 1f) }, main)
             val source = FakeAudioRouteSource().apply { headphones = true }
-            val monitor = AudioRouteMonitor(source, main) { voice.stop() }
+            val route = { if (source.headphones) PRIVATE_ROUTE else SPEAKER_ROUTE }
+            val voice = TtsVoiceOutput(engine, focus, { VoiceParams(100, 1f) }, route, main)
+            val monitor = AudioRouteMonitor(source, main) { voice.onPrivateRouteLost() }
             monitor.start()
             monitor.headphonesConnected.value shouldBe true
             engine.ready()
@@ -33,7 +34,7 @@ class AudioRouteMonitorTest : StringSpec({
             source.listener!!.onBecomingNoisy()
             runCurrent()
 
-            result.await() shouldBe SpeakResult.Failed
+            result.await() shouldBe SpeakResult.RouteLost
             engine.stops shouldBe 1
             monitor.headphonesConnected.value shouldBe false
             focus.change(FocusChange.GAIN)

@@ -2,6 +2,7 @@ package app.companion.speech
 
 import app.companion.core.model.Language
 import app.companion.core.speech.OutputRoute
+import app.companion.core.speech.RouteState
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.TtsReadiness
 import io.kotest.core.spec.style.StringSpec
@@ -22,13 +23,18 @@ private class Harness(val scope: TestScope, var params: VoiceParams = VoiceParam
     val main = FakeMainThread()
     val engine = FakeTtsEngine()
     val focus = FakeAudioFocus()
-    val fallback = FakeFallbackNotifier(main)
+    var route: RouteState = PRIVATE_ROUTE
     val muted = mutableListOf<Boolean>()
     val gate = RecognitionGate({ muted += it }, main)
-    val voice = TtsVoiceOutput(engine, focus, fallback, { params }, main, gate)
 
-    fun speak(text: String = PROMPT, language: Language = Language.UK): Deferred<SpeakResult> =
-        scope.async { voice.speak(text, language, OutputRoute.PRIVATE_ONLY) }.also { scope.runCurrent() }
+    // Конструктор не принимает уведомителя: TtsVoiceOutput не может показать уведомление или вибрацию.
+    val voice = TtsVoiceOutput(engine, focus, { params }, { route }, main, gate)
+
+    fun speak(
+        text: String = PROMPT,
+        language: Language = Language.UK,
+        output: OutputRoute = OutputRoute.PRIVATE_ONLY,
+    ): Deferred<SpeakResult> = scope.async { voice.speak(text, language, output) }.also { scope.runCurrent() }
 
     fun advance(ms: Long) {
         main.advanceBy(ms)
@@ -74,57 +80,42 @@ class TtsVoiceOutputTest : StringSpec({
         }
     }
 
-    "missing voice for the language shows the full text at once without speech" {
+    "missing voice: UNAVAILABLE and Failed without speech until the language changes (8.7)" {
         runTest {
             val h = Harness(this)
             h.engine.ready()
             h.engine.unavailableTags += "ru-RU"
+            h.voice.readiness(Language.RU) shouldBe TtsReadiness.UNAVAILABLE
             val result = h.speak(language = Language.RU)
             runCurrent()
 
             result.await() shouldBe SpeakResult.Failed
-            h.fallback.shown shouldBe listOf(PROMPT to 0L)
             h.engine.spoken.shouldBeEmpty()
-        }
-    }
+            h.focus.requests shouldBe 0
 
-    "engine not ready in 5 s: prompts fall back to a notification within 2 s, late init is ignored" {
-        runTest {
-            val h = Harness(this)
-            val first = h.speak()
-            h.advance(TtsVoiceOutput.INIT_WAIT_MS)
-            first.await() shouldBe SpeakResult.Failed
-            h.fallback.shown shouldBe listOf(PROMPT to 1_000L)
-
-            h.advance(4_000)
-            h.engine.ready(true)
-            val second = h.speak("Ты справился.")
-            runCurrent()
-            second.await() shouldBe SpeakResult.Failed
-            h.fallback.shown.last() shouldBe ("Ты справился." to 5_000L)
-            h.engine.spoken.shouldBeEmpty()
-        }
-    }
-
-    "readiness: INITIALIZING until init, READY after it, UNAVAILABLE after the 5 s timeout (8.7, 8.9)" {
-        runTest {
-            val h = Harness(this)
-            h.voice.readiness(Language.UK) shouldBe TtsReadiness.INITIALIZING
-            h.engine.ready()
-            h.voice.readiness(Language.UK) shouldBe TtsReadiness.READY
             h.voice.readiness(Language.EN) shouldBe TtsReadiness.READY
-
-            val late = Harness(this)
-            late.advance(TtsVoiceOutput.INIT_TIMEOUT_MS)
-            late.engine.ready(true)
-            late.voice.readiness(Language.RU) shouldBe TtsReadiness.UNAVAILABLE
         }
     }
 
-    "prompt arriving during init starts as soon as the engine is ready" {
+    "PRIVATE_ONLY during init fails at once without waiting; ANY waits up to 1 s (8.9)" {
         runTest {
             val h = Harness(this)
-            val result = h.speak()
+            val private = h.speak()
+            private.await() shouldBe SpeakResult.Failed
+
+            val evening = h.speak("Как прошёл день?", output = OutputRoute.ANY)
+            h.advance(TtsVoiceOutput.INIT_WAIT_MS - 1)
+            evening.isCompleted shouldBe false
+            h.advance(1)
+            evening.await() shouldBe SpeakResult.Failed
+            h.engine.spoken.shouldBeEmpty()
+        }
+    }
+
+    "ANY arriving during init starts as soon as the engine is ready" {
+        runTest {
+            val h = Harness(this)
+            val result = h.speak(output = OutputRoute.ANY)
             h.advance(400)
             h.engine.ready()
             h.engine.spoken shouldHaveSize 1
@@ -132,11 +123,54 @@ class TtsVoiceOutputTest : StringSpec({
             h.engine.done()
             runCurrent()
             result.await() shouldBe SpeakResult.Completed
-            h.fallback.shown.shouldBeEmpty()
         }
     }
 
-    "synthesis error shows the notification and is not spoken again" {
+    "init over 5 s: UNAVAILABLE, late init ignored, reset with a new 5 s init on language change (8.7)" {
+        runTest {
+            val h = Harness(this)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.INITIALIZING
+            h.advance(TtsVoiceOutput.INIT_TIMEOUT_MS)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.UNAVAILABLE
+
+            val lateInit = h.engine.onReady!!
+            lateInit(true)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.UNAVAILABLE
+            h.speak(output = OutputRoute.ANY).await() shouldBe SpeakResult.Failed
+            h.engine.spoken.shouldBeEmpty()
+
+            h.voice.readiness(Language.EN) shouldBe TtsReadiness.INITIALIZING
+            h.engine.inits shouldBe 2
+            h.engine.shutdown shouldBe true
+            lateInit(true)
+            h.voice.readiness(Language.EN) shouldBe TtsReadiness.INITIALIZING
+            h.engine.ready()
+            h.voice.readiness(Language.EN) shouldBe TtsReadiness.READY
+
+            val result = h.speak("You did well.", Language.EN)
+            h.engine.spoken.last().tag shouldBe "en-US"
+            h.engine.started()
+            h.engine.done()
+            runCurrent()
+            result.await() shouldBe SpeakResult.Completed
+        }
+    }
+
+    "engine refusal gives UNAVAILABLE until the language changes" {
+        runTest {
+            val h = Harness(this)
+            h.voice.readiness(Language.UK)
+            h.engine.ready(false)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.UNAVAILABLE
+            h.advance(60_000)
+            h.voice.readiness(Language.UK) shouldBe TtsReadiness.UNAVAILABLE
+            h.voice.readiness(Language.RU) shouldBe TtsReadiness.INITIALIZING
+            h.engine.ready()
+            h.voice.readiness(Language.RU) shouldBe TtsReadiness.READY
+        }
+    }
+
+    "synthesis error gives Failed and is not spoken again (8.8)" {
         runTest {
             val h = Harness(this)
             h.engine.ready()
@@ -145,14 +179,71 @@ class TtsVoiceOutputTest : StringSpec({
             h.engine.error()
             runCurrent()
             result.await() shouldBe SpeakResult.Failed
-            h.fallback.shown shouldBe listOf(PROMPT to 0L)
             h.advance(10_000)
             h.engine.spoken shouldHaveSize 1
             h.voice.speaking.value shouldBe false
         }
     }
 
-    "transient focus loss pauses and the rest is spoken right after focus returns" {
+    "PRIVATE_ONLY with a non-private route is not spoken at all (8.3)" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            h.route = SPEAKER_ROUTE
+            h.speak().await() shouldBe SpeakResult.RouteLost
+            h.engine.spoken.shouldBeEmpty()
+            h.focus.requests shouldBe 0
+
+            val evening = h.speak("Как прошёл день?", output = OutputRoute.ANY)
+            h.engine.spoken shouldHaveSize 1
+            h.engine.started()
+            h.engine.done()
+            runCurrent()
+            evening.await() shouldBe SpeakResult.Completed
+        }
+    }
+
+    "private route lost during PRIVATE_ONLY speech stops the engine at once, RouteLost, no continuation (8.4)" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            val result = h.speak()
+            h.engine.started()
+            h.engine.range(10)
+            h.route = SPEAKER_ROUTE
+            h.voice.onPrivateRouteLost()
+            runCurrent()
+
+            result.await() shouldBe SpeakResult.RouteLost
+            h.engine.stops shouldBe 1
+            h.voice.speaking.value shouldBe false
+            h.focus.abandons shouldBe 1
+            h.focus.change(FocusChange.GAIN)
+            h.advance(10_000)
+            h.engine.spoken shouldHaveSize 1
+        }
+    }
+
+    "ANY speech (evening) is not interrupted by unplugging headphones (D9)" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            val result = h.speak("Как прошёл день?", output = OutputRoute.ANY)
+            h.engine.started()
+            h.route = SPEAKER_ROUTE
+            h.voice.onPrivateRouteLost()
+            runCurrent()
+
+            result.isCompleted shouldBe false
+            h.engine.stops shouldBe 0
+            h.voice.speaking.value shouldBe true
+            h.engine.done()
+            runCurrent()
+            result.await() shouldBe SpeakResult.Completed
+        }
+    }
+
+    "transient focus loss pauses and the rest is spoken right after focus returns (5.9)" {
         runTest {
             val h = Harness(this)
             h.engine.ready()
@@ -171,7 +262,57 @@ class TtsVoiceOutputTest : StringSpec({
             h.engine.done()
             runCurrent()
             result.await() shouldBe SpeakResult.Completed
-            h.fallback.shown.shouldBeEmpty()
+        }
+    }
+
+    "focus regained with a non-private route gives RouteLost without resuming (5.9, 8.3)" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            val result = h.speak()
+            h.engine.started()
+            h.focus.change(FocusChange.TRANSIENT_LOSS)
+            h.route = SPEAKER_ROUTE
+            h.focus.change(FocusChange.GAIN)
+            runCurrent()
+
+            result.await() shouldBe SpeakResult.RouteLost
+            h.engine.spoken shouldHaveSize 1
+            h.focus.abandons shouldBe 1
+        }
+    }
+
+    "delayed focus granted after the route became non-private gives RouteLost" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            h.focus.result = FocusRequestResult.DELAYED
+            val result = h.speak()
+            h.engine.spoken.shouldBeEmpty()
+            h.route = SPEAKER_ROUTE
+            h.focus.change(FocusChange.GAIN)
+            runCurrent()
+            result.await() shouldBe SpeakResult.RouteLost
+            h.engine.spoken.shouldBeEmpty()
+        }
+    }
+
+    "focus denied or lost for good gives Failed" {
+        runTest {
+            val h = Harness(this)
+            h.engine.ready()
+            h.focus.result = FocusRequestResult.FAILED
+            h.speak().await() shouldBe SpeakResult.Failed
+            h.engine.spoken.shouldBeEmpty()
+
+            h.focus.result = FocusRequestResult.GRANTED
+            val lost = h.speak()
+            h.engine.started()
+            h.focus.change(FocusChange.LOSS)
+            runCurrent()
+            lost.await() shouldBe SpeakResult.Failed
+            h.engine.stops shouldBe 1
+            h.engine.spoken shouldHaveSize 1
         }
     }
 

@@ -1,5 +1,10 @@
 package app.companion.speech
 
+import app.companion.core.speech.DeviceKey
+import app.companion.core.speech.OutputDevice
+import app.companion.core.speech.OutputKind
+import app.companion.core.speech.RouteState
+
 /** Главный поток с ручными часами: [post] выполняется сразу, отложенные действия — по [advanceBy]. */
 class FakeMainThread : MainThread {
     private var time = 0L
@@ -66,12 +71,14 @@ class FakeTtsEngine : TtsEngine {
     val unavailableTags = mutableSetOf<String>()
     val spoken = mutableListOf<Spoken>()
     var stops = 0
+    var inits = 0
     var shutdown = false
     private var tag: String? = null
 
     val lastId: String get() = spoken.last().id
 
     override fun init(listener: TtsListener, onReady: (Boolean) -> Unit) {
+        inits++
         this.listener = listener
         this.onReady = onReady
     }
@@ -120,15 +127,13 @@ class FakeAudioFocus : AudioFocus {
     fun change(change: FocusChange) = onChange!!(change)
 }
 
-/** Уведомления-замены речи с отметкой времени по ручным часам. */
-class FakeFallbackNotifier(private val main: FakeMainThread) : PromptFallbackNotifier {
-    val shown = mutableListOf<Pair<String, Long>>()
+/** Маршрут через проводные наушники. */
+val PRIVATE_ROUTE: RouteState = RouteState.Private(
+    listOf(OutputDevice(OutputKind.WIRED_HEADPHONES, DeviceKey.of(3, null, "Wired"), "Wired")),
+)
 
-    override fun show(text: String, language: app.companion.core.model.Language): Boolean {
-        shown += text to main.now()
-        return true
-    }
-}
+/** Маршрут через встроенный динамик. */
+val SPEAKER_ROUTE: RouteState = RouteState.NotPrivate(emptyList())
 
 class FakeAudioRouteSource : AudioRouteSource {
     var headphones = false

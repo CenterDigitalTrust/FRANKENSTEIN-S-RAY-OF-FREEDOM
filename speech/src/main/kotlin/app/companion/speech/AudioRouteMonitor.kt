@@ -34,8 +34,8 @@ interface AudioRouteSource {
  *
  * Пока наушники подключены, Android сам направляет звук Подсказок только в них (8.3). Когда наушники
  * отключаются (`ACTION_AUDIO_BECOMING_NOISY` или исчезновение устройства), монитор сразу вызывает
- * [onHeadphonesLost] — обычно `VoiceOutput.stop()`: текущая Подсказка прекращается и не продолжается
- * через динамик (8.4). Признак звонка [inCall] определяется без `READ_PHONE_STATE` (5.8).
+ * [onHeadphonesLost] — обычно `TtsVoiceOutput.onPrivateRouteLost()`: текущая Подсказка прекращается
+ * и не продолжается через динамик, речь `ANY` не прерывается (8.4). Признак звонка [inCall] определяется без `READ_PHONE_STATE` (5.8).
  */
 class AudioRouteMonitor(
     private val source: AudioRouteSource,
