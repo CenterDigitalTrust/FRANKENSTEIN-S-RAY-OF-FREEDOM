@@ -62,9 +62,13 @@ class HelpController : HelpUi {
     override val userFeelsBetter: Flow<Unit> = feelsBetterEvents.asSharedFlow()
     override val dialedRoles: Flow<ContactRole> = dialEvents.asSharedFlow()
 
-    override fun showOrangeOffer(buttons: Set<ContactRole>) {
+    /** [offerText] пока не попадает в состояние экрана: показ текста предложения — задача 26.10. */
+    override fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?) {
         mutableState.value = HelpUiState(mode = HelpMode.ORANGE_OFFER, buttons = ordered(buttons))
     }
+
+    /** Показ фразы поддержки текстом на экране помощи — задача 26.10; здесь пока ничего (18.14). */
+    override fun showSupportPhrase(text: String) = Unit
 
     override fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?) {
         mutableState.value = HelpUiState(

@@ -79,7 +79,7 @@ class HelpViewModelTest : FunSpec({
 
     test("orange offer shows only the curator button and no 'I feel better'") {
         val f = Fixture(all)
-        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR))
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), null)
         f.vm.state.value.mode shouldBe HelpMode.ORANGE_OFFER
         f.vm.state.value.buttons shouldContainExactly listOf(ContactRole.CURATOR)
         f.vm.state.value.showFeelsBetter.shouldBeFalse()
@@ -152,7 +152,7 @@ class HelpViewModelTest : FunSpec({
         val f = Fixture(all)
         val states = buildList {
             add(f.vm.state.value)
-            f.controller.showOrangeOffer(setOf(ContactRole.CURATOR))
+            f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), null)
             add(f.vm.state.value)
             f.controller.showRedHelp(ContactRole.entries.toSet(), null)
             f.controller.showCuratorNotNotified()

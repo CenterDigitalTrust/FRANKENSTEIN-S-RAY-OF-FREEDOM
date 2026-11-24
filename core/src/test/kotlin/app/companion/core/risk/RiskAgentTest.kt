@@ -8,13 +8,13 @@ import app.companion.core.escalation.CallLauncher
 import app.companion.core.escalation.ContactRole
 import app.companion.core.escalation.CuratorNotifier
 import app.companion.core.escalation.CuratorNotifyStatus
-import app.companion.core.escalation.CuratorOfferTexts
 import app.companion.core.escalation.EscalationManager
 import app.companion.core.escalation.EscalationPolicy
 import app.companion.core.escalation.HelpContacts
 import app.companion.core.escalation.HelpUi
 import app.companion.core.escalation.SupportPhraseScheduler
 import app.companion.core.evening.AgendaCollector
+import app.companion.core.evening.BaseModeTemplates
 import app.companion.core.filter.FormatChecker
 import app.companion.core.filter.ResponseFilter
 import app.companion.core.lang.HeuristicLanguageDetector
@@ -44,6 +44,7 @@ import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
 import app.companion.core.signs.realSignConfig
 import app.companion.core.speech.OutputRoute
+import app.companion.core.speech.RouteState
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
@@ -99,12 +100,16 @@ private class FakeVoice(private val scope: TestScope) : VoiceOutput {
 private class FakeUi : HelpUi {
     var red = 0
     var orange = 0
-    override fun showOrangeOffer(buttons: Set<ContactRole>) { orange++ }
+    override fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?) { orange++ }
     override fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?) { red++ }
+    override fun showSupportPhrase(text: String) = Unit
     override fun showCuratorNotNotified() = Unit
     override val userFeelsBetter = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     override val dialedRoles = MutableSharedFlow<ContactRole>(extraBufferCapacity = 8)
 }
+
+/** Наушники подключены: до задачи 11.11 RiskAgent сам вызывает `speak(…, PRIVATE_ONLY)`. */
+private val privateRoute = RouteState.Private(emptyList())
 
 private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient()) {
     val clock = FakeClock()
@@ -122,10 +127,10 @@ private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient())
             override val available = false
             override suspend fun notify(scenarioName: String, at: Timestamp) = false
         },
-        ui = ui, voice = voice,
+        ui = ui, voice = voice, route = { privateRoute },
         calls = object : CallLauncher { override fun dial(role: ContactRole) = Unit },
         recorder = recorder, curatorConsent = { false }, contacts = { contacts }, language = { Language.RU },
-        support = SupportPhraseScheduler(voice, { listOf("Я рядом.") }, { Language.RU }),
+        support = SupportPhraseScheduler(voice, ui, { privateRoute }, { listOf("Я рядом.") }, { Language.RU }),
         clock = clock, scope = test.backgroundScope,
     )
     val prompts = PromptSource(
@@ -165,7 +170,8 @@ class RiskAgentTest : StringSpec({
             runCurrent()
             h.voice.spoken.first().first shouldBe staticRu("S02")
             (h.voice.spoken.first().second <= 4_000) shouldBe true
-            h.voice.spoken.map { it.first } shouldContain CuratorOfferTexts.forLanguage(Language.RU)
+            h.voice.spoken.map { it.first } shouldContain
+                packs.getValue(Language.RU).templates.text(BaseModeTemplates.CURATOR_OFFER, AddressForm.INFORMAL)
             h.ui.orange shouldBe 1
             val rec = h.close()
             rec.triggers.single().let {
