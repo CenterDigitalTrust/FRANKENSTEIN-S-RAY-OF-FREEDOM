@@ -2,6 +2,7 @@ package app.companion.core.risk
 
 import app.companion.core.FakeClock
 import app.companion.core.FakeLlmClient
+import app.companion.core.FakePromptOutput
 import app.companion.core.InMemorySessionStore
 import app.companion.core.LlmBehavior
 import app.companion.core.escalation.CallLauncher
@@ -43,7 +44,10 @@ import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
 import app.companion.core.signs.realSignConfig
+import app.companion.core.speech.DeliveryMode
+import app.companion.core.speech.DeliveryResult
 import app.companion.core.speech.OutputRoute
+import app.companion.core.speech.PromptOutput
 import app.companion.core.speech.RouteState
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.TtsReadiness
@@ -51,11 +55,11 @@ import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Timestamp
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +92,7 @@ private class FakeVoice(private val scope: TestScope) : VoiceOutput {
     var result: SpeakResult = SpeakResult.Completed
     val spoken = mutableListOf<Pair<String, Long>>()
     override suspend fun speak(text: String, language: Language, route: OutputRoute): SpeakResult {
-        check(route == OutputRoute.PRIVATE_ONLY) { "day prompts go only to the private route" }
+        check(route == OutputRoute.PRIVATE_ONLY) { "escalation speech goes only to the private route" }
         spoken += text to scope.currentTime
         return result
     }
@@ -100,7 +104,8 @@ private class FakeVoice(private val scope: TestScope) : VoiceOutput {
 private class FakeUi : HelpUi {
     var red = 0
     var orange = 0
-    override fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?) { orange++ }
+    val offerTexts = mutableListOf<String?>()
+    override fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?) { orange++; offerTexts += offerText }
     override fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?) { red++ }
     override fun showSupportPhrase(text: String) = Unit
     override fun showCuratorNotNotified() = Unit
@@ -108,14 +113,25 @@ private class FakeUi : HelpUi {
     override val dialedRoles = MutableSharedFlow<ContactRole>(extraBufferCapacity = 8)
 }
 
-/** Наушники подключены: до задачи 11.11 RiskAgent сам вызывает `speak(…, PRIVATE_ONLY)`. */
+/** Наушники подключены: голосовое предложение Куратора и фразы поддержки EscalationManager идут в VoiceOutput. */
 private val privateRoute = RouteState.Private(emptyList())
 
-private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient()) {
+/**
+ * [deliverSeconds] — длительность доставки по [FakeClock]: сколько секунд проходит от передачи Подсказки
+ * до окончания речи или публикации уведомления.
+ */
+private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient(), deliverSeconds: Long = 0) {
     val clock = FakeClock()
     val store = InMemorySessionStore()
     val recorder = SessionRecorder(store, clock, sleeper = {}, newId = { RecordId("r1") })
     val voice = FakeVoice(test)
+    val output = FakePromptOutput(clock, now = { test.currentTime })
+    private val timedOutput = object : PromptOutput {
+        override suspend fun deliver(text: String, language: Language): DeliveryResult {
+            clock.advanceSeconds(deliverSeconds)
+            return output.deliver(text, language)
+        }
+    }
     val ui = FakeUi()
     val limiter = PromptRateLimiter()
     val agenda = AgendaCollector(recorder)
@@ -144,7 +160,7 @@ private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient())
         helpContacts = { contacts },
     )
     val agent = RiskAgent(
-        ScenarioMatcher(library), limiter, prompts, voice, escalation, recorder, agenda, clock, { ctx },
+        ScenarioMatcher(library), limiter, prompts, timedOutput, escalation, recorder, agenda, clock, { ctx },
         keywords = KeywordSignSource(realSignConfig()),
         danger = DangerSignalDetector.from(packs, realSignConfig()),
         window = SignWindow(clock = clock),
@@ -157,6 +173,9 @@ private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient())
     }
 }
 
+private val curatorOffer: String =
+    packs.getValue(Language.RU).templates.text(BaseModeTemplates.CURATOR_OFFER, AddressForm.INFORMAL)
+
 private fun staticRu(id: String) = library.scenarios.single { it.id.value == id }.staticPrompt.getValue(Language.RU).informal
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -168,16 +187,20 @@ class RiskAgentTest : StringSpec({
             h.open()
             h.agent.onSigns(ids("drink_offer"))
             runCurrent()
-            h.voice.spoken.first().first shouldBe staticRu("S02")
-            (h.voice.spoken.first().second <= 4_000) shouldBe true
-            h.voice.spoken.map { it.first } shouldContain
-                packs.getValue(Language.RU).templates.text(BaseModeTemplates.CURATOR_OFFER, AddressForm.INFORMAL)
-            h.ui.orange shouldBe 1
+            h.output.deliveries.single().let {
+                it.text shouldBe staticRu("S02")
+                it.language shouldBe Language.RU
+                (it.atMs <= 4_000) shouldBe true
+            }
+            // afterDelivered получил SPOKEN: предложение Куратора голосом, в уведомлении без текста.
+            h.voice.spoken.map { it.first } shouldBe listOf(curatorOffer)
+            h.ui.offerTexts shouldBe listOf<String?>(null)
             val rec = h.close()
             rec.triggers.single().let {
                 it.scenarioId shouldBe "S02"
                 it.level shouldBe Level.ORANGE
                 it.outcome shouldBe TriggerOutcome.SPOKEN
+                it.delivery shouldBe DeliveryMode.SPOKEN
                 it.source shouldBe TextSource.STATIC
                 it.promptText shouldBe staticRu("S02")
                 it.signLabels shouldHaveSize 1
@@ -198,10 +221,13 @@ class RiskAgentTest : StringSpec({
             runCurrent()
             llm.payloads.shouldBeEmpty()
             h.ui.red shouldBe 1
-            h.voice.spoken.single().let { (text, at) ->
-                text shouldBe library.scenarios.single { it.id.value == "S11" }
+            h.ui.orange shouldBe 0
+            // Статическая_подсказка красного Уровня идёт только через PromptOutput.deliver.
+            h.voice.spoken.shouldBeEmpty()
+            h.output.deliveries.single().let {
+                it.text shouldBe library.scenarios.single { s -> s.id.value == "S11" }
                     .staticPromptWithoutHelpline!!.getValue(Language.RU).informal
-                (at <= 2_000) shouldBe true
+                (it.atMs <= 2_000) shouldBe true
             }
             val rec = h.close()
             rec.triggers.map { it.scenarioId to it.outcome } shouldBe
@@ -251,19 +277,112 @@ class RiskAgentTest : StringSpec({
         }
     }
 
-    "voice failure: not spoken, not counted in limits, no agenda" {
+    "NotDelivered: recorded as not spoken, delivered once, no agenda, no curator offer" {
         runTest {
             val h = Harness(this)
             h.open()
-            h.voice.result = SpeakResult.NotStarted
+            h.output.default = null
             h.agent.onSigns(ids("drink_offer"))
-            h.voice.result = SpeakResult.Failed
+            h.output.deliveries shouldHaveSize 1 // не повторяется
+            val rec = h.close()
+            rec.triggers.single().let {
+                it.outcome shouldBe TriggerOutcome.NOT_SPOKEN
+                it.promptText shouldBe null
+                it.delivery shouldBe null
+            }
+            rec.agenda.shouldBeEmpty()
+            rec.positiveCount shouldBe 0
+            h.ui.orange shouldBe 0
+            h.voice.spoken.shouldBeEmpty()
+        }
+    }
+
+    "NotDelivered does not count toward scenario repeat or hourly limit" {
+        runTest {
+            val h = Harness(this)
+            h.open()
+            h.output.enqueue(null, null, null, null, null, null)
+            repeat(7) {
+                h.agent.onSigns(ids("drink_offer"))
+                h.clock.advanceSeconds(10)
+            }
+            val rec = h.close()
+            rec.triggers.map { it.outcome } shouldBe List(6) { TriggerOutcome.NOT_SPOKEN } + TriggerOutcome.SPOKEN
+            rec.triggers.forEach { it.suppression shouldBe null }
+        }
+    }
+
+    "SilentNotification counts like speech: limiter, record, agenda, curator offer as text" {
+        runTest {
+            val h = Harness(this)
+            h.open()
+            h.output.default = DeliveryMode.SILENT_NOTIFICATION
+            h.agent.onSigns(ids("drink_offer"))
+            runCurrent()
+            // afterDelivered получил SILENT_NOTIFICATION: предложение Куратора текстом в уведомлении, без речи.
+            h.voice.spoken.shouldBeEmpty()
+            h.ui.offerTexts shouldBe listOf<String?>(curatorOffer)
+            h.clock.advanceSeconds(100)
             h.agent.onSigns(ids("drink_offer"))
             val rec = h.close()
-            rec.triggers.map { it.outcome } shouldBe listOf(TriggerOutcome.NOT_SPOKEN, TriggerOutcome.NOT_SPOKEN)
-            rec.triggers.forEach { it.promptText shouldBe null }
-            rec.agenda.shouldBeEmpty()
+            rec.triggers.map { it.outcome } shouldBe listOf(TriggerOutcome.SPOKEN, TriggerOutcome.SUPPRESSED)
+            rec.triggers[0].delivery shouldBe DeliveryMode.SILENT_NOTIFICATION
+            rec.triggers[0].promptText shouldBe staticRu("S02")
+            rec.triggers[1].suppression shouldBe SuppressionReason.SCENARIO_REPEAT
+            rec.agenda.single().let {
+                it.scenarioId shouldBe "S02"
+                it.success shouldBe false
+            }
+        }
+    }
+
+    "SilentNotification for green S14: agenda success and positive reply" {
+        runTest {
+            val h = Harness(this)
+            h.open()
+            h.output.default = DeliveryMode.SILENT_NOTIFICATION
+            h.agent.onSigns(ids("refused_offer"))
+            val rec = h.close()
+            rec.triggers.single().delivery shouldBe DeliveryMode.SILENT_NOTIFICATION
+            rec.agenda.single().success shouldBe true
+            rec.positiveCount shouldBe 1
             h.ui.orange shouldBe 0
+        }
+    }
+
+    "dismiss window starts when the silent notification is posted" {
+        runTest {
+            val h = Harness(this, deliverSeconds = 25)
+            h.open()
+            h.output.default = DeliveryMode.SILENT_NOTIFICATION
+            h.agent.onSigns(ids("drink_offer"))
+            h.clock.advanceSeconds(20) // 45 с после передачи, 20 с после публикации
+            h.agent.onUserUtterance("Всё в порядке")
+            val rec = h.close()
+            rec.triggers.single().let {
+                it.at.toInstant() shouldBe Instant.parse("2024-01-01T09:00:25Z")
+                it.dismissedByUser shouldBe true
+            }
+        }
+    }
+
+    "red static prompt via silent notification: recorded with delivery, help screen, no orange offer" {
+        runTest {
+            val h = Harness(this)
+            h.open()
+            h.output.default = DeliveryMode.SILENT_NOTIFICATION
+            h.agent.onSigns(ids("danger_signal"))
+            runCurrent()
+            h.ui.red shouldBe 1
+            h.ui.orange shouldBe 0
+            h.output.deliveries shouldHaveSize 1
+            val rec = h.close()
+            rec.triggers.single().let {
+                it.scenarioId shouldBe "S11"
+                it.outcome shouldBe TriggerOutcome.SPOKEN
+                it.delivery shouldBe DeliveryMode.SILENT_NOTIFICATION
+            }
+            rec.agenda.single().level shouldBe Level.RED
         }
     }
 
@@ -289,7 +408,7 @@ class RiskAgentTest : StringSpec({
             h.open()
             h.agent.onSigns(ids("unknown_sign"))
             h.agent.onSigns(emptySet())
-            h.voice.spoken.shouldBeEmpty()
+            h.output.deliveries.shouldBeEmpty()
             h.close().triggers.shouldBeEmpty()
         }
     }
@@ -304,7 +423,7 @@ class RiskAgentTest : StringSpec({
             h.clock.advanceSeconds(1)
             h.agent.onTranscript("я не хочу жить $marker")
             runCurrent()
-            h.voice.spoken.first().first shouldBe staticRu("S02")
+            h.output.deliveries.first().text shouldBe staticRu("S02")
             h.ui.red shouldBe 1
             llm.payloads.size shouldBe 1
             llm.payloads.forEach { it.toString() shouldNotContain marker }
