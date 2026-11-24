@@ -3,6 +3,7 @@ package app.companion.speech
 import android.content.Context
 import app.companion.core.model.Language
 import app.companion.core.speech.OutputRoute
+import app.companion.core.speech.RouteState
 import app.companion.core.speech.SpeakResult
 import app.companion.core.speech.TtsReadiness
 import app.companion.core.speech.VoiceOutput
@@ -18,27 +19,37 @@ import kotlin.coroutines.resume
 fun ttsLocaleTag(language: Language): String? = recognizerLocaleTag(language)
 
 /**
- * Voice_Output на Android `TextToSpeech` (8.1, 8.5–8.8, 5.7, 5.9).
+ * Voice_Output на Android `TextToSpeech` (5.7, 5.9, 8.1, 8.3–8.9).
  *
- * - Движок инициализируется сразу при создании, не дольше [INIT_TIMEOUT_MS]; после тайм-аута или отказа
- *   каждая Подсказка показывается текстовым уведомлением (8.7). Подсказка, пришедшая во время инициализации,
- *   ждёт не дольше [INIT_WAIT_MS], чтобы уведомление появилось в пределах 2 с.
- * - Нет голоса для языка или ошибка синтеза — уведомление с полным текстом, без повторной речи (8.7, 8.8).
- * - Громкость и скорость берутся из [preferences] в начале каждой Подсказки (8.5, 8.6).
+ * Уведомлений не показывает и не вибрирует: запасной путь (Тихое_уведомление_подсказки) только
+ * в `PrivatePromptOutput`, который получает отсюда [SpeakResult].
+ *
+ * - Готовность ([readiness]): движок инициализируется при создании не дольше [INIT_TIMEOUT_MS]. Отказ движка,
+ *   тайм-аут или отсутствие голоса языка дают [TtsReadiness.UNAVAILABLE] до следующего запуска или смены
+ *   языка (8.7). Сменой языка считается вызов [readiness] или [speak] с другим языком; если движок не
+ *   инициализировался, он запускается заново с новым пределом 5 с. Поздняя инициализация игнорируется.
+ * - [OutputRoute.PRIVATE_ONLY]: неготовый движок — сразу [SpeakResult.Failed] без ожидания (8.9). Перед
+ *   запросом фокуса и перед каждым началом или продолжением речи маршрут [route] проверяется снова;
+ *   неприватный маршрут — [SpeakResult.RouteLost] (8.3). [onPrivateRouteLost] останавливает речь сразу,
+ *   без продолжения и без переключения на другое устройство (8.4).
+ * - [OutputRoute.ANY] (вечер, Д9): ждёт инициализации не дольше [INIT_WAIT_MS]; отключение наушников
+ *   речь не прерывает.
+ * - Громкость и скорость берутся из [preferences] в начале каждой речи (8.5, 8.6).
  * - Временная потеря аудиофокуса ставит речь на паузу с запоминанием начала текущего слова; после возврата
- *   фокуса остаток произносится сразу (5.9). Окончательная потеря — уведомление с текстом.
+ *   фокуса остаток произносится сразу (5.9). Окончательная потеря или отказ в фокусе — [SpeakResult.Failed].
+ * - Ошибка синтеза — [SpeakResult.Failed], речь не повторяется (8.8).
  * - Речь не началась за [START_TIMEOUT_MS] — [SpeakResult.NotStarted] (10.13).
  * - [speaking] и [gate] узнают о начале и конце звука: распознавание молчит на время речи и 500 мс после (8.2).
  * - Работает без Activity, поэтому и при выключенном экране, пока жив процесс сервиса (5.7).
  *
- * Новая Подсказка прерывает текущую (та завершается `Failed(false)`). [stop] — то же без новой Подсказки;
- * его вызывает [AudioRouteMonitor] при отключении наушников, и прерванная речь не продолжается (8.4).
+ * Новая речь прерывает текущую (та завершается [SpeakResult.Failed]); [stop] — то же без новой речи.
  */
 class TtsVoiceOutput(
     private val engine: TtsEngine,
     private val focus: AudioFocus,
-    private val fallback: PromptFallbackNotifier,
     private val preferences: VoicePreferences,
+    /** Фактический маршрут вывода речи; читается на главном потоке (конфликт 8). */
+    private val route: () -> RouteState,
     private val mainThread: MainThread,
     private val gate: RecognitionGate? = null,
 ) : VoiceOutput {
@@ -46,23 +57,22 @@ class TtsVoiceOutput(
     constructor(
         context: Context,
         preferences: VoicePreferences,
-        fallback: PromptFallbackNotifier,
+        route: () -> RouteState,
         gate: RecognitionGate? = null,
     ) : this(
         engine = AndroidTtsEngine(context),
         focus = AndroidAudioFocus(context),
-        fallback = fallback,
         preferences = preferences,
+        route = route,
         mainThread = HandlerMainThread(),
         gate = gate,
     )
 
-    private enum class EngineState { INITIALIZING, READY, UNAVAILABLE }
+    private enum class EngineState { INITIALIZING, READY, FAILED }
 
     private class Utterance(
         val text: String,
         val language: Language,
-        // Пока не влияет на вывод: остановка только речи PRIVATE_ONLY и RouteLost — задача 22.4.
         val route: OutputRoute,
         val cont: CancellableContinuation<SpeakResult>,
     ) {
@@ -82,9 +92,19 @@ class TtsVoiceOutput(
     private val _speaking = MutableStateFlow(false)
     override val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
-    // Состояние меняется только на главном потоке; engineState читает readiness с любого потока.
+    // Состояние меняется только на главном потоке; volatile-поля читает readiness с любого потока.
     @Volatile
     private var engineState = EngineState.INITIALIZING
+
+    /** Язык, под который настроен движок; `null` — язык ещё не выбирался. */
+    @Volatile
+    private var language: Language? = null
+
+    /** Есть ли голос для [language]; `null` — ещё не проверено (движок не готов). */
+    @Volatile
+    private var voiceAvailable: Boolean? = null
+
+    private var initGeneration = 0
     private var initTimer: Cancellable? = null
     private var current: Utterance? = null
     private var nextId = 0
@@ -98,25 +118,28 @@ class TtsVoiceOutput(
             chunkOwner(utteranceId)?.let { finish(it, SpeakResult.Completed) }
         }
         override fun onError(utteranceId: String) = mainThread.post {
-            chunkOwner(utteranceId)?.let(::showFallback)
+            chunkOwner(utteranceId)?.let(::fail)
         }
     }
 
     private val focusListener: (FocusChange) -> Unit = { change -> mainThread.post { onFocusChange(change) } }
 
     init {
-        mainThread.post {
-            initTimer = mainThread.postDelayed(INIT_TIMEOUT_MS) { onInit(false) }
-            engine.init(listener) { ok -> mainThread.post { onInit(ok) } }
-        }
+        mainThread.post { startInit() }
     }
 
     override fun readiness(language: Language): TtsReadiness {
         if (ttsLocaleTag(language) == null) return TtsReadiness.UNAVAILABLE
+        if (language != this.language) mainThread.post { selectLanguage(language) }
+        if (language != this.language) {
+            // Смена языка применяется на главном потоке; до этого движок для языка ещё не готов.
+            val firstFailed = this.language == null && engineState == EngineState.FAILED
+            return if (firstFailed) TtsReadiness.UNAVAILABLE else TtsReadiness.INITIALIZING
+        }
         return when (engineState) {
             EngineState.INITIALIZING -> TtsReadiness.INITIALIZING
-            EngineState.READY -> TtsReadiness.READY
-            EngineState.UNAVAILABLE -> TtsReadiness.UNAVAILABLE
+            EngineState.FAILED -> TtsReadiness.UNAVAILABLE
+            EngineState.READY -> if (voiceAvailable == true) TtsReadiness.READY else TtsReadiness.UNAVAILABLE
         }
     }
 
@@ -130,51 +153,100 @@ class TtsVoiceOutput(
     }
 
     override fun stop() = mainThread.post {
-        current?.let { finish(it, SpeakResult.Failed) }
+        current?.let(::fail)
+    }
+
+    /**
+     * Приватный маршрут пропал (отключение наушников, `ACTION_AUDIO_BECOMING_NOISY`, маршрут стал неприватным).
+     * Речь [OutputRoute.PRIVATE_ONLY] останавливается сразу (`TextToSpeech.stop()`), не продолжается
+     * и не переключается на другое устройство; `speak` возвращает [SpeakResult.RouteLost] (8.4).
+     * Речь [OutputRoute.ANY] не прерывается (Д9).
+     */
+    fun onPrivateRouteLost() = mainThread.post {
+        val u = current ?: return@post
+        if (u.route == OutputRoute.PRIVATE_ONLY) finish(u, SpeakResult.RouteLost)
     }
 
     /** Останавливает речь и освобождает движок. После вызова объект не используется. */
     fun release() = mainThread.post {
-        current?.let { finish(it, SpeakResult.Failed) }
+        current?.let(::fail)
+        initGeneration++
         initTimer?.cancel()
-        engineState = EngineState.UNAVAILABLE
+        initTimer = null
+        engineState = EngineState.FAILED
         engine.shutdown()
+    }
+
+    private fun startInit() {
+        val generation = ++initGeneration
+        voiceAvailable = null
+        engineState = EngineState.INITIALIZING
+        initTimer?.cancel()
+        initTimer = mainThread.postDelayed(INIT_TIMEOUT_MS) { onInit(generation, false) }
+        engine.init(listener) { ok -> mainThread.post { onInit(generation, ok) } }
+    }
+
+    /** Применяет Выбранный_язык. Смена языка после отказа или тайм-аута запускает инициализацию заново (8.7). */
+    private fun selectLanguage(lang: Language) {
+        if (lang == language) return
+        val tag = ttsLocaleTag(lang) ?: return
+        val first = language == null
+        when (engineState) {
+            EngineState.INITIALIZING -> voiceAvailable = null
+            EngineState.READY -> voiceAvailable = engine.setLanguage(tag)
+            EngineState.FAILED -> if (!first) {
+                engine.shutdown()
+                startInit()
+            }
+        }
+        language = lang
+    }
+
+    private fun onInit(generation: Int, ok: Boolean) {
+        if (generation != initGeneration || engineState != EngineState.INITIALIZING) return
+        initTimer?.cancel()
+        initTimer = null
+        if (ok) {
+            voiceAvailable = language?.let { lang -> ttsLocaleTag(lang)?.let(engine::setLanguage) }
+            engineState = EngineState.READY
+        } else {
+            engineState = EngineState.FAILED
+        }
+        val u = current ?: return
+        if (u.prepared) return
+        if (ok) prepare(u) else fail(u)
     }
 
     private fun begin(u: Utterance) {
         if (!u.cont.isActive) return
-        current?.let { finish(it, SpeakResult.Failed) }
+        current?.let(::fail)
         current = u
         val raw = preferences.current()
         u.params = VoiceParams(VoiceSettings.volume(raw.volumePercent), VoiceSettings.rate(raw.rate))
         u.startTimer = mainThread.postDelayed(START_TIMEOUT_MS) {
             if (!u.started) finish(u, SpeakResult.NotStarted)
         }
-        if (ttsLocaleTag(u.language) == null) return showFallback(u)
+        if (ttsLocaleTag(u.language) == null) return fail(u)
+        selectLanguage(u.language)
         when (engineState) {
             EngineState.READY -> prepare(u)
-            EngineState.UNAVAILABLE -> showFallback(u)
-            EngineState.INITIALIZING -> u.initWaitTimer = mainThread.postDelayed(INIT_WAIT_MS) {
-                if (current === u && !u.prepared) showFallback(u)
+            EngineState.FAILED -> fail(u)
+            // Для PRIVATE_ONLY неготовый движок — сразу тихое уведомление в PrivatePromptOutput (8.9).
+            EngineState.INITIALIZING -> if (u.route == OutputRoute.PRIVATE_ONLY) {
+                fail(u)
+            } else {
+                u.initWaitTimer = mainThread.postDelayed(INIT_WAIT_MS) {
+                    if (current === u && !u.prepared) fail(u)
+                }
             }
         }
-    }
-
-    private fun onInit(ok: Boolean) {
-        if (engineState != EngineState.INITIALIZING) return
-        initTimer?.cancel()
-        initTimer = null
-        engineState = if (ok) EngineState.READY else EngineState.UNAVAILABLE
-        val u = current ?: return
-        if (u.prepared) return
-        if (ok) prepare(u) else showFallback(u)
     }
 
     private fun prepare(u: Utterance) {
         u.prepared = true
         u.initWaitTimer?.cancel()
-        val tag = ttsLocaleTag(u.language) ?: return showFallback(u)
-        if (!engine.setLanguage(tag)) return showFallback(u)
+        if (voiceAvailable != true) return fail(u)
+        if (routeLost(u)) return
         when (focus.request(focusListener)) {
             FocusRequestResult.GRANTED -> {
                 u.focusHeld = true
@@ -184,11 +256,12 @@ class TtsVoiceOutput(
                 u.focusHeld = true
                 u.waitingFocus = true
             }
-            FocusRequestResult.FAILED -> finish(u, SpeakResult.NotStarted)
+            FocusRequestResult.FAILED -> fail(u)
         }
     }
 
     private fun say(u: Utterance) {
+        if (routeLost(u)) return
         val id = "companion-tts-${++nextId}"
         u.chunkId = id
         u.chunkBase = u.resumeFrom
@@ -198,7 +271,14 @@ class TtsVoiceOutput(
             volume = u.params.volumePercent / 100f,
             rate = u.params.rate,
         )
-        if (!accepted && current === u && u.chunkId == id) showFallback(u)
+        if (!accepted && current === u && u.chunkId == id) fail(u)
+    }
+
+    /** Для [OutputRoute.PRIVATE_ONLY] при неприватном маршруте завершает [u] с RouteLost (8.3). */
+    private fun routeLost(u: Utterance): Boolean {
+        if (u.route != OutputRoute.PRIVATE_ONLY || route() is RouteState.Private) return false
+        finish(u, SpeakResult.RouteLost)
+        return true
     }
 
     private fun onChunkStart(id: String) {
@@ -227,20 +307,17 @@ class TtsVoiceOutput(
                 engine.stop()
                 setSpeaking(false)
             }
-            FocusChange.LOSS -> showFallback(u)
+            FocusChange.LOSS -> fail(u)
         }
     }
 
     private fun chunkOwner(id: String): Utterance? = current?.takeIf { it.chunkId == id }
 
-    private fun showFallback(u: Utterance) {
-        if (!finish(u, null)) return
-        // До задач 22.4 и 22.6 уведомление показывает ещё TtsVoiceOutput; затем запасной путь только в PrivatePromptOutput.
-        runCatching { fallback.show(u.text, u.language) }
-        if (u.cont.isActive) u.cont.resume(SpeakResult.Failed)
+    private fun fail(u: Utterance) {
+        finish(u, SpeakResult.Failed)
     }
 
-    /** Завершает [u], если она текущая; [result] `null` — продолжение не возобновляется здесь. */
+    /** Завершает [u], если она текущая; [result] `null` — продолжение не возобновляется (отмена корутины). */
     private fun finish(u: Utterance, result: SpeakResult?): Boolean {
         if (current !== u) return false
         current = null
@@ -262,10 +339,10 @@ class TtsVoiceOutput(
     }
 
     companion object {
-        /** Предел инициализации движка (8.7). */
+        /** Предел инициализации движка после запуска или смены языка (8.7). */
         const val INIT_TIMEOUT_MS = 5_000L
 
-        /** Сколько Подсказка ждёт инициализации: начало речи ≤ 1 с (8.1) или уведомление ≤ 2 с (8.7). */
+        /** Сколько речь [OutputRoute.ANY] ждёт инициализации движка. */
         const val INIT_WAIT_MS = 1_000L
 
         /** Речь не началась за это время — NotStarted (10.13). */
