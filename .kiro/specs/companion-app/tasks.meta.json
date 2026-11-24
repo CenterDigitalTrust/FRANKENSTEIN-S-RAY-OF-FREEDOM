@@ -1659,6 +1659,47 @@
         "executionId": "be83fcdc-b0a1-4f2c-be6c-550ff7b729d0",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795461732836
+      },
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795521805324
+      },
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795523395524
+      }
+    ],
+    "20.9 Реализовать хранилище ответов об аудиоустройствах": [
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795523409001
+      },
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795526533537
+      }
+    ],
+    "22.4 Переработать `TtsVoiceOutput` под маршрут вывода": [
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795526543112
+      },
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795527689550
+      }
+    ],
+    "11.11 Перевести `RiskAgent` на `PromptOutput.deliver`": [
+      {
+        "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795527695380
       }
     ]
   }
