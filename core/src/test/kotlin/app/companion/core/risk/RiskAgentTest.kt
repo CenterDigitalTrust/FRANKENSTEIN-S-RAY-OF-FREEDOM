@@ -120,6 +120,7 @@ private val privateRoute = RouteState.Private(emptyList())
  * [deliverSeconds] — длительность доставки по [FakeClock]: сколько секунд проходит от передачи Подсказки
  * до окончания речи или публикации уведомления.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 private class Harness(val test: TestScope, llm: LlmClient = DisabledLlmClient(), deliverSeconds: Long = 0) {
     val clock = FakeClock()
     val store = InMemorySessionStore()
