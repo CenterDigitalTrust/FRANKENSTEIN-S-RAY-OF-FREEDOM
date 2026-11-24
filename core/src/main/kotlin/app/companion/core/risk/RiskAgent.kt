@@ -16,9 +16,8 @@ import app.companion.core.signs.DangerSignalDetector
 import app.companion.core.signs.KeywordSignSource
 import app.companion.core.signs.SignWindow
 import app.companion.core.speech.DeliveryMode
-import app.companion.core.speech.OutputRoute
-import app.companion.core.speech.SpeakResult
-import app.companion.core.speech.VoiceOutput
+import app.companion.core.speech.DeliveryResult
+import app.companion.core.speech.PromptOutput
 import app.companion.core.time.Clock
 import app.companion.core.time.Timestamp
 import kotlinx.coroutines.CancellationException
@@ -30,10 +29,16 @@ import kotlinx.coroutines.sync.withLock
  *
  * - Нет совпадения — ничего не произносится и не записывается (10.11).
  * - Красный Уровень — без LLM и без ограничений частоты (10.3, 18.9): сразу [EscalationManager.onRed]
- *   и Статическая_подсказка в Voice_Output (≤ 2 с).
+ *   и Статическая_подсказка через [PromptOutput.deliver] (≤ 2 с).
  * - Остальные Уровни — проверка [PromptRateLimiter], текст по Требованию 16 через [PromptSource] (≤ 4 с),
- *   после завершённого произнесения — учёт в ограничителе, запись, Повестка_вечера и
- *   [EscalationManager.afterDelivered].
+ *   доставка через [PromptOutput.deliver], затем учёт в ограничителе, запись, Повестка_вечера и
+ *   [EscalationManager.afterDelivered] с фактическим способом доставки.
+ *
+ * Итоги [DeliveryResult.Spoken] и [DeliveryResult.SilentNotification] обрабатываются одинаково (10.16):
+ * момент окончания речи или публикации уведомления — момент завершения произнесения. К нему применяются
+ * повтор Сценария и лимит в час (10.5, 10.6), запись с `delivery` (10.7), окно команды отклонения (10.10),
+ * Повестка_вечера и Положительные_отклики (10.14, 10.15). [DeliveryResult.NotDelivered] записывается как
+ * «не произнесено», не повторяется и в ограничениях не учитывается (10.13).
  *
  * Расшифровка речи используется только для поиска Признаков и команды отклонения и сразу
  * отбрасывается (6.9): она не сохраняется в полях, не пишется в журнал и не попадает в записи и запросы.
@@ -45,7 +50,7 @@ class RiskAgent(
     private val matcher: ScenarioMatcher,
     private val limiter: PromptRateLimiter,
     private val prompts: PromptSource,
-    private val voice: VoiceOutput,
+    private val output: PromptOutput,
     private val escalation: EscalationManager,
     private val recorder: SessionRecorder,
     private val agenda: AgendaCollector,
@@ -105,8 +110,11 @@ class RiskAgent(
                     prompts.staticPrompt(match, ctx) to TextSource.STATIC
                 }
             }
-            val result = speak(text, ctx.language)
-            if (result == SpeakResult.Completed) onCompleted(match, ctx, text, source) else notSpoken(match, ctx, t0)
+            // Красный: без afterDelivered — оранжевого предложения нет, экран помощи уже показан в onRed (18.4).
+            when (val result = deliver(text, ctx.language)) {
+                is Delivered -> onCompleted(match, ctx, text, source, result)
+                null -> notSpoken(match, ctx, t0)
+            }
             window?.clear()
         } finally {
             mutex.withLock { redBusy = false }
@@ -131,14 +139,12 @@ class RiskAgent(
                 }
                 is PromptOutcome.Speak -> {
                     recordReplacements(outcome)
-                    val result = speak(outcome.text, ctx.language)
-                    if (result == SpeakResult.Completed) {
-                        onCompleted(match, ctx, outcome.text, outcome.source)
-                        // До задачи 11.11 доставкой считается только завершённая речь, поэтому SPOKEN.
-                        // В 11.11 сюда придёт режим из PromptOutput.deliver (речь или Тихое_уведомление_подсказки).
-                        escalation.afterDelivered(match, DeliveryMode.SPOKEN, ctx)
-                    } else {
-                        notSpoken(match, ctx, t0) // 10.13: не учитывается в ограничениях
+                    when (val result = deliver(outcome.text, ctx.language)) {
+                        is Delivered -> {
+                            onCompleted(match, ctx, outcome.text, outcome.source, result)
+                            escalation.afterDelivered(match, result.mode, ctx) // 18.1–18.3
+                        }
+                        null -> notSpoken(match, ctx, t0) // 10.13: не повторяется и не учитывается в ограничениях
                     }
                 }
             }
@@ -147,14 +153,28 @@ class RiskAgent(
         }
     }
 
-    private suspend fun onCompleted(match: Match, ctx: DialogueContext, text: String, source: TextSource) {
-        val at = clock.timestamp()
+    /** Подсказка дошла до Пользователя: речь окончена или Тихое_уведомление_подсказки опубликовано в [at]. */
+    private class Delivered(val at: Timestamp, val mode: DeliveryMode)
+
+    private suspend fun onCompleted(
+        match: Match,
+        ctx: DialogueContext,
+        text: String,
+        source: TextSource,
+        delivered: Delivered,
+    ) {
+        val at = delivered.at
         mutex.withLock {
             limiter.onCompleted(match.scenario.id, match.level, at.toInstant())
             lastSpoken = if (match.level == Level.RED) null else Spoken(match.scenario.id, at)
         }
         val labels = labels(match, ctx.language)
-        record(trigger(match, ctx, at, TriggerOutcome.SPOKEN, text = text, source = source, labels = labels))
+        record(
+            trigger(
+                match, ctx, at, TriggerOutcome.SPOKEN,
+                text = text, source = source, labels = labels, delivery = delivered.mode,
+            ),
+        )
         agenda.onSpoken(match.scenario, scenarioName(match, ctx.language), match.level, labels, at)
     }
 
@@ -173,13 +193,20 @@ class RiskAgent(
         recorder.append(RecordEvent.TriggerDismissed(now, dismissed.scenarioId.value, dismissed.triggerAt))
     }
 
-    private suspend fun speak(text: String, language: Language): SpeakResult = try {
-        // До задачи 11.11 (переход на PromptOutput.deliver) Подсказки идут только в Приватный_аудиовывод (8.3).
-        voice.speak(text, language, OutputRoute.PRIVATE_ONLY)
+    /**
+     * Единственный путь Подсказки к Пользователю (8.1, 8.3). `null` — не доставлена (10.13):
+     * [DeliveryResult.NotDelivered] или исключение реализации [PromptOutput]. Повторной доставки нет.
+     */
+    private suspend fun deliver(text: String, language: Language): Delivered? = try {
+        when (val result = output.deliver(text, language)) {
+            is DeliveryResult.Spoken -> Delivered(result.at, DeliveryMode.SPOKEN)
+            is DeliveryResult.SilentNotification -> Delivered(result.at, DeliveryMode.SILENT_NOTIFICATION)
+            DeliveryResult.NotDelivered -> null
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        SpeakResult.Failed
+        null
     }
 
     private fun isDismissCommand(text: String, ctx: DialogueContext): Boolean =
@@ -199,6 +226,7 @@ class RiskAgent(
         source: TextSource? = null,
         suppression: SuppressionReason? = null,
         labels: List<String> = labels(match, ctx.language),
+        delivery: DeliveryMode? = null,
     ) = TriggerEntry(
         at = at,
         scenarioId = match.scenario.id.value,
@@ -208,6 +236,7 @@ class RiskAgent(
         promptText = text,
         source = source,
         suppression = suppression,
+        delivery = delivery,
     )
 
     private fun labels(match: Match, language: Language): List<String> =
