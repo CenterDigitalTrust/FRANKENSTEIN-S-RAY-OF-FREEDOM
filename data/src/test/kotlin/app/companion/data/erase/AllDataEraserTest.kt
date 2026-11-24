@@ -15,7 +15,10 @@ import app.companion.core.reminder.ReminderLog
 import app.companion.core.retention.RetentionPeriod
 import app.companion.core.time.Timestamp
 import app.companion.data.export.ExportFiles
+import app.companion.core.speech.DeviceAnswer
+import app.companion.core.speech.DeviceKey
 import app.companion.data.settings.ConsentRepository
+import app.companion.data.settings.DataStoreAudioDeviceAnswers
 import app.companion.data.settings.SecretStore
 import app.companion.data.settings.Settings
 import app.companion.data.settings.SettingsRepository
@@ -23,6 +26,10 @@ import app.companion.data.settings.TempPreferences
 import java.io.File
 import java.time.LocalDate
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,6 +56,9 @@ class AllDataEraserTest {
     private lateinit var settings: SettingsRepository
     private lateinit var consent: ConsentRepository
     private lateinit var secrets: SecretStore
+    private lateinit var audioDevices: DataStoreAudioDeviceAnswers
+    private val job = SupervisorJob()
+    private val scope = CoroutineScope(Dispatchers.IO + job)
 
     @Before
     fun setUp() {
@@ -58,10 +68,14 @@ class AllDataEraserTest {
         settings = SettingsRepository(prefs.store)
         consent = ConsentRepository(prefs.store, FakeClock())
         secrets = SecretStore(prefs.store, cipher)
+        audioDevices = DataStoreAudioDeviceAnswers(prefs.store, scope)
     }
 
     @After
-    fun tearDown() = runTest { prefs.close() }
+    fun tearDown() = runTest {
+        job.cancelAndJoin()
+        prefs.close()
+    }
 
     private fun eraser() = AllDataEraser(
         sessions = sessions,
@@ -69,6 +83,7 @@ class AllDataEraserTest {
         exportFiles = { ExportFiles.clear(exportDir) },
         secrets = secrets::clear,
         consent = consent::clear,
+        audioDevices = audioDevices::clear,
         keystoreKeys = { if (keysDeletable) { keysPresent = false; true } else false },
         settings = settings::clear,
     )
@@ -87,6 +102,8 @@ class AllDataEraserTest {
         assertNull(secrets.apiKey())
         assertNull(secrets.contact(ContactRole.CURATOR))
         assertEquals(ConsentState.Initial, consent.current())
+        assertTrue(audioDevices.current().isEmpty())
+        assertTrue(audioDevices.answers.value.isEmpty())
         assertEquals(Settings.Default, settings.current())
         assertNull(settings.current().language)
         assertFalse(keysPresent)
@@ -121,6 +138,7 @@ class AllDataEraserTest {
         assertTrue(sessions.snapshot().isEmpty())
         assertFalse(exportDir.exists())
         assertEquals(TEST_KEY, secrets.apiKey())
+        assertEquals(mapOf(BUDS to DeviceAnswer.PRIVATE), audioDevices.current())
         assertEquals(Language("uk"), settings.current().language)
         assertEquals(RetentionPeriod.DAYS_30, settings.current().retention)
         assertTrue(keysPresent)
@@ -143,9 +161,11 @@ class AllDataEraserTest {
         assertTrue(consent.confirm("v1", Language("uk"), openAi = true, curatorNotify = false))
         settings.setLanguage(Language("uk"))
         settings.setRetention(RetentionPeriod.DAYS_30)
+        audioDevices.set(BUDS, "Buds", DeviceAnswer.PRIVATE)
     }
 
     private companion object {
         const val TEST_KEY = "sk-test-0000"
+        val BUDS = DeviceKey("b".repeat(64))
     }
 }

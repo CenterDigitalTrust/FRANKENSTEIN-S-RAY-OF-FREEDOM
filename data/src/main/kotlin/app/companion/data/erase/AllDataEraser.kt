@@ -5,6 +5,7 @@ import app.companion.core.reminder.ReminderLogStore
 import app.companion.data.crypto.KeystoreKeys
 import app.companion.data.export.RecordExporter
 import app.companion.data.settings.ConsentRepository
+import app.companion.data.settings.DataStoreAudioDeviceAnswers
 import app.companion.data.settings.SecretStore
 import app.companion.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,9 @@ enum class EraseStep {
     /** API_ключ, номера Куратора и Доверенного_лица и ключ шифрования секретов. */
     SECRETS,
     CONSENT,
+
+    /** Ответы «Это наушники или очки?» об аудиоустройствах (8.3). */
+    AUDIO_DEVICES,
 
     /** Ключ шифрования Записей и ключ подписи Итогов_дня в Android Keystore. */
     KEYSTORE_KEYS,
@@ -50,6 +54,7 @@ class AllDataEraser(
     private val exportFiles: suspend () -> Boolean,
     private val secrets: suspend () -> Boolean,
     private val consent: suspend () -> Boolean,
+    private val audioDevices: suspend () -> Boolean,
     private val keystoreKeys: () -> Boolean,
     private val settings: suspend () -> Unit,
 ) {
@@ -60,9 +65,13 @@ class AllDataEraser(
         exporter: RecordExporter,
         secrets: SecretStore,
         consent: ConsentRepository,
+        audioDevices: DataStoreAudioDeviceAnswers,
         keys: KeystoreKeys,
         settings: SettingsRepository,
-    ) : this(sessions, reminderLogs, exporter::clear, secrets::clear, consent::clear, keys::deleteAll, settings::clear)
+    ) : this(
+        sessions, reminderLogs, exporter::clear, secrets::clear, consent::clear, audioDevices::clear,
+        keys::deleteAll, settings::clear,
+    )
 
     /** Удаления не выполняются одновременно, например при двойном нажатии. */
     private val mutex = Mutex()
@@ -87,6 +96,7 @@ class AllDataEraser(
         EraseStep.EXPORT_FILES -> exportFiles()
         EraseStep.SECRETS -> secrets()
         EraseStep.CONSENT -> consent()
+        EraseStep.AUDIO_DEVICES -> audioDevices()
         EraseStep.KEYSTORE_KEYS -> keystoreKeys()
         EraseStep.SETTINGS -> { settings(); true }
     }
