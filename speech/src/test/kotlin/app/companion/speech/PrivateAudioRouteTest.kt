@@ -27,7 +27,7 @@ private val BUDS = outputDevice(OutputKind.BLUETOOTH_CLASSIC, AudioDeviceInfo.TY
 private val USB_STICK = outputDevice(OutputKind.USB_OTHER, AudioDeviceInfo.TYPE_USB_DEVICE, "USB")
 
 /** Маршрут с фейковым источником; [losses] и [questions] — вызовы колбэков. */
-private class Harness(scope: CoroutineScope, initial: Map<DeviceKey, DeviceAnswer> = emptyMap()) {
+private class RouteHarness(scope: CoroutineScope, initial: Map<DeviceKey, DeviceAnswer> = emptyMap()) {
     val main = FakeMainThread()
     val source = FakeAudioRouteSource()
     val answers = InMemoryAudioDeviceAnswers(initial)
@@ -42,7 +42,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "headphones unplugged during a prompt stop it at once and it never moves to the speaker" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             val engine = FakeTtsEngine()
             val focus = FakeAudioFocus()
             val voice = TtsVoiceOutput(engine, focus, { VoiceParams(100, 1f) }, { h.route.current() }, h.main)
@@ -74,7 +74,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "a route device removed without noisy broadcast still ends the prompt" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             val engine = FakeTtsEngine()
             val voice = TtsVoiceOutput(engine, FakeAudioFocus(), { VoiceParams(100, 1f) }, { h.route.current() }, h.main)
             h.onLost = { voice.onPrivateRouteLost() }
@@ -95,7 +95,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "a prompt does not start when the actual route is the speaker although headphones are connected" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             val engine = FakeTtsEngine()
             val voice = TtsVoiceOutput(engine, FakeAudioFocus(), { VoiceParams(100, 1f) }, { h.route.current() }, h.main)
             h.route.start()
@@ -114,7 +114,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "only a Private to NotPrivate transition or loss of a route device counts as a loss" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             h.route.start()
             h.source.listener!!.onDevicesAdded()
             h.losses shouldBe 0
@@ -139,7 +139,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "an unknown device is asked about once per connection and stays not private until answered" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             h.route.start()
             runCurrent()
 
@@ -163,7 +163,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "a device answered earlier is not asked about and follows the answer" {
         runTest {
-            val h = Harness(backgroundScope, mapOf(USB_STICK.key to DeviceAnswer.NOT_PRIVATE))
+            val h = RouteHarness(backgroundScope, mapOf(USB_STICK.key to DeviceAnswer.NOT_PRIVATE))
             h.route.start()
             runCurrent()
             h.source.plug(USB_STICK)
@@ -185,7 +185,7 @@ class PrivateAudioRouteTest : StringSpec({
 
     "call mode is tracked and no callbacks come after stop" {
         runTest {
-            val h = Harness(backgroundScope)
+            val h = RouteHarness(backgroundScope)
             h.route.start()
             h.route.inCall.value shouldBe false
             h.source.call = true
