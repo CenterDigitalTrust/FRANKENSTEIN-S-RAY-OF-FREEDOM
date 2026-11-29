@@ -25,7 +25,7 @@ fun ringerModeOf(mode: Int): RingerMode = when (mode) {
 fun dndActiveOf(filter: Int): Boolean = filter != NotificationManager.INTERRUPTION_FILTER_ALL
 
 /**
- * [SilentPromptNotifier] на системных уведомлениях (заменяет `AndroidFallbackNotifier`; 8.9–8.11, 8.13, 8.14, 10.13).
+ * [SilentPromptNotifier] на системных уведомлениях (8.9–8.11, 8.13, 8.14, 10.13).
  *
  * Состояние устройства — `AudioManager.getRingerMode()`, `NotificationManager.getCurrentInterruptionFilter()` и
  * [LockStateMonitor]; содержимое — `SilentPromptPolicy.spec`; логика публикации и перепубликации —
