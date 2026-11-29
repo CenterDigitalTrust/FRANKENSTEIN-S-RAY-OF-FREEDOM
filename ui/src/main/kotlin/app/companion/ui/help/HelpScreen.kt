@@ -30,7 +30,9 @@ import app.companion.core.escalation.ContactRole
 import app.companion.ui.R
 
 /**
- * Экран помощи (18.3, 18.4, 18.6, 18.8, 18.11). Открывается из heads-up уведомления, сразу при красном Уровне,
+ * Экран помощи (18.3, 18.4, 18.6, 18.8, 18.11, 18.14). Фраза поддержки, не прозвучавшая в Приватный_аудиовывод,
+ * и текст предложения связаться приходят из `:core` готовыми (из `lang/*.json`, после Response_Filter) и
+ * показываются только текстом; экран сам ничего не произносит. Открывается из heads-up уведомления, сразу при красном Уровне,
  * если приложение на переднем плане (конфликт 5), и с главного экрана. [onBack] ведёт на главный экран.
  */
 @Composable
@@ -68,11 +70,17 @@ fun HelpContent(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                stringResource(supportLine(state)),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            // Текст предложения от Escalation_Manager заменяет общую строку оранжевого Уровня, чтобы не повторять её.
+            val offerText = state.offerText.takeIf { state.mode == HelpMode.ORANGE_OFFER }
+            if (offerText == null) {
+                Text(
+                    stringResource(supportLine(state)),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
+            state.supportPhrase?.takeIf { state.mode == HelpMode.RED_HELP }?.let { SupportPhraseCard(it) }
 
             when (state.curator) {
                 CuratorLine.NOT_NOTIFIED -> Card(Modifier.fillMaxWidth()) {
@@ -92,6 +100,14 @@ fun HelpContent(
 
             if (state.buttons.isEmpty()) {
                 Text(stringResource(R.string.help_no_contacts), style = MaterialTheme.typography.bodyLarge)
+            }
+            // На оранжевом Уровне текст предложения стоит прямо над Кнопкой_звонка «Куратор» (18.3).
+            if (offerText != null) {
+                Text(
+                    offerText,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
             state.buttons.forEach { role -> CallButton(role, onCall) }
 
@@ -122,6 +138,21 @@ private fun CallButton(role: ContactRole, onCall: (ContactRole) -> Unit) {
             .semantics { contentDescription = description },
     ) {
         Text(name, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/**
+ * Фраза поддержки красного Уровня текстом, без звука (18.14, Д10). Живая область: программа чтения с экрана
+ * объявляет каждую новую фразу.
+ */
+@Composable
+private fun SupportPhraseCard(text: String) {
+    Card(Modifier.fillMaxWidth()) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
