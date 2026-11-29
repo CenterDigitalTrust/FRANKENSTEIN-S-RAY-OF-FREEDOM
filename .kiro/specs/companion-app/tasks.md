@@ -640,7 +640,7 @@
     - Обновить `AudioRouteMonitorTest` с фейковым источником устройств
     - _Requirements: 5.8, 8.3, 8.4_
 
-  - [ ] 22.6 Заменить `AndroidFallbackNotifier` на `AndroidSilentPromptNotifier`, `PromptChannels` и `LockStateMonitor`
+  - [x] 22.6 Заменить `AndroidFallbackNotifier` на `AndroidSilentPromptNotifier`, `PromptChannels` и `LockStateMonitor`
     - `PromptChannels.ensure(context)`: каналы `prompts` (звук `res/raw/prompt_chime.ogg` около 0,5 с, `USAGE_NOTIFICATION`, вибрация `[0, 300]` мс) и `prompts_quiet` (без звука, вибрация `[0, 300]` мс), оба `IMPORTANCE_HIGH`; `PROMPT_VIBRATION_MS = 300`; добавить файл `prompt_chime.ogg` короче 2 с
     - `LockStateMonitor`: `locked = isKeyguardLocked() || !isInteractive()`, динамические приёмники `ACTION_SCREEN_OFF`, `ACTION_SCREEN_ON`, `ACTION_USER_PRESENT`
     - `AndroidSilentPromptNotifier` реализует `SilentPromptNotifier`: `getRingerMode()`, `getCurrentInterruptionFilter()` и `locked` → `DeviceAlertState` → `SilentPromptPolicy.spec`; `CATEGORY_REMINDER`, `VISIBILITY_PRIVATE` с нейтральной публичной версией, свой id и `setGroup("prompts")`; эффекты `PromptNotificationTracker` при блокировке и разблокировке перепубликуются по `getActiveNotifications()` с `setOnlyAlertOnce(true)` не позднее 1 с; `false`, если уведомления запрещены или канал отключён; без `setBypassDnd` и без разрешения `VIBRATE`
@@ -675,7 +675,7 @@
     - Индикатор ≤ 1 с до захвата, «Пауза» и «Стоп» ≤ 1 с, смахивание завершает сессию, однократный показ напоминания таймером сервиса
     - _Requirements: 4.2, 4.5, 4.6, 4.10, 12.25_
 
-  - [ ] 23.6 Подключить приватный вывод Подсказок в `SensorService`
+  - [x] 23.6 Подключить приватный вывод Подсказок в `SensorService`
     - `SensorServiceDependencies` получает операции приватного вывода без зависимости `:sensors` от `:speech`: создание каналов Подсказок в `onCreate` (`PromptChannels.ensure`), запуск и остановка `PrivateAudioRoute` и `LockStateMonitor` на время Активной_сессии; `LockStateMonitor` работает, пока есть активные уведомления Подсказок
     - `RiskInput` строится из `RiskAgent` с `PrivatePromptOutput`; Подсказки не идут в `VoiceOutput` напрямую
     - Обновить существующие тесты `:sensors` под новые зависимости

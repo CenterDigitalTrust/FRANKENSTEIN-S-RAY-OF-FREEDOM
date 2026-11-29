@@ -1744,6 +1744,35 @@
         "executionId": "1ec5c963-0aa9-47ea-8b57-9931115a53c5",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795971774308
+      },
+      {
+        "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795976618972
+      },
+      {
+        "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795977532002
+      }
+    ],
+    "23.6 Подключить приватный вывод Подсказок в `SensorService`": [
+      {
+        "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795977543097
+      },
+      {
+        "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795978789790
+      }
+    ],
+    "26.10 Показать фразу поддержки и предложение связаться текстом в `HelpScreen`": [
+      {
+        "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795978791197
       }
     ]
   }
