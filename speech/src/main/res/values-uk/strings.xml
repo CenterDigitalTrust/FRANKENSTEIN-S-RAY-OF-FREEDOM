@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_channel_name">Підказки</string>
+    <string name="prompt_channel_description">Підказки Супутника, коли навушники не підключені: короткий звук, вібрація і текст.</string>
+    <string name="prompt_quiet_channel_name">Підказки без звуку</string>
+    <string name="prompt_quiet_channel_description">Підказки Супутника в режимі вібрації або «Не турбувати»: вібрація і текст, без звуку.</string>
+</resources>

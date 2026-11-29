@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Translations: values-uk, values-ru. Names of the prompt notification channels in Android settings.
+     The neutral prompt title itself comes from lang/*.json (promptNotificationTitle). -->
+<resources>
+    <string name="prompt_channel_name">Tips</string>
+    <string name="prompt_channel_description">Tips from Companion when no headphones are connected: a short sound, a vibration and the text.</string>
+    <string name="prompt_quiet_channel_name">Tips without sound</string>
+    <string name="prompt_quiet_channel_description">Tips from Companion in vibrate mode or Do Not Disturb: a vibration and the text, no sound.</string>
+</resources>

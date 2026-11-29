@@ -46,6 +46,12 @@ interface SensorServiceDependencies {
     /** Нажатие на Индикатор открывает Companion_App; null — без перехода. */
     fun contentIntent(context: Context): PendingIntent?
 
+    /**
+     * Создаёт каналы уведомлений Подсказок до первой публикации; вызывается из `SensorService.onCreate`.
+     * `:app` вызывает здесь `PromptChannels.ensure(context)` из `:speech`, от которого `:sensors` не зависит.
+     */
+    fun ensurePromptChannels(context: Context) {}
+
     /** Условия «Начать»: разрешения датчиков, Согласие, разрешение уведомлений (1.4, 2.6, 3.8). */
     suspend fun startConditions(): SessionEvent.Start
 

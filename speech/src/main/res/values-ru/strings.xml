@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_channel_name">Подсказки</string>
+    <string name="prompt_channel_description">Подсказки Спутника, когда наушники не подключены: короткий звук, вибрация и текст.</string>
+    <string name="prompt_quiet_channel_name">Подсказки без звука</string>
+    <string name="prompt_quiet_channel_description">Подсказки Спутника в режиме вибрации или «Не беспокоить»: вибрация и текст, без звука.</string>
+</resources>

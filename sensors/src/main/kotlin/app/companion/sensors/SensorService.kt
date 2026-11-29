@@ -53,6 +53,8 @@ class SensorService : Service(), LifecycleOwner {
         super.onCreate()
         registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         val deps = SensorServiceDependencies.get()
+        // Каналы Тихих_уведомлений_подсказки до первой Подсказки сессии (конфликт 10).
+        deps.ensurePromptChannels(this)
         val main = mainExecutor.asCoroutineDispatcher()
         val appJob = deps.applicationScope.coroutineContext[Job]
         // Кадры анонимизируются и размечаются вне главного потока.

@@ -1,10 +1,5 @@
 package app.companion.speech
 
-import app.companion.core.model.Language
-
-/** Вибрация текстового уведомления вместо речи: в пределах 200–500 мс (8.7). */
-const val FALLBACK_VIBRATION_MS = 300L
-
 /** События синтеза. Могут приходить с любого потока. */
 interface TtsListener {
     fun onStart(utteranceId: String)
@@ -51,12 +46,6 @@ interface AudioFocus {
     fun request(onChange: (FocusChange) -> Unit): FocusRequestResult
 
     fun abandon()
-}
-
-/** Показ Подсказки текстовым уведомлением с вибрацией [FALLBACK_VIBRATION_MS] (8.7, 8.8). */
-fun interface PromptFallbackNotifier {
-    /** `true` — уведомление показано. */
-    fun show(text: String, language: Language): Boolean
 }
 
 /** Громкость в процентах и скорость речи из настроек (8.5); значения обрезаются по `VoiceSettings`. */
