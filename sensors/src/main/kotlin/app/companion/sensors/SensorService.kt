@@ -20,6 +20,8 @@ import app.companion.sensors.session.BatteryPort
 import app.companion.sensors.session.Beeper
 import app.companion.sensors.session.CameraPort
 import app.companion.sensors.session.SessionController
+import app.companion.sensors.session.riskInput
+import app.companion.sensors.session.sessionOutput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,7 +86,10 @@ class SensorService : Service(), LifecycleOwner {
             indicator = SensorIndicator(this, deps),
             beeper = Beeper { beep() },
             recorder = deps.recorder,
-            risk = deps.risk,
+            // Подсказки Risk_Agent идут только через PrivatePromptOutput, не в VoiceOutput напрямую (8.1, 8.3).
+            risk = deps.riskInput(deps.clock, deps::riskAgent),
+            // PrivateAudioRoute и LockStateMonitor на время Активной_сессии (8.4, 8.11, 8.14).
+            privateOutput = deps.sessionOutput(),
             window = deps.signWindow,
             loudness = LoudnessAnalyzer(deps.signConfig.loudness, deps.clock),
             reminders = deps.reminders,

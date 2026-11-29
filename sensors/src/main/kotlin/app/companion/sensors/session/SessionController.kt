@@ -50,6 +50,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   очищаются, обработка фрагментов отменяется, затем закрывается Запись_сессии (3.5, 4.6, 6.11).
  * - Пока сессия идёт (в том числе на Паузе), таймер показывает Вечернее_напоминание через
  *   [SessionReminders.fire] в запланированную минуту, каждый ключ не больше одного раза (12.25).
+ * - Приватный вывод Подсказок ([PrivateOutputPort]: маршрут аудио и слежение за блокировкой) запускается
+ *   после показа Индикатора до включения датчиков и останавливается при завершении сессии
+ *   (8.3, 8.4, 8.11, 8.14).
  */
 class SessionController(
     private val camera: CameraPort,
@@ -59,6 +62,7 @@ class SessionController(
     private val beeper: Beeper,
     private val recorder: SessionRecorder,
     private val risk: RiskInput,
+    private val privateOutput: PrivateOutputPort,
     private val window: SignWindow,
     private val loudness: LoudnessAnalyzer,
     private val reminders: SessionReminders,
@@ -92,6 +96,7 @@ class SessionController(
     private var resumeWatch: Job? = null
     private var lastModel: IndicatorModel? = null
     private val firedReminders = mutableSetOf<ReminderKey>()
+    private var privateOutputStarted = false
 
     init {
         this.scope.launch {
@@ -99,6 +104,7 @@ class SessionController(
                 for (input in inbox) process(input)
             } finally {
                 stopSessionJobs()
+                stopPrivateOutput()
                 job.complete()
             }
         }
@@ -228,6 +234,11 @@ class SessionController(
         val session = SupervisorJob(job)
         sessionJob = session
         val s = CoroutineScope(scope.coroutineContext + session)
+        // Маршрут и блокировка известны до первой Подсказки сессии (8.3, 8.11).
+        if (!privateOutputStarted) {
+            privateOutputStarted = true
+            guarded { privateOutput.start() }
+        }
         guarded { battery.start() }
 
         s.launch { battery.frameRate.collect { guarded { camera.setFrameRate(it) } } }
@@ -268,7 +279,15 @@ class SessionController(
         guarded { speech.stop() }
         guarded { battery.stop() }
         guarded { indicator.remove() }
+        stopPrivateOutput()
         lastModel = null
+    }
+
+    /** Подсказки сессии уже отменены; уведомления Подсказок остаются, блокировку отслеживает их владелец. */
+    private fun stopPrivateOutput() {
+        if (!privateOutputStarted) return
+        privateOutputStarted = false
+        guarded { privateOutput.stop() }
     }
 
     private fun stopSessionJobs() {
