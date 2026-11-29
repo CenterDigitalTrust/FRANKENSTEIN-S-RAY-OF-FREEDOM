@@ -135,12 +135,23 @@ val PRIVATE_ROUTE: RouteState = RouteState.Private(
 /** Маршрут через встроенный динамик. */
 val SPEAKER_ROUTE: RouteState = RouteState.NotPrivate(emptyList())
 
+/** Устройство вывода с ключом из типа, адреса и имени, как у `AndroidAudioRouteSource`. */
+fun outputDevice(kind: OutputKind, type: Int, name: String, address: String? = null) =
+    OutputDevice(kind, DeviceKey.of(type, address, name), name)
+
+/**
+ * Источник устройств-заглушка: [connected] — подключённые выводы, [route] — фактический маршрут речи
+ * (по умолчанию динамик). [plug] и [unplug] меняют оба списка и вызывают колбэки, как `AudioDeviceCallback`.
+ */
 class FakeAudioRouteSource : AudioRouteSource {
-    var headphones = false
+    val speaker = outputDevice(OutputKind.BUILTIN_SPEAKER, 2, "Phone speaker")
+    var connected: List<OutputDevice> = listOf(speaker)
+    var route: List<OutputDevice> = listOf(speaker)
     var call = false
     var listener: AudioRouteSource.Listener? = null
 
-    override fun headphonesConnected() = headphones
+    override fun connectedOutputs() = connected
+    override fun routeDevices() = route
     override fun inCall() = call
     override fun start(listener: AudioRouteSource.Listener) {
         this.listener = listener
@@ -148,5 +159,19 @@ class FakeAudioRouteSource : AudioRouteSource {
 
     override fun stop() {
         listener = null
+    }
+
+    /** Подключает [device], и Android направляет речь в него. */
+    fun plug(device: OutputDevice) {
+        connected = connected + device
+        route = listOf(device)
+        listener?.onDevicesAdded()
+    }
+
+    /** Отключает [device]; маршрут возвращается на динамик. */
+    fun unplug(device: OutputDevice) {
+        connected = connected - device
+        route = listOf(speaker)
+        listener?.onDevicesRemoved(listOf(device))
     }
 }

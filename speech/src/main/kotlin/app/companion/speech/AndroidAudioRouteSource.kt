@@ -9,24 +9,27 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-
-/** Наушники: проводные, USB, Bluetooth и слуховые аппараты (8.3). */
-fun isHeadphoneType(type: Int): Boolean = type in HEADPHONE_TYPES
+import app.companion.core.speech.DeviceKey
+import app.companion.core.speech.OutputDevice
 
 /** Режимы `AudioManager`, означающие разговор (5.8). */
 fun isCallMode(mode: Int): Boolean = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
 
-private val HEADPHONE_TYPES = setOf(
-    AudioDeviceInfo.TYPE_WIRED_HEADSET,
-    AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-    AudioDeviceInfo.TYPE_USB_HEADSET,
-    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-    AudioDeviceInfo.TYPE_BLE_HEADSET,
-    AudioDeviceInfo.TYPE_HEARING_AID,
-)
+/**
+ * [OutputDevice] из `AudioDeviceInfo`: вид по [AudioDeviceKinds], ключ из `getType()`, `getAddress()` и
+ * `getProductName()` (конфликт 8). Имя только для показа; пустое, если система его не сообщила.
+ */
+internal fun AudioDeviceInfo.toOutputDevice(): OutputDevice {
+    val name = productName?.toString()?.trim().orEmpty()
+    return OutputDevice(AudioDeviceKinds.kind(type), DeviceKey.of(type, address, name), name)
+}
 
-/** [AudioRouteSource] на `AudioManager`: колбэки устройств, `ACTION_AUDIO_BECOMING_NOISY`, смена режима. */
+/**
+ * [AudioRouteSource] на `AudioManager` (API 33): подключённые выводы `getDevices(GET_DEVICES_OUTPUTS)`,
+ * фактический маршрут речи `getAudioDevicesForAttributes(USAGE_ASSISTANT, CONTENT_TYPE_SPEECH)`,
+ * `AudioDeviceCallback`, `ACTION_AUDIO_BECOMING_NOISY` и смена аудиорежима. Разрешений не требует:
+ * класс Bluetooth не читается, `BLUETOOTH_CONNECT` и `READ_PHONE_STATE` не нужны.
+ */
 internal class AndroidAudioRouteSource(context: Context) : AudioRouteSource {
     private val appContext = context.applicationContext
     private val audio = appContext.getSystemService(AudioManager::class.java)
@@ -35,11 +38,12 @@ internal class AndroidAudioRouteSource(context: Context) : AudioRouteSource {
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-            listener?.onDevicesChanged()
+            listener?.onDevicesAdded()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-            listener?.onDevicesChanged()
+            val removed = removedDevices.orEmpty().filter { it.isSink }.map { it.toOutputDevice() }
+            listener?.onDevicesRemoved(removed)
         }
     }
 
@@ -51,8 +55,11 @@ internal class AndroidAudioRouteSource(context: Context) : AudioRouteSource {
 
     private val modeListener = AudioManager.OnModeChangedListener { listener?.onModeChanged() }
 
-    override fun headphonesConnected(): Boolean =
-        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { isHeadphoneType(it.type) }
+    override fun connectedOutputs(): List<OutputDevice> =
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.toOutputDevice() }
+
+    override fun routeDevices(): List<OutputDevice> =
+        audio.getAudioDevicesForAttributes(VOICE_ATTRIBUTES).map { it.toOutputDevice() }
 
     override fun inCall(): Boolean = isCallMode(audio.mode)
 
