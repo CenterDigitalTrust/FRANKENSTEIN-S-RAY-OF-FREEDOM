@@ -1,7 +1,9 @@
 package app.companion.speech
 
 import app.companion.core.speech.DeviceKey
+import app.companion.core.speech.NotifyEffect
 import app.companion.core.speech.OutputDevice
+import app.companion.core.speech.PromptChannel
 import app.companion.core.speech.OutputKind
 import app.companion.core.speech.RouteState
 
@@ -173,5 +175,58 @@ class FakeAudioRouteSource : AudioRouteSource {
         connected = connected - device
         route = listOf(speaker)
         listener?.onDevicesRemoved(listOf(device))
+    }
+}
+
+/**
+ * Системные уведомления-заглушка: [posted] — все публикации по порядку, [active] — id, которые «показаны».
+ * Опубликованный id становится активным сразу, если [visibleAtOnce]; [dismiss] имитирует смахивание.
+ */
+class FakePromptSink : PromptNotificationSink {
+    var enabled = true
+    val disabledChannels = mutableSetOf<PromptChannel>()
+    var rejectPost = false
+    var visibleAtOnce = true
+    val posted = mutableListOf<NotifyEffect>()
+    val active = mutableSetOf<Int>()
+
+    override fun canPost(channel: PromptChannel) = enabled && channel !in disabledChannels
+
+    override fun post(effect: NotifyEffect): Boolean {
+        if (rejectPost) return false
+        posted += effect
+        if (visibleAtOnce) active += effect.id
+        return true
+    }
+
+    override fun activeIds(): Set<Int> = active.toSet()
+
+    fun dismiss(id: Int) {
+        active -= id
+    }
+}
+
+/** Блокировка-заглушка: [locked] читается как `lockedNow()`, [change] меняет состояние и вызывает колбэк. */
+class FakeLockWatch(var locked: Boolean = false) : LockWatch {
+    var listener: ((Boolean) -> Unit)? = null
+    var starts = 0
+    var stops = 0
+    val watching: Boolean get() = listener != null
+
+    override fun lockedNow() = locked
+
+    override fun start(onChange: (locked: Boolean) -> Unit) {
+        starts++
+        listener = onChange
+    }
+
+    override fun stop() {
+        if (listener != null) stops++
+        listener = null
+    }
+
+    fun change(locked: Boolean) {
+        this.locked = locked
+        listener?.invoke(locked)
     }
 }
