@@ -60,7 +60,10 @@ class SilentPromptPublisher(
         val channel = SilentPromptPolicy.spec(text, neutralTitle(language), state, alert = true).channel
         if (!sink.canPost(channel)) return@synchronized stopIfIdle(false)
         val effect = tracker.onPost(text, state)
-        if (!sink.post(effect)) return@synchronized stopIfIdle(false)
+        if (!sink.post(effect)) {
+            tracker.forget(effect.id)
+            return@synchronized stopIfIdle(false)
+        }
         recent[effect.id] = now()
         val lockedNow = lock.lockedNow()
         if (lockedNow != state.locked) relockLocked(lockedNow)

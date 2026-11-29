@@ -44,6 +44,12 @@ class PromptNotificationTracker(
         return texts.map { (id, text) -> NotifyEffect(id, SilentPromptPolicy.spec(text, title, state, alert = false)) }
     }
 
+    /** Забывает текст [id]: система отказала в публикации, и уведомления под этим id нет (10.13). */
+    @Synchronized
+    fun forget(id: Int) {
+        texts.remove(id)
+    }
+
     /** Id, для которых в памяти есть текст (для проверок и для регистрации приёмников блокировки). */
     @Synchronized
     fun trackedIds(): Set<Int> = texts.keys.toSet()

@@ -24,7 +24,7 @@ private val TITLES = mapOf(
 )
 
 /** Публикатор с фейковыми уведомлениями, блокировкой, режимом звука и часами. */
-private class Harness(locked: Boolean = false) {
+private class PublisherHarness(locked: Boolean = false) {
     val sink = FakePromptSink()
     val lock = FakeLockWatch(locked)
     var ringer = RingerMode.NORMAL
@@ -43,7 +43,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "channel follows ringer mode and Do Not Disturb (8.9, 8.10, 8.13)" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.publisher.show("Сделай паузу.", Language.RU) shouldBe true
             h.ringer = RingerMode.VIBRATE
             h.publisher.show("Позвони другу.", Language.RU) shouldBe true
@@ -74,7 +74,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "unlocked device shows the full text under the neutral title of the selected language" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.publisher.show("Зроби паузу.", Language.UK) shouldBe true
             val spec = h.sink.posted.single().spec
             spec.title shouldBe "Підказка від Супутника"
@@ -85,7 +85,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "locked device gets only the neutral title, and unlock re-posts the full text without a second alert (8.11, 8.14)" {
         runTest {
-            val h = Harness(locked = true)
+            val h = PublisherHarness(locked = true)
             h.publisher.show("Сделай паузу.", Language.RU) shouldBe true
             val first = h.sink.posted.single()
             first.spec.text shouldBe null
@@ -105,7 +105,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "screen off hides the text of every active prompt; dismissed prompts are not posted again" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.publisher.show("Первая.", Language.RU)
             h.publisher.show("Вторая.", Language.RU)
             val (a, b) = h.sink.posted.map { it.id }
@@ -127,7 +127,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "a prompt posted just before locking is hidden even if the system does not list it as active yet" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.sink.visibleAtOnce = false
             h.publisher.show("Сделай паузу.", Language.RU)
             val id = h.sink.posted.single().id
@@ -140,7 +140,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "locking while the prompt is being posted re-posts it at once without text" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             // Состояние прочитано незаблокированным, но к концу публикации экран уже выключен.
             val publisher = SilentPromptPublisher(
                 sink = h.sink,
@@ -160,7 +160,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "blocked notifications, a disabled channel or a refused post return false and leave nothing behind (10.13)" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.sink.enabled = false
             h.publisher.show("Сделай паузу.", Language.RU) shouldBe false
 
@@ -172,7 +172,7 @@ class SilentPromptPublisherTest : StringSpec({
             h.publisher.show("Позвони другу.", Language.RU) shouldBe true
             h.sink.posted.single().spec.channel shouldBe PromptChannel.PROMPTS_QUIET
 
-            val fresh = Harness()
+            val fresh = PublisherHarness()
             fresh.sink.rejectPost = true
             fresh.publisher.show("Сделай паузу.", Language.RU) shouldBe false
             fresh.publisher.trackedIds().shouldBeEmpty()
@@ -182,7 +182,7 @@ class SilentPromptPublisherTest : StringSpec({
 
     "lock receivers run while prompts are shown and stop when none is left" {
         runTest {
-            val h = Harness()
+            val h = PublisherHarness()
             h.lock.watching shouldBe false
             h.publisher.show("Сделай паузу.", Language.RU)
             h.lock.watching shouldBe true
