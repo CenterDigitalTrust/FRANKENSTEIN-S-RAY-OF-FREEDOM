@@ -43,6 +43,13 @@ data class HelpUiState(
     val feelsBetter: Boolean = false,
     /** Показывать кнопку «Мне лучше» (только красный Уровень, 18.8). */
     val showFeelsBetter: Boolean = false,
+    /**
+     * Последняя фраза поддержки красного Уровня, показанная текстом, потому что она не прозвучала
+     * в Приватный_аудиовывод (18.14, Д10). Текст из `lang/*.json`, уже прошедший Response_Filter.
+     */
+    val supportPhrase: String? = null,
+    /** Предложение связаться с Куратором текстом на оранжевом Уровне (18.3); null — оно звучит голосом. */
+    val offerText: String? = null,
 )
 
 /**
@@ -62,13 +69,37 @@ class HelpController : HelpUi {
     override val userFeelsBetter: Flow<Unit> = feelsBetterEvents.asSharedFlow()
     override val dialedRoles: Flow<ContactRole> = dialEvents.asSharedFlow()
 
-    /** [offerText] пока не попадает в состояние экрана: показ текста предложения — задача 26.10. */
+    /**
+     * Оранжевый Уровень (18.3). [offerText] ≠ null — предложение связаться показывается текстом рядом с кнопкой
+     * «Куратор». После оборванного голосового предложения `EscalationManager` вызывает метод второй раз с текстом:
+     * состояние просто обновляется. Открытый экран красного Уровня оранжевое предложение не заменяет:
+     * на нём уже есть кнопка «Куратор» и остальные Кнопки_звонка.
+     */
     override fun showOrangeOffer(buttons: Set<ContactRole>, offerText: String?) {
-        mutableState.value = HelpUiState(mode = HelpMode.ORANGE_OFFER, buttons = ordered(buttons))
+        mutableState.update { current ->
+            if (current.mode == HelpMode.RED_HELP) {
+                current
+            } else {
+                HelpUiState(
+                    mode = HelpMode.ORANGE_OFFER,
+                    buttons = ordered(buttons),
+                    offerText = offerText?.takeIf { it.isNotBlank() },
+                )
+            }
+        }
     }
 
-    /** Показ фразы поддержки текстом на экране помощи — задача 26.10; здесь пока ничего (18.14). */
-    override fun showSupportPhrase(text: String) = Unit
+    /**
+     * Фраза поддержки текстом, без звука (18.14, Д10). Хранится только последняя фраза. Вне экрана
+     * красного Уровня (например, Пользователь уже закрыл экран) фраза не сохраняется, чтобы не появиться
+     * при следующем открытии экрана без эскалации.
+     */
+    override fun showSupportPhrase(text: String) {
+        if (text.isBlank()) return
+        mutableState.update { current ->
+            if (current.mode == HelpMode.RED_HELP) current.copy(supportPhrase = text) else current
+        }
+    }
 
     override fun showRedHelp(buttons: Set<ContactRole>, curatorStatus: CuratorNotifyStatus?) {
         mutableState.value = HelpUiState(
