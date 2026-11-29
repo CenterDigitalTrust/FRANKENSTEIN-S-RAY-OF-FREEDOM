@@ -148,6 +148,87 @@ class HelpViewModelTest : FunSpec({
         f.vm.state.value.buttons shouldContainExactly ContactRole.entries
     }
 
+    test("red level: support phrase shown as text keeps only the last phrase") {
+        val f = Fixture(all)
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), CuratorNotifyStatus.NOT_ENABLED)
+        f.vm.state.value.supportPhrase shouldBe null
+
+        f.controller.showSupportPhrase("I am here with you.")
+        f.controller.showSupportPhrase("Breathe slowly.")
+
+        val s = f.vm.state.value
+        s.supportPhrase shouldBe "Breathe slowly."
+        s.mode shouldBe HelpMode.RED_HELP
+        s.buttons shouldContainExactly listOf(ContactRole.CURATOR)
+    }
+
+    test("support phrase stays after 'I feel better' and the curator line update") {
+        val f = Fixture(all)
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), null)
+        f.controller.showSupportPhrase("I am here with you.")
+        f.controller.showCuratorNotNotified()
+        f.vm.onFeelsBetter()
+        f.vm.state.value.supportPhrase shouldBe "I am here with you."
+        f.vm.state.value.curator shouldBe CuratorLine.NOT_NOTIFIED
+    }
+
+    test("support phrase outside the red help screen is not kept") {
+        val f = Fixture(all)
+        f.controller.showSupportPhrase("I am here with you.")
+        f.vm.state.value.supportPhrase shouldBe null
+
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), null)
+        f.controller.showSupportPhrase("I am here with you.")
+        f.vm.onClose()
+        f.controller.showSupportPhrase("Breathe slowly.")
+        f.vm.state.value.mode shouldBe HelpMode.NONE
+        f.vm.state.value.supportPhrase shouldBe null
+    }
+
+    test("new red level starts without the previous support phrase") {
+        val f = Fixture(all)
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), null)
+        f.controller.showSupportPhrase("I am here with you.")
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), null)
+        f.vm.state.value.supportPhrase shouldBe null
+    }
+
+    test("orange offer keeps the offer text; null when the offer is spoken") {
+        val f = Fixture(all)
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), "You can call your curator.")
+        f.vm.state.value.offerText shouldBe "You can call your curator."
+
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), null)
+        f.vm.state.value.offerText shouldBe null
+    }
+
+    test("second orange call after a cut-off voice offer only updates the text") {
+        val f = Fixture(all)
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), null)
+        val before = f.vm.state.value
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), "You can call your curator.")
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), "You can call your curator.")
+        f.vm.state.value shouldBe before.copy(offerText = "You can call your curator.")
+    }
+
+    test("orange offer does not replace an open red help screen") {
+        val f = Fixture(all)
+        f.controller.showRedHelp(ContactRole.entries.toSet(), CuratorNotifyStatus.NOT_ENABLED)
+        f.controller.showSupportPhrase("I am here with you.")
+        val red = f.vm.state.value
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), "You can call your curator.")
+        f.vm.state.value shouldBe red
+    }
+
+    test("blank texts are not shown") {
+        val f = Fixture(all)
+        f.controller.showOrangeOffer(setOf(ContactRole.CURATOR), "  ")
+        f.vm.state.value.offerText shouldBe null
+        f.controller.showRedHelp(setOf(ContactRole.CURATOR), null)
+        f.controller.showSupportPhrase(" ")
+        f.vm.state.value.supportPhrase shouldBe null
+    }
+
     test("UI state never contains phone numbers") {
         val f = Fixture(all)
         val states = buildList {
