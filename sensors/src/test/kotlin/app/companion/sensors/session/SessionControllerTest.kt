@@ -34,7 +34,8 @@ class SessionControllerTest : FunSpec({
             rig.send(ServiceCommand.Start)
 
             rig.controller.state.value shouldBe SessionState.Running(camera = true, mic = true)
-            rig.log.take(4) shouldContainExactly listOf("indicator.show", "record.open", "camera.start", "mic.start")
+            rig.log.take(5) shouldContainExactly
+                listOf("indicator.show", "private.start", "record.open", "camera.start", "mic.start")
             rig.indicator.models.first().actions shouldContainExactly listOf(IndicatorAction.PAUSE, IndicatorAction.STOP)
             rig.battery.running shouldBe true
         }
@@ -221,6 +222,51 @@ class SessionControllerTest : FunSpec({
             rig.reminders.nextPlanned.value = ReminderKeyAt(key, START.plusSeconds(60))
             rig.advance(60_000)
             rig.reminders.fired shouldContainExactly listOf(key)
+        }
+    }
+
+    test("private output runs for the whole session, through pause, and stops once at the end") {
+        runTest {
+            val rig = Rig(this)
+            rig.send(ServiceCommand.Start)
+            rig.privateOutput.running shouldBe true
+
+            rig.send(ServiceCommand.Pause)
+            rig.privateOutput.running shouldBe true
+            rig.send(ServiceCommand.Resume)
+
+            rig.send(ServiceCommand.Stop)
+            rig.privateOutput.running shouldBe false
+            rig.log.count { it == "private.start" } shouldBe 1
+            rig.log.count { it == "private.stop" } shouldBe 1
+            // Датчики выключены и Индикатор убран раньше, чем остановлен маршрут.
+            (rig.log.indexOf("indicator.remove") < rig.log.indexOf("private.stop")) shouldBe true
+
+            rig.controller.shutdown()
+            rig.test.testScheduler.runCurrent()
+            rig.log.count { it == "private.stop" } shouldBe 1
+        }
+    }
+
+    test("private output is not started without a visible indicator") {
+        runTest {
+            val rig = Rig(this)
+            rig.indicator.allowed = false
+            rig.send(ServiceCommand.Start)
+
+            rig.log shouldNotContain "private.start"
+        }
+    }
+
+    test("system stop stops the private output") {
+        runTest {
+            val rig = Rig(this)
+            rig.send(ServiceCommand.Start)
+            rig.controller.shutdown()
+            rig.test.testScheduler.runCurrent()
+
+            rig.privateOutput.running shouldBe false
+            rig.log.count { it == "private.stop" } shouldBe 1
         }
     }
 

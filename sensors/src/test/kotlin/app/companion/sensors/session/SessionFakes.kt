@@ -110,6 +110,18 @@ internal class FakeRisk : RiskInput {
     }
 }
 
+internal class FakePrivateOutput(private val log: MutableList<String>) : PrivateOutputPort {
+    var running = false
+    override fun start() {
+        log += "private.start"
+        running = true
+    }
+    override fun stop() {
+        log += "private.stop"
+        running = false
+    }
+}
+
 internal class FakeReminders : SessionReminders {
     override val nextPlanned = MutableStateFlow<ReminderKeyAt?>(null)
     val fired = mutableListOf<ReminderKey>()
@@ -155,6 +167,7 @@ internal class Rig(val test: TestScope) {
     val indicator = FakeIndicator(log)
     val store = FakeStore(log)
     val risk = FakeRisk()
+    val privateOutput = FakePrivateOutput(log)
     val reminders = FakeReminders()
     val window = SignWindow(clock = clock)
     val messages = mutableListOf<Pair<SessionMessage, Sensor?>>()
@@ -170,6 +183,7 @@ internal class Rig(val test: TestScope) {
         beeper = { beeps++ },
         recorder = SessionRecorder(store, clock, sleeper = {}, newId = { RecordId("r1") }),
         risk = risk,
+        privateOutput = privateOutput,
         window = window,
         loudness = LoudnessAnalyzer(LoudnessConfig(LOUD, thresholdDb = 70f, minDurationMs = 0), clock),
         reminders = reminders,
