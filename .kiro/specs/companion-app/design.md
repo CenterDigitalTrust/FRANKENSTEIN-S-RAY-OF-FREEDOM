@@ -79,6 +79,7 @@ Room хранит в открытом виде только служебные �
 - **ОД2 (решено).** Вечернее_напоминание работает как будильник с `SCHEDULE_EXACT_ALARM`, отложениями и Журналом_напоминаний (конфликт 6, Требования 12.1, 12.19–12.25). Остаётся ограничение: без `RECEIVE_BOOT_COMPLETED` напоминание после перезагрузки восстанавливается только при открытии Companion_App.
 - **ОД3.** Тексты Документа_предметной_области для S01, S03–S13 содержат три предложения или несколько действий и не проходят Требования 9.1 и 23.1. Встроенная библиотека содержит сокращённые черновые тексты (статус «черновик»), которые должен отредактировать психолог (О6).
 - **ОД4.** О1 (модель): по умолчанию в настройках предлагается идентификатор `gpt-4o-mini`, запросы отправляются с `store: false`. Окончательный выбор за владельцем ключа.
+- **ОД7 (решение Пользователя). Защита входа отложена.** Защита входа отпечатком или PIN-кодом не входит в версию для хакатона (Д12 требований): `BiometricPrompt`, блокировка после 30 с в фоне, экран блокировки и переключатель «Защита входа» в настройках не реализуются. Данные остаются зашифрованными ключом Keystore (15.1). Экран «записи нельзя прочитать» с предложением «Удалить все данные» при недоступном ключе остаётся (15.11). Если защиту входа вернут, план прежний: `BiometricPrompt` с `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` и `ProcessLifecycleOwner` для отсчёта 30 с в фоне.
 
 ## Architecture
 
@@ -1596,11 +1597,12 @@ object RecordInvariants { fun violations(record: SessionRecord): List<String> } 
 
 - `EncryptedSessionStore` — Room-таблица `records(id TEXT PK, kind TEXT, started_at INTEGER, ended_at INTEGER, status TEXT, payload BLOB, iv BLOB)`. `payload = AES-GCM(RecordCodec.encode(record))`, ключ `companion_records_aes` в Android Keystore (`setUserAuthenticationRequired(false)`, чтобы фоновый сервис мог писать). Сохранение — одна транзакция `@Upsert`, частичных записей нет (14.9). `KeyPermanentlyInvalidatedException` или `UnrecoverableKeyException` → `KEY_UNAVAILABLE` → экран 15.11.
 - `OpenRecordJournal` — таблица `open_events(record_id, seq, payload, iv)`: каждое событие открытой записи шифруется и добавляется сразу. При закрытии записи журнал удаляется в той же транзакции. При запуске `closeOpenRecordsAfterCrash` собирает запись из журнала, ставит время окончания = время последнего события и отметку «прервано системой» (5.5, 14.10).
-- `SettingsRepository` — DataStore: язык, форма обращения, время вечера, громкость и скорость, срок хранения, текстовый режим, защита входа, модель OpenAI, согласия с временем. `SecretStore` — API_ключ и контакты, зашифрованные AES-GCM отдельным ключом Keystore, в DataStore как Base64.
+- `SettingsRepository` — DataStore: язык, форма обращения, время вечера, громкость и скорость, срок хранения, текстовый режим, модель OpenAI, согласия с временем. `SecretStore` — API_ключ и контакты, зашифрованные AES-GCM отдельным ключом Keystore, в DataStore как Base64.
 - `RecordExporter` — JSON-файл в `cacheDir/export/` через `FileProvider`, `Intent.ACTION_SEND` с `createChooser` (15.7). Содержит выбранные записи, хеши, подписи и открытый ключ (X.509 SubjectPublicKeyInfo, Base64). API_ключа в модели записи нет, поэтому он не может попасть в экспорт.
 - `EncryptedReminderLogStore` — реализация `ReminderLogStore` на двух таблицах Room. `reminder_logs(day TEXT PK, zone_id TEXT, payload BLOB, iv BLOB)`: `payload = AES-GCM(ReminderLog)` тем же ключом `companion_records_aes`. `reminder_claims(day TEXT, ordinal INTEGER, PRIMARY KEY(day, ordinal))`: открытая таблица без содержимого; `claimShow` — `INSERT OR IGNORE`, результат «вставлено» означает, что показ занят впервые (12.25). Claim вставляется отдельной короткой транзакцией до показа уведомления, журнал обновляется после показа; если вставка claim не удалась из-за ошибки хранилища, `ReminderController` показывает напоминание по состоянию в памяти под `Mutex`, чтобы сбой хранилища не отменял напоминание. Журнал_напоминаний хранится отдельно от Записей_сессий, подчиняется сроку хранения (15.8) и «Удалить все данные» (15.6) и исключён из резервного копирования вместе с базой (15.2).
 - `RetentionWorker` — WorkManager, раз в 24 ч, плюс вызов при запуске (15.8); удаляет и Записи_сессий, и Журналы_напоминаний старше срока.
-- Защита входа (15.3): `BiometricPrompt` с `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`; `ProcessLifecycleOwner` отслеживает > 30 с в фоне.
+- Защита входа (15.3, 15.10) отложена (ОД7): `BiometricPrompt`, блокировки после 30 с в фоне и экрана блокировки в этой версии нет, Записи_сессий открываются без проверки биометрии или PIN-кода.
+- `KeyUnavailableScreen` (15.11): если `EncryptedSessionStore` вернул `KEY_UNAVAILABLE`, `MainActivity` вместо списка записей показывает экран «Сохранённые записи нельзя прочитать» с кнопкой «Удалить все данные» (диалог подтверждения 15.6). До подтверждения записи не удаляются.
 
 ### Подпись Итога_дня
 
@@ -1941,7 +1943,7 @@ data class Settings(
     val eveningTime: LocalTime /* Время_вечернего_диалога, по умолчанию 21:00 */, val exactAlarmRationaleShown: Boolean,
     val textMode: Boolean,
     val ttsVolumePercent: Int /* 0..100, шаг 10 */, val ttsRate: Float /* 0.5..2.0, шаг 0.1 */,
-    val retentionDays: Int? /* 7 | 30 | 90 | null */, val appLock: Boolean,
+    val retentionDays: Int? /* 7 | 30 | 90 | null */,   // поля appLock нет: защита входа отложена (ОД7)
     val openAiModel: String /* по умолчанию "gpt-4o-mini" */, val apiKeyState: ApiKeyState,
 )
 enum class ApiKeyState { ABSENT, PRESENT, INVALID }
@@ -2474,7 +2476,7 @@ API_ключ, номера Куратора и Доверенного_лица �
 | Сохранение вечера или плана | `SaveResult.Failed` | содержимое остаётся в памяти, кнопка «Повторить» | 12.16, 13.10 |
 | Аварийное завершение | открытые записи в `open_events` при запуске | закрытие по последнему событию, уведомление о новой сессии ≤ 5 с | 5.5, 14.10 |
 | Ключ Keystore недействителен | `KeyPermanentlyInvalidatedException`, `AEADBadTagException` | сообщение, предложение «Удалить все данные», без автоудаления | 15.11 |
-| Биометрия | `onAuthenticationError` | экран блокировки с повтором, данные не показываются | 15.10 |
+| Защита входа | отложена (ОД7) | проверки биометрии и экрана блокировки в этой версии нет | 15.3, 15.10 |
 | Подпись | исключение `Signature` | сообщение, Итог_дня с отметкой «без подписи» | 21.5 |
 | Нет разрешения на Точный_будильник | `canScheduleExactAlarms() == false`, `SecurityException` при `setExactAndAllowWhileIdle` | неточный будильник `setAndAllowWhileIdle`, предупреждение в настройках; при первой настройке — экран пояснения | 12.23, 12.24 |
 | Разрешение на Точный_будильник отозвано | Android отменяет точные будильники приложения | при следующем `replan()` (запуск процесса) — неточный будильник и предупреждение; при повторной выдаче `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → `replan()` с точным будильником | 12.24 |

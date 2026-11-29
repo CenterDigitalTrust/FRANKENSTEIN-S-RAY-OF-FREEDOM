@@ -1700,6 +1700,50 @@
         "executionId": "7c575964-c219-4ee7-9f64-7b7484b5e95a",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795527695380
+      },
+      {
+        "executionId": "efc21ed7-a791-4f4b-b1aa-43c12862bfce",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795678816348
+      },
+      {
+        "executionId": "913c66c6-8b81-41c4-9699-d520a94cc4d9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795967412777
+      },
+      {
+        "executionId": "913c66c6-8b81-41c4-9699-d520a94cc4d9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795968035085
+      }
+    ],
+    "22.5 Переработать `AudioRouteMonitor` в `PrivateAudioRoute`": [
+      {
+        "executionId": "913c66c6-8b81-41c4-9699-d520a94cc4d9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795968036387
+      },
+      {
+        "executionId": "913c66c6-8b81-41c4-9699-d520a94cc4d9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795969100298
+      }
+    ],
+    "22.6 Заменить `AndroidFallbackNotifier` на `AndroidSilentPromptNotifier`, `PromptChannels` и `LockStateMonitor`": [
+      {
+        "executionId": "913c66c6-8b81-41c4-9699-d520a94cc4d9",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795969102998
+      },
+      {
+        "executionId": "b1f182eb-0d3d-4035-bcbb-656e4d141579",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795971641589
+      },
+      {
+        "executionId": "1ec5c963-0aa9-47ea-8b57-9931115a53c5",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1795971774308
       }
     ]
   }
