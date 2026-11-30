@@ -197,11 +197,9 @@ class SettingsViewModel(
 
     fun onRateChange(rate: Float) = launchSave { preferences.setVoiceRate(rate) }
 
-    // --- Хранение и защита входа (15.3, 15.8) ---
+    // --- Хранение (15.8). Защиты входа в этой версии нет (Д12, ОД7) ---
 
     fun onRetentionChange(period: RetentionPeriod) = launchSave { preferences.setRetention(period) }
-
-    fun onAppLockChange(enabled: Boolean) = launchSave { preferences.setAppLock(enabled) }
 
     // --- API_ключ и модель (16.2, 16.3, 16.9, 16.10) ---
 

@@ -55,7 +55,6 @@ private class MemoryPreferences : SettingsPreferences {
     override suspend fun setVoiceRate(rate: Float): Float =
         VoiceSettings.rate(rate).also { r -> put { it.copy(ttsRate = r) } }
     override suspend fun setRetention(period: RetentionPeriod) = put { it.copy(retention = period) }
-    override suspend fun setAppLock(enabled: Boolean) = put { it.copy(appLock = enabled) }
     override suspend fun setOpenAiModel(model: String) =
         put { it.copy(openAiModel = model.ifBlank { SettingsValues.DEFAULT_OPENAI_MODEL }) }
     override suspend fun setEveningTime(time: LocalTime) = put { it.copy(eveningTime = time) }

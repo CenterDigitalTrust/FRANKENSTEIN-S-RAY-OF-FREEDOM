@@ -34,7 +34,6 @@ data class SettingsValues(
     val ttsVolumePercent: Int = VoiceSettings.DEFAULT_VOLUME,
     val ttsRate: Float = VoiceSettings.DEFAULT_RATE,
     val retention: RetentionPeriod = RetentionPeriod.NONE,
-    val appLock: Boolean = false,
     val openAiModel: String = DEFAULT_OPENAI_MODEL,
 ) {
     companion object {
@@ -60,7 +59,6 @@ interface SettingsPreferences {
     /** Возвращает сохранённую скорость, приведённую к диапазону 0,5..2,0 и шагу 0,1 (8.5). */
     suspend fun setVoiceRate(rate: Float): Float
     suspend fun setRetention(period: RetentionPeriod)
-    suspend fun setAppLock(enabled: Boolean)
 
     /** Пустое значение возвращает модель по умолчанию `gpt-4o-mini` (16.10). */
     suspend fun setOpenAiModel(model: String)

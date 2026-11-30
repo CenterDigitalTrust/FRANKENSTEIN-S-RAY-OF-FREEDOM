@@ -259,8 +259,6 @@
     <string name="settings_retention_30">30 дней</string>
     <string name="settings_retention_90">90 дней</string>
     <string name="settings_retention_info">Более старые записи удаляются автоматически при запуске приложения и затем раз в сутки.</string>
-    <string name="settings_app_lock">Защита входа</string>
-    <string name="settings_app_lock_desc">Запрашивать отпечаток, лицо или PIN-код телефона перед показом записей.</string>
     <string name="settings_delete_all">Удалить все данные</string>
     <string name="settings_delete_all_title">Удалить все данные?</string>
     <string name="settings_delete_all_body">С телефона будут удалены записи, рекомендации, журнал напоминаний и все настройки, включая API-ключ, контакты и согласия. Отменить это нельзя. После этого приложение откроется как при первом запуске.</string>

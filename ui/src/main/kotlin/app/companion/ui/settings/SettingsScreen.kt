@@ -89,7 +89,6 @@ class SettingsActions(
     val onEveningTimeChange: (LocalTime) -> Unit,
     val onOpenExactAlarmRationale: () -> Unit,
     val onRetentionChange: (RetentionPeriod) -> Unit,
-    val onAppLockChange: (Boolean) -> Unit,
     val onSaveApiKey: (String) -> Unit,
     val onRemoveApiKey: () -> Unit,
     val onSaveModel: (String) -> Unit,
@@ -145,7 +144,6 @@ fun SettingsScreen(
             onEveningTimeChange = { time -> viewModel.onEveningTimeChange(time) { openRationale() } },
             onOpenExactAlarmRationale = { openRationale() },
             onRetentionChange = viewModel::onRetentionChange,
-            onAppLockChange = viewModel::onAppLockChange,
             onSaveApiKey = viewModel::onSaveApiKey,
             onRemoveApiKey = viewModel::onRemoveApiKey,
             onSaveModel = viewModel::onSaveModel,
@@ -476,12 +474,6 @@ private fun DataSection(state: SettingsUiState, actions: SettingsActions) {
         }
     }
     Text(stringResource(R.string.settings_retention_info), style = MaterialTheme.typography.bodySmall)
-    SwitchRow(
-        title = stringResource(R.string.settings_app_lock),
-        description = stringResource(R.string.settings_app_lock_desc),
-        checked = state.values.appLock,
-        onChange = actions.onAppLockChange,
-    )
     if (state.erasing) {
         Text(
             stringResource(R.string.settings_erasing),
