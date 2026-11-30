@@ -28,22 +28,26 @@ class SensorIndicator(
 
     override fun show(model: IndicatorModel, sensors: Set<Sensor>): Boolean {
         if (!canNotify()) return false
-        return try {
+        val shown = try {
             service.startForeground(NOTIFICATION_ID, build(model), foregroundTypes(sensors))
             true
         } catch (e: Exception) {
             // ForegroundServiceStartNotAllowedException, SecurityException: сессия не начинается (4.9).
             false
         }
+        if (shown) dependencies.onIndicator(model)
+        return shown
     }
 
     override fun update(model: IndicatorModel) {
         manager.notify(NOTIFICATION_ID, build(model))
+        dependencies.onIndicator(model)
     }
 
     override fun remove() {
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
         manager.cancel(NOTIFICATION_ID)
+        dependencies.onIndicator(null)
     }
 
     private fun canNotify(): Boolean {

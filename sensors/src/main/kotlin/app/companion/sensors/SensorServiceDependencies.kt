@@ -5,6 +5,7 @@ import android.content.Context
 import app.companion.core.model.Language
 import app.companion.core.record.SessionRecorder
 import app.companion.core.risk.RiskAgent
+import app.companion.core.session.IndicatorModel
 import app.companion.core.session.SessionEvent
 import app.companion.core.signs.SignDetectorConfig
 import app.companion.core.signs.SignWindow
@@ -62,6 +63,12 @@ interface SensorServiceDependencies : PrivatePromptPorts {
 
     /** Условия «Начать»: разрешения датчиков, Согласие, разрешение уведомлений (1.4, 2.6, 3.8). */
     suspend fun startConditions(): SessionEvent.Start
+
+    /**
+     * Модель Индикатора_датчиков после каждого показа и обновления; null — Индикатор убран, сессия не идёт.
+     * `:app` показывает по ней состояние сессии на экранах (задача 27.1). По умолчанию ничего не делает.
+     */
+    fun onIndicator(model: IndicatorModel?) {}
 
     companion object {
         @Volatile
