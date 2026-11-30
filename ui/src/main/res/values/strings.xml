@@ -332,6 +332,18 @@
     <string name="settings_notice_records_deleted">All records are deleted from this phone.</string>
     <string name="settings_notice_records_failed">The records could not be deleted. They have not been changed.</string>
     <string name="settings_notice_delete_all_failed">The data could not be deleted. Please try again.</string>
+    <string name="settings_section_audio_devices">Audio devices</string>
+    <string name="settings_audio_devices_info">Prompts are spoken only through headphones or glasses. For other devices they come as a quiet notification with text.</string>
+    <string name="settings_audio_devices_empty">No saved devices yet. When you connect a new Bluetooth or USB device, the app will ask what it is.</string>
+    <string name="settings_audio_forget">Forget device</string>
+    <string name="settings_notice_device_forgotten">The device is forgotten. The app will ask about it again the next time it connects.</string>
+    <string name="audio_kind_private">Headphones or glasses</string>
+    <string name="audio_kind_not_private">Speaker or other</string>
+    <string name="audio_device_unnamed">Audio device</string>
+    <string name="audio_question_title">“%1$s”: are these headphones or glasses?</string>
+    <string name="audio_question_body">Prompts are spoken only through headphones or glasses. You can change the answer later in Settings, under Audio devices.</string>
+    <string name="audio_answer_private">Yes, headphones or glasses</string>
+    <string name="audio_answer_not_private">No, speaker or other</string>
 
     <!-- Exact alarm rationale (12.23, 12.24) -->
     <string name="exact_alarm_title">Reminder at the exact minute</string>

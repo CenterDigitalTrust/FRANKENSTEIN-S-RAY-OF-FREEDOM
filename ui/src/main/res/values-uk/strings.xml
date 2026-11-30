@@ -319,6 +319,18 @@
     <string name="settings_notice_records_deleted">Усі записи видалено з телефона.</string>
     <string name="settings_notice_records_failed">Записи не вдалося видалити. Вони не змінилися.</string>
     <string name="settings_notice_delete_all_failed">Дані не вдалося видалити. Спробуйте ще раз.</string>
+    <string name="settings_section_audio_devices">Аудіопристрої</string>
+    <string name="settings_audio_devices_info">Підказки звучать лише в навушниках або окулярах. Для інших пристроїв вони надходять тихим сповіщенням із текстом.</string>
+    <string name="settings_audio_devices_empty">Збережених пристроїв поки немає. Коли ви підключите новий Bluetooth- або USB-пристрій, застосунок запитає, що це.</string>
+    <string name="settings_audio_forget">Забути пристрій</string>
+    <string name="settings_notice_device_forgotten">Пристрій забуто. Під час наступного підключення застосунок запитає про нього знову.</string>
+    <string name="audio_kind_private">Навушники або окуляри</string>
+    <string name="audio_kind_not_private">Колонка або інше</string>
+    <string name="audio_device_unnamed">Аудіопристрій</string>
+    <string name="audio_question_title">„%1$s“: це навушники або окуляри?</string>
+    <string name="audio_question_body">Підказки звучать лише в навушниках або окулярах. Відповідь можна змінити пізніше в налаштуваннях, у розділі «Аудіопристрої».</string>
+    <string name="audio_answer_private">Так, навушники або окуляри</string>
+    <string name="audio_answer_not_private">Ні, колонка або інше</string>
 
     <!-- Пояснення про точний будильник (12.23, 12.24) -->
     <string name="exact_alarm_title">Нагадування в точну хвилину</string>

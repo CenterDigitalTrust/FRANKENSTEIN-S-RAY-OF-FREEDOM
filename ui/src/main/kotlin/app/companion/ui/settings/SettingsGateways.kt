@@ -6,6 +6,8 @@ import app.companion.core.escalation.HelpContacts
 import app.companion.core.model.AddressForm
 import app.companion.core.model.Language
 import app.companion.core.retention.RetentionPeriod
+import app.companion.core.speech.DeviceAnswer
+import app.companion.core.speech.DeviceKey
 import app.companion.core.speech.VoiceSettings
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +15,8 @@ import kotlinx.coroutines.flow.Flow
 /*
  * Зависимости экрана настроек. `:ui` зависит только от `:core`, поэтому здесь узкие интерфейсы,
  * а `:app` (задача 27.1) реализует их поверх `SettingsRepository`, `SecretStore`, `ConsentRepository`
- * (`:data`, задача 20.4), `ReminderController`, `LlmClientSelector` и удаления данных (задача 20.6).
+ * (`:data`, задача 20.4), `DataStoreAudioDeviceAnswers` (задача 20.9), `ReminderController`,
+ * `LlmClientSelector` и удаления данных (задача 20.6).
  */
 
 /**
@@ -124,6 +127,26 @@ fun interface ExactAlarmAccess {
 /** Пересчёт плана напоминаний (`ReminderController.replan`) после смены времени или разрешения. */
 fun interface ReminderReplanner {
     suspend fun replan()
+}
+
+/**
+ * Запомненное аудиоустройство для раздела «Аудиоустройства» (конфликт 8, 8.3). Адреса устройства здесь нет;
+ * [key] — хеш, на экране он не показывается. [displayName] может быть пустым: тогда экран пишет «Аудиоустройство».
+ */
+data class AudioDeviceView(val key: DeviceKey, val displayName: String, val answer: DeviceAnswer)
+
+/**
+ * Ответы «Это наушники или очки?». `:app` реализует интерфейс поверх `DataStoreAudioDeviceAnswers`
+ * (`devices`, `set`, `forget`). Сеттеры бросают исключение, если записать не удалось; прежний ответ сохраняется.
+ */
+interface AudioDeviceSettings {
+    /** Устройства в порядке первого ответа. */
+    val devices: Flow<List<AudioDeviceView>>
+
+    suspend fun setAnswer(key: DeviceKey, displayName: String, answer: DeviceAnswer)
+
+    /** «Забыть устройство»: пока ответа нет, устройство не считается Приватным_аудиовыводом. */
+    suspend fun forget(key: DeviceKey)
 }
 
 /**

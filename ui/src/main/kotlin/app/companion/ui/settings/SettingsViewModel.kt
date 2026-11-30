@@ -13,6 +13,8 @@ import app.companion.core.llm.LlmMode
 import app.companion.core.model.AddressForm
 import app.companion.core.model.Language
 import app.companion.core.retention.RetentionPeriod
+import app.companion.core.speech.DeviceAnswer
+import app.companion.core.speech.DeviceKey
 import app.companion.core.time.Clock
 import app.companion.ui.consent.ConsentText
 import java.time.LocalDate
@@ -47,6 +49,9 @@ enum class SettingsNotice {
     RECORDS_DELETED,
     RECORDS_DELETE_FAILED,
     DELETE_ALL_FAILED,
+
+    /** Устройство забыто: при следующем подключении вопрос «Это наушники или очки?» задаётся снова (8.3). */
+    DEVICE_FORGOTTEN,
 }
 
 /** Шаги отзыва Информированного_согласия (1.8, 1.9). */
@@ -74,6 +79,8 @@ data class SettingsUiState(
     val contacts: HelpContacts = HelpContacts.NONE,
     /** Предупреждения о номерах помощи (18.12, 18.13). */
     val contactNotices: Set<ContactNotice> = emptySet(),
+    /** Раздел «Аудиоустройства»: устройства с ответом «Это наушники или очки?» (конфликт 8, 8.3). */
+    val audioDevices: List<AudioDeviceView> = emptyList(),
     /** Разрешение на Точный_будильник выдано; иначе предупреждение о неточном будильнике (12.24). */
     val exactAlarmAllowed: Boolean = true,
     /** Открыт диалог с перечнем данных для Куратора перед включением согласия (1.12). */
@@ -134,6 +141,7 @@ class SettingsViewModel(
     private val exactAlarms: ExactAlarmAccess,
     private val reminders: ReminderReplanner,
     private val eraser: DataEraser,
+    private val audioDevices: AudioDeviceSettings,
     llmMode: Flow<LlmMode>,
     curatorChannelAvailable: Boolean,
     private val clock: Clock = Clock.System,
@@ -161,6 +169,7 @@ class SettingsViewModel(
         collect(contacts.contacts) { s, c ->
             s.copy(contacts = c, contactNotices = escalationPolicy.notices(c, today()))
         }
+        collect(audioDevices.devices) { s, d -> s.copy(audioDevices = d) }
         collect(llmMode) { s, mode ->
             clientMode = mode
             s
@@ -289,6 +298,26 @@ class SettingsViewModel(
         viewModelScope.launch {
             val ok = attemptBoolean { contacts.setContact(role, number.trim().ifEmpty { null }) }
             addNotice(if (ok) SettingsNotice.CONTACT_SAVED else SettingsNotice.SAVE_FAILED)
+        }
+    }
+
+    // --- Аудиоустройства (8.3, конфликт 8) ---
+
+    /**
+     * Меняет ответ «Наушники или очки / Колонка или другое» для запомненного устройства. Имя для показа
+     * сохраняется прежним. Новый ответ сразу действует для маршрута Подсказок: `AudioDeviceAnswers.answers`.
+     */
+    fun onDeviceAnswerChange(key: DeviceKey, answer: DeviceAnswer) {
+        val device = _state.value.audioDevices.firstOrNull { it.key == key } ?: return
+        if (device.answer == answer) return
+        launchSave { audioDevices.setAnswer(key, device.displayName, answer) }
+    }
+
+    /** «Забыть устройство»: пока нового ответа нет, Подсказки для него приходят Тихим_уведомлением_подсказки. */
+    fun onForgetDevice(key: DeviceKey) {
+        if (_state.value.audioDevices.none { it.key == key }) return
+        viewModelScope.launch {
+            if (save { audioDevices.forget(key) }) addNotice(SettingsNotice.DEVICE_FORGOTTEN)
         }
     }
 

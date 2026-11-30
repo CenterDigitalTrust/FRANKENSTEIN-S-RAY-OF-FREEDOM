@@ -20,6 +20,8 @@ import app.companion.core.model.Language
 import app.companion.core.record.RecordId
 import app.companion.ui.about.AboutScreen
 import app.companion.ui.about.AboutViewModel
+import app.companion.ui.audio.AudioDeviceQuestionHost
+import app.companion.ui.audio.AudioDeviceQuestions
 import app.companion.ui.consent.ConsentScreen
 import app.companion.ui.consent.ConsentViewModel
 import app.companion.ui.evening.EveningScreen
@@ -89,9 +91,12 @@ object Routes {
  * [recordsViewModelFactory] получает от `:app` Session_Store и `RecordsExport` поверх `RecordExporter`;
  * [recordDetailViewModelFactory] — Session_Store и открытый ключ подписи (`SummarySigner.publicKeyX509()`).
  * [settingsViewModelFactory] связывает `SettingsViewModel` с репозиториями настроек, `SecretStore`, согласиями,
- * `ReminderController`, остановкой Sensor_Service и удалением данных; [exactAlarmViewModelFactory] —
+ * `ReminderController`, остановкой Sensor_Service, удалением данных и ответами об аудиоустройствах
+ * (`AudioDeviceSettings` поверх `DataStoreAudioDeviceAnswers`); [exactAlarmViewModelFactory] —
  * `ExactAlarmRationaleViewModel` с `AndroidExactAlarmAccess` и `ReminderController.replan()`.
  * [aboutViewModelFactory] передаёт `AboutViewModel` загруженную Библиотеку_сценариев и `BuildConfig.DEBUG`.
+ * [audioDeviceQuestions] — общий для процесса `AudioDeviceQuestions`: вопрос о новом аудиоустройстве
+ * показывается диалогом поверх текущего экрана (конфликт 8, 8.3).
  * После «Удалить все данные» граф начинается заново с выбора языка (15.6).
  */
 @Composable
@@ -112,6 +117,7 @@ fun CompanionNavHost(
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
+    audioDeviceQuestions: AudioDeviceQuestions? = null,
     navController: NavHostController = rememberNavController(),
 ) {
     var languageTag by rememberSaveable { mutableStateOf(initialLanguage?.tag) }
@@ -214,5 +220,7 @@ fun CompanionNavHost(
                 AboutScreen(viewModel = vm, onBack = { navController.popBackStack(Routes.HOME, inclusive = false) })
             }
         }
+        // Вопрос «Это наушники или очки?» поверх любого экрана, пока приложение на переднем плане (конфликт 8).
+        if (audioDeviceQuestions != null) AudioDeviceQuestionHost(audioDeviceQuestions)
     }
 }

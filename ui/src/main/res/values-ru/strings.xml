@@ -319,6 +319,18 @@
     <string name="settings_notice_records_deleted">Все записи удалены с телефона.</string>
     <string name="settings_notice_records_failed">Записи не удалось удалить. Они не изменились.</string>
     <string name="settings_notice_delete_all_failed">Данные не удалось удалить. Попробуйте ещё раз.</string>
+    <string name="settings_section_audio_devices">Аудиоустройства</string>
+    <string name="settings_audio_devices_info">Подсказки звучат только в наушниках или очках. Для других устройств они приходят тихим уведомлением с текстом.</string>
+    <string name="settings_audio_devices_empty">Сохранённых устройств пока нет. Когда вы подключите новое Bluetooth- или USB-устройство, приложение спросит, что это.</string>
+    <string name="settings_audio_forget">Забыть устройство</string>
+    <string name="settings_notice_device_forgotten">Устройство забыто. При следующем подключении приложение спросит о нём снова.</string>
+    <string name="audio_kind_private">Наушники или очки</string>
+    <string name="audio_kind_not_private">Колонка или другое</string>
+    <string name="audio_device_unnamed">Аудиоустройство</string>
+    <string name="audio_question_title">„%1$s“: это наушники или очки?</string>
+    <string name="audio_question_body">Подсказки звучат только в наушниках или очках. Ответ можно изменить позже в настройках, в разделе «Аудиоустройства».</string>
+    <string name="audio_answer_private">Да, наушники или очки</string>
+    <string name="audio_answer_not_private">Нет, колонка или другое</string>
 
     <!-- Пояснение о точном будильнике (12.23, 12.24) -->
     <string name="exact_alarm_title">Напоминание в точную минуту</string>

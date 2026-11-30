@@ -67,8 +67,11 @@ import app.companion.core.llm.LlmMode
 import app.companion.core.model.AddressForm
 import app.companion.core.model.Language
 import app.companion.core.retention.RetentionPeriod
+import app.companion.core.speech.DeviceAnswer
+import app.companion.core.speech.DeviceKey
 import app.companion.core.speech.VoiceSettings
 import app.companion.ui.R
+import app.companion.ui.audio.audioDeviceName
 import app.companion.ui.language.languageName
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -101,6 +104,8 @@ class SettingsActions(
     val onDeleteRecordsAfterRevoke: () -> Unit,
     val onKeepRecords: () -> Unit,
     val onSaveContact: (ContactRole, String) -> Unit,
+    val onDeviceAnswerChange: (DeviceKey, DeviceAnswer) -> Unit,
+    val onForgetDevice: (DeviceKey) -> Unit,
     val onRequestDeleteAll: () -> Unit,
     val onConfirmDeleteAll: () -> Unit,
     val onCancelDeleteAll: () -> Unit,
@@ -155,6 +160,8 @@ fun SettingsScreen(
             onDeleteRecordsAfterRevoke = viewModel::onDeleteRecordsAfterRevoke,
             onKeepRecords = viewModel::onKeepRecords,
             onSaveContact = viewModel::onSaveContact,
+            onDeviceAnswerChange = viewModel::onDeviceAnswerChange,
+            onForgetDevice = viewModel::onForgetDevice,
             onRequestDeleteAll = viewModel::onRequestDeleteAll,
             onConfirmDeleteAll = { viewModel.onConfirmDeleteAll { deleted() } },
             onCancelDeleteAll = viewModel::onCancelDeleteAll,
@@ -196,6 +203,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
             } else {
                 LanguageSection(state, actions)
                 VoiceSection(state, actions)
+                AudioDevicesSection(state, actions)
                 ReminderSection(state, actions)
                 OpenAiSection(state, actions)
                 ConsentSection(state, actions)
@@ -276,6 +284,39 @@ private fun VoiceSection(state: SettingsUiState, actions: SettingsActions) {
         checked = state.values.textMode,
         onChange = actions.onTextModeChange,
     )
+}
+
+/** «Аудиоустройства»: имя для показа и ответ; адрес и ключ устройства не показываются (конфликт 8, 8.3). */
+@Composable
+private fun AudioDevicesSection(state: SettingsUiState, actions: SettingsActions) {
+    SectionTitle(R.string.settings_section_audio_devices)
+    Text(stringResource(R.string.settings_audio_devices_info), style = MaterialTheme.typography.bodySmall)
+    if (state.audioDevices.isEmpty()) {
+        Text(stringResource(R.string.settings_audio_devices_empty), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    state.audioDevices.forEach { device ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(audioDeviceName(device.displayName), style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.selectableGroup()) {
+                    RadioRow(
+                        label = stringResource(R.string.audio_kind_private),
+                        selected = device.answer == DeviceAnswer.PRIVATE,
+                        onClick = { actions.onDeviceAnswerChange(device.key, DeviceAnswer.PRIVATE) },
+                    )
+                    RadioRow(
+                        label = stringResource(R.string.audio_kind_not_private),
+                        selected = device.answer == DeviceAnswer.NOT_PRIVATE,
+                        onClick = { actions.onDeviceAnswerChange(device.key, DeviceAnswer.NOT_PRIVATE) },
+                    )
+                }
+                TextButton(onClick = { actions.onForgetDevice(device.key) }) {
+                    Text(stringResource(R.string.settings_audio_forget))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -690,4 +731,5 @@ private fun noticeText(notice: SettingsNotice): Int = when (notice) {
     SettingsNotice.RECORDS_DELETED -> R.string.settings_notice_records_deleted
     SettingsNotice.RECORDS_DELETE_FAILED -> R.string.settings_notice_records_failed
     SettingsNotice.DELETE_ALL_FAILED -> R.string.settings_notice_delete_all_failed
+    SettingsNotice.DEVICE_FORGOTTEN -> R.string.settings_notice_device_forgotten
 }
