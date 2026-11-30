@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ (15.2): ничего не копируется ни в облако, ни на другое устройство.
+  Исключены все домены: база Записей_сессий и Журналов_напоминаний (databases/companion.db),
+  DataStore с настройками, согласиями, ответами об аудиоустройствах и зашифрованными секретами
+  (files/datastore/companion_settings.preferences_pb: API_ключ, номера Куратора и Доверенного_лица),
+  файлы экспорта и SharedPreferences. Ключ шифрования и ключ подписи лежат в Android Keystore
+  и не покидают устройство.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

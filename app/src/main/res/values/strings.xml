@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Translations: values-uk, values-ru. Texts of the notifications that :app posts itself. -->
+<resources>
+    <string name="app_name">Companion</string>
+
+    <!-- Notification channels (names in Android settings). -->
+    <string name="channel_indicator_name">Sensor indicator</string>
+    <string name="channel_indicator_description">Shows that the camera or the microphone is on, with Pause and Stop buttons.</string>
+    <string name="channel_info_name">Session status</string>
+    <string name="channel_info_description">Messages about a session that Android stopped.</string>
+    <string name="channel_audio_name">Audio devices</string>
+    <string name="channel_audio_description">A question about a newly connected audio device.</string>
+
+    <!-- Sensor indicator (4.3, 4.7). -->
+    <string name="indicator_title">Companion session is on</string>
+    <string name="indicator_paused_title">On pause</string>
+    <string name="indicator_camera_on">Camera on</string>
+    <string name="indicator_camera_off">Camera off</string>
+    <string name="indicator_mic_on">Microphone on</string>
+    <string name="indicator_mic_off">Microphone off</string>
+    <string name="indicator_camera_unavailable">Camera unavailable</string>
+    <string name="indicator_mic_unavailable">Microphone unavailable</string>
+    <string name="indicator_battery_economy">Battery saving</string>
+    <string name="indicator_pause">Pause</string>
+    <string name="indicator_resume">Resume</string>
+    <string name="indicator_stop">Stop</string>
+
+    <!-- Session stopped by Android (5.5). -->
+    <string name="interrupted_title">The previous session was stopped</string>
+    <string name="interrupted_text">Everything recorded before that is saved. You can start a new session when you are ready.</string>
+</resources>

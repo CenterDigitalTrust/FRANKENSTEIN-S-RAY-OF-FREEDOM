@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Спутник</string>
+
+    <string name="channel_indicator_name">Индикатор датчиков</string>
+    <string name="channel_indicator_description">Показывает, что камера или микрофон включены, с кнопками «Пауза» и «Стоп».</string>
+    <string name="channel_info_name">Состояние сессии</string>
+    <string name="channel_info_description">Сообщения о сессии, которую остановил Android.</string>
+    <string name="channel_audio_name">Аудиоустройства</string>
+    <string name="channel_audio_description">Вопрос о новом подключённом аудиоустройстве.</string>
+
+    <string name="indicator_title">Сессия Спутника идёт</string>
+    <string name="indicator_paused_title">На паузе</string>
+    <string name="indicator_camera_on">Камера включена</string>
+    <string name="indicator_camera_off">Камера выключена</string>
+    <string name="indicator_mic_on">Микрофон включён</string>
+    <string name="indicator_mic_off">Микрофон выключен</string>
+    <string name="indicator_camera_unavailable">Камера недоступна</string>
+    <string name="indicator_mic_unavailable">Микрофон недоступен</string>
+    <string name="indicator_battery_economy">Экономия заряда</string>
+    <string name="indicator_pause">Пауза</string>
+    <string name="indicator_resume">Продолжить</string>
+    <string name="indicator_stop">Стоп</string>
+
+    <string name="interrupted_title">Прошлая сессия была остановлена</string>
+    <string name="interrupted_text">Всё, что записано до этого, сохранено. Новую сессию можно начать, когда будете готовы.</string>
+</resources>

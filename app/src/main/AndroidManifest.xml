@@ -1,6 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!--
+  Манифест Companion_App (задача 27.1).
+  Разрешения ровно из Требования 2.5: камера, микрофон, уведомления, сервис переднего плана (с типами camera и microphone),
+  Интернет (только LLM_Client, 6.8) и точные будильники.
+  Нет CALL_PHONE: звонки через ACTION_DIAL (2.5). Нет READ_PHONE_STATE: звонок определяется через AudioManager (5.8).
+  Нет RECEIVE_BOOT_COMPLETED (нет в 2.5): WorkManager добавляет его своим манифестом, здесь оно удаляется;
+  после перезагрузки работы и план напоминаний восстанавливаются при запуске приложения (конфликт 6).
+  Нет USE_EXACT_ALARM: только для приложений-будильников и календарей.
+  Нет BLUETOOTH_CONNECT (нет в 2.5): класс Bluetooth-устройства не читается, неизвестное устройство подтверждает Пользователь (конфликт 8).
+  Нет VIBRATE: вибрацию Тихого_уведомления_подсказки задаёт канал уведомлений (конфликт 10).
+  Библиотеки добавляют обычные разрешения без запроса у Пользователя: ACCESS_NETWORK_STATE (:llm, проверка сети по 16.4)
+  и WAKE_LOCK (WorkManager). Системного диалога для них нет.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <application android:label="Companion" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <uses-permission
+        android:name="android.permission.RECEIVE_BOOT_COMPLETED"
+        tools:node="remove" />
+
+    <!-- Камера не обязательна: без неё сессия идёт только с микрофоном (2.2). -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!--
+      Резервное копирование выключено (15.2): allowBackup=false; правила дополнительно исключают все домены
+      и для облачного копирования, и для переноса между устройствами.
+    -->
+    <application
+        android:name=".CompanionApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name="app.companion.sensors.SensorService"
+            android:exported="false"
+            android:foregroundServiceType="camera|microphone" />
+
+        <!-- Ответы на вопрос «Это наушники или очки?»: только явные PendingIntent приложения (конфликт 8). -->
+        <receiver
+            android:name=".audio.AudioDeviceAnswerReceiver"
+            android:exported="false" />
+
+        <!-- Экспорт Записей_сессий через меню «Поделиться» (15.7): временный доступ к одному URI. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.export"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/companion_export_paths" />
+        </provider>
+    </application>
 </manifest>

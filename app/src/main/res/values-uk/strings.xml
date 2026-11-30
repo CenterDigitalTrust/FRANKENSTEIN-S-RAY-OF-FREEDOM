@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Супутник</string>
+
+    <string name="channel_indicator_name">Індикатор датчиків</string>
+    <string name="channel_indicator_description">Показує, що камера або мікрофон увімкнені, з кнопками «Пауза» і «Стоп».</string>
+    <string name="channel_info_name">Стан сесії</string>
+    <string name="channel_info_description">Повідомлення про сесію, яку зупинив Android.</string>
+    <string name="channel_audio_name">Аудіопристрої</string>
+    <string name="channel_audio_description">Питання про новий підключений аудіопристрій.</string>
+
+    <string name="indicator_title">Сесія Супутника триває</string>
+    <string name="indicator_paused_title">На паузі</string>
+    <string name="indicator_camera_on">Камеру увімкнено</string>
+    <string name="indicator_camera_off">Камеру вимкнено</string>
+    <string name="indicator_mic_on">Мікрофон увімкнено</string>
+    <string name="indicator_mic_off">Мікрофон вимкнено</string>
+    <string name="indicator_camera_unavailable">Камера недоступна</string>
+    <string name="indicator_mic_unavailable">Мікрофон недоступний</string>
+    <string name="indicator_battery_economy">Економія заряду</string>
+    <string name="indicator_pause">Пауза</string>
+    <string name="indicator_resume">Продовжити</string>
+    <string name="indicator_stop">Стоп</string>
+
+    <string name="interrupted_title">Попередню сесію було зупинено</string>
+    <string name="interrupted_text">Усе, що записано до цього, збережено. Нову сесію можна почати, коли будете готові.</string>
+</resources>
