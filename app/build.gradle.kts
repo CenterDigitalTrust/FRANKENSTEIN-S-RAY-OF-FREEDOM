@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // CompanionNavHost из :ui принимает NavHostController.
+    implementation(libs.androidx.navigation.compose)
     // Типы :data в Hilt-модулях: CompanionDatabase (Room), DataStore, WorkManager.
     implementation(libs.room.runtime)
     implementation(libs.datastore.preferences)
