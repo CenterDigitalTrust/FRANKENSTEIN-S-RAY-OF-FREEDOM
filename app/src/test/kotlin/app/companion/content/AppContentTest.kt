@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldBe
 import java.io.File
 import java.time.LocalDate
 
-/** Файлы контента из корня проекта: то же, что задача 27.5 положит в assets. */
+/** Файлы контента из корня проекта: источник, который `copyContentAssets` копирует в assets. */
 private class ProjectFiles(private val root: File = File("..")) : ContentFiles {
     override fun langFiles(): List<LangFile> = json("lang").map { LangFile(it.name, it.readText(Charsets.UTF_8)) }
     override fun scenarioFiles(): List<ScenarioFile> = json("scenarios").map { ScenarioFile(it.name, it.readText(Charsets.UTF_8)) }
@@ -22,7 +22,7 @@ private class ProjectFiles(private val root: File = File("..")) : ContentFiles {
         File(root, dir).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".json") }.sortedBy { it.name }
 }
 
-/** Пустые assets: до задачи 27.5 контента в APK нет. */
+/** Пустые или нечитаемые assets. */
 private object NoFiles : ContentFiles {
     override fun langFiles(): List<LangFile> = emptyList()
     override fun scenarioFiles(): List<ScenarioFile> = emptyList()

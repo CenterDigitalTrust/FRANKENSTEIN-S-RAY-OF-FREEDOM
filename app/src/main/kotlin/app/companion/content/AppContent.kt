@@ -33,9 +33,9 @@ interface ContentFiles {
 /**
  * [ContentFiles] из assets APK: каталоги `lang`, `scenarios`, `config`.
  *
- * TODO 27.5: задача Gradle `copyContentAssets` кладёт папки контента из корня проекта в assets. До неё
- * assets пусты: Библиотека_сценариев берётся из `BuiltInLibrary` (9.10), языковых наборов нет, и экран
- * выбора языка пуст. Приложение при этом запускается.
+ * Задача Gradle `copyContentAssets` (`app/build.gradle.kts`) кладёт в assets JSON-файлы папок контента из
+ * корня проекта (9.2, 19.6). Если assets недоступны или пусты, Библиотека_сценариев берётся из
+ * `BuiltInLibrary` (9.10), языковых наборов нет, а приложение всё равно запускается.
  */
 class AssetContentFiles(private val assets: AssetManager) : ContentFiles {
     override fun langFiles(): List<LangFile> = jsonFiles(LANG_DIR).map { (name, text) -> LangFile(name, text) }

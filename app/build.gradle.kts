@@ -1,3 +1,6 @@
+import com.android.build.api.artifact.SingleArtifact
+import javax.inject.Inject
+
 plugins {
     id("android-application")
     id("compose")
@@ -58,4 +61,74 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+/**
+ * Копирует контент из корня проекта в assets APK (9.2, 9.4, 19.6): JSON-файлы верхнего уровня папок
+ * `lang`, `scenarios` и `config`. Берутся только файлы с расширением `.json` из этих трёх папок, поэтому
+ * тестовые наборы `test-legal-questions.{tag}.txt`, подпапка `scenarios/schema` (только для редакторов) и
+ * любые другие файлы корня (ключи, архивы) в APK не попадают. Результат лежит в `build/` и не коммитится.
+ */
+abstract class CopyContentAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val langFiles: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val scenarioFiles: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val configFiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fs.sync {
+            into(outputDir.get().asFile)
+            from(langFiles) { into("lang") }
+            from(scenarioFiles) { into("scenarios") }
+            from(configFiles) { into("config") }
+        }
+    }
+}
+
+val contentRoot: Directory = rootProject.layout.projectDirectory
+
+/** Только `*.json` верхнего уровня папки [name] корня проекта; подпапки не входят. */
+fun contentJson(name: String): FileTree = contentRoot.dir(name).asFileTree.matching { include("*.json") }
+
+val copyContentAssets = tasks.register<CopyContentAssets>("copyContentAssets") {
+    langFiles.from(contentJson("lang"))
+    scenarioFiles.from(contentJson("scenarios"))
+    configFiles.from(contentJson("config"))
+    outputDir.set(layout.buildDirectory.dir("generated/contentAssets"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        // Сгенерированная папка становится источником assets варианта; merge*Assets зависит от копирования.
+        variant.sources.assets?.addGeneratedSourceDirectory(copyContentAssets, CopyContentAssets::outputDir)
+
+        if (variant.name == "debug") {
+            // ContentAssetsTest проверяет объединённые assets отладочной сборки (результат mergeDebugAssets).
+            val mergedAssets = variant.artifacts.get(SingleArtifact.ASSETS)
+            tasks.withType<Test>().configureEach {
+                if (name == "testDebugUnitTest") {
+                    inputs.dir(mergedAssets).withPropertyName("mergedDebugAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+                    jvmArgumentProviders.add(
+                        CommandLineArgumentProvider {
+                            listOf("-Dcompanion.mergedAssetsDir=${mergedAssets.get().asFile.absolutePath}")
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
