@@ -141,4 +141,26 @@ class ReminderControllerTest : StringSpec({
             effects.shows() shouldBe listOf(ReminderEffect.ShowNotification(key2, snoozeAllowed = true))
         }
     }
+
+    "reset после удаления журнала — удалённые сутки не возвращаются из памяти (15.6)" {
+        runTest {
+            val store = InMemoryReminderLogStore()
+            val clock = FakeClock(Instant.parse("2024-01-01T09:00:00Z"), zone)
+            val rc = controller(store, clock)
+            rc.replan()
+            clock.set(firstAt)
+            rc.fire(key1) shouldBe true
+            store.deleteAll()
+            rc.reset()
+            rc.current() shouldBe null
+            rc.nextPlanned.value shouldBe null
+
+            rc.replan()
+            val log = store.snapshot()[day]!!
+            log.shows shouldBe emptyList()
+            // Журнал пуст: сутки планируются заново, прежний показ из памяти не восстановлен.
+            rc.nextPlanned.value?.key shouldBe key1
+            rc.current() shouldBe ReminderState.Scheduled(day, firstAt)
+        }
+    }
 })

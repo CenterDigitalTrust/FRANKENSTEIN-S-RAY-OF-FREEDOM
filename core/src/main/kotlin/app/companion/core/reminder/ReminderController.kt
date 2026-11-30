@@ -114,6 +114,18 @@ class ReminderController(
         true
     }
 
+    /**
+     * Забывает состояние в памяти: после «Удалить все данные» (15.6) или когда напоминания выключены, потому что
+     * согласие не действует. Будильники и уведомление отменяет вызывающий. Следующий [replan] читает журнал заново,
+     * поэтому удалённые сутки не возвращаются в хранилище из памяти.
+     */
+    suspend fun reset() = mutex.withLock {
+        state = null
+        log = null
+        loadFailed = false
+        planned.value = null
+    }
+
     /** Будильник срока итога суток [day] (12.21). */
     suspend fun onDeadline(day: LocalDate): Boolean = mutex.withLock {
         ensureLoaded()
