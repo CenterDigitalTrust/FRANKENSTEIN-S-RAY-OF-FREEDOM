@@ -33,3 +33,7 @@ build-verify.log
 *.err
 errs.tmp
 build-*.log
+
+# айлы с ключами API (никогда не коммитить)
+*.env
+.env*
