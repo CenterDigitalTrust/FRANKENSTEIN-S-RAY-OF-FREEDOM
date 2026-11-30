@@ -40,8 +40,6 @@ data class Settings(
     val ttsRate: Float = VoiceSettings.DEFAULT_RATE,
     /** Срок хранения Записей_сессий; [RetentionPeriod.NONE] — автоматически не удаляются (15.8). */
     val retention: RetentionPeriod = RetentionPeriod.NONE,
-    /** Защита входа биометрией или PIN-кодом. */
-    val appLock: Boolean = false,
     /** Идентификатор модели OpenAI для всех запросов LLM_Client (16.10). */
     val openAiModel: String = DEFAULT_OPENAI_MODEL,
 ) {
@@ -98,8 +96,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setRetention(period: RetentionPeriod) = edit { it[RETENTION] = period.name }
 
-    suspend fun setAppLock(enabled: Boolean) = edit { it[APP_LOCK] = enabled }
-
     /** Пустое значение возвращает модель по умолчанию. */
     suspend fun setOpenAiModel(model: String) {
         val id = model.trim()
@@ -126,7 +122,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         ttsRate = p[TTS_RATE]?.let(VoiceSettings::rate) ?: VoiceSettings.DEFAULT_RATE,
         retention = p[RETENTION]?.let { name -> RetentionPeriod.entries.firstOrNull { it.name == name } }
             ?: RetentionPeriod.NONE,
-        appLock = p[APP_LOCK] ?: false,
         openAiModel = p[OPENAI_MODEL]?.trim()?.takeIf { it.isNotEmpty() } ?: Settings.DEFAULT_OPENAI_MODEL,
     )
 
@@ -140,11 +135,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val TTS_VOLUME = intPreferencesKey("settings_tts_volume")
         val TTS_RATE = floatPreferencesKey("settings_tts_rate")
         val RETENTION = stringPreferencesKey("settings_retention")
-        val APP_LOCK = booleanPreferencesKey("settings_app_lock")
         val OPENAI_MODEL = stringPreferencesKey("settings_openai_model")
+
+        /**
+         * Ключ бывшего переключателя защиты входа (задача 26.7). Защиты входа в этой версии нет (Д12, ОД7):
+         * значение не читается и ни на что не влияет, ключ нужен только чтобы [clear] удалял его из старых файлов.
+         */
+        val LEGACY_APP_LOCK = booleanPreferencesKey("settings_app_lock")
         val ALL_KEYS: List<Preferences.Key<*>> = listOf(
             LANGUAGE, ADDRESS_FORM, EVENING_MINUTES, EXACT_ALARM_RATIONALE, TEXT_MODE,
-            TTS_VOLUME, TTS_RATE, RETENTION, APP_LOCK, OPENAI_MODEL,
+            TTS_VOLUME, TTS_RATE, RETENTION, OPENAI_MODEL, LEGACY_APP_LOCK,
         )
     }
 }

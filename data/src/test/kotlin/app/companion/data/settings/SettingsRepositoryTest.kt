@@ -1,12 +1,17 @@
 package app.companion.data.settings
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.companion.core.model.AddressForm
 import app.companion.core.model.Language
 import app.companion.core.retention.RetentionPeriod
 import java.time.LocalTime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +52,6 @@ class SettingsRepositoryTest {
         repo.setVoiceVolume(40)
         repo.setVoiceRate(1.5f)
         repo.setRetention(RetentionPeriod.DAYS_30)
-        repo.setAppLock(true)
         repo.setTextMode(true)
         repo.setExactAlarmRationaleShown(true)
         repo.setOpenAiModel("gpt-4o")
@@ -63,7 +67,6 @@ class SettingsRepositoryTest {
                 ttsVolumePercent = 40,
                 ttsRate = 1.5f,
                 retention = RetentionPeriod.DAYS_30,
-                appLock = true,
                 openAiModel = "gpt-4o",
             ),
             reopened,
@@ -97,5 +100,21 @@ class SettingsRepositoryTest {
         repo.setRetention(RetentionPeriod.DAYS_7)
         repo.clear()
         assertEquals(Settings.Default, repo.current())
+    }
+
+    /** Файл из версии с переключателем защиты входа (задача 26.7): старый ключ не мешает чтению и удаляется (Д12). */
+    @Test
+    fun legacyAppLockKeyIsIgnoredAndCleared() = runTest {
+        val legacy = booleanPreferencesKey("settings_app_lock")
+        prefs.store.edit {
+            it[legacy] = true
+            it[stringPreferencesKey("settings_retention")] = RetentionPeriod.DAYS_90.name
+        }
+        val repo = SettingsRepository(prefs.reopen())
+        assertEquals(Settings(retention = RetentionPeriod.DAYS_90), repo.current())
+
+        repo.clear()
+        assertEquals(Settings.Default, repo.current())
+        assertTrue(prefs.store.data.first().asMap().isEmpty())
     }
 }
