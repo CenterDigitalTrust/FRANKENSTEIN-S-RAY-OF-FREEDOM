@@ -740,13 +740,13 @@
     - Согласие на трёх языках со снятой отметкой, выбор языка до согласия, «О приложении», «Рекомендаций на сегодня нет», экран пояснения точного будильника открывает `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`
     - _Requirements: 1.1, 1.2, 12.23, 13.9, 19.2, 22.3, 22.4_
 
-  - [ ] 26.10 Показать фразу поддержки и предложение связаться текстом в `HelpScreen`
+  - [x] 26.10 Показать фразу поддержки и предложение связаться текстом в `HelpScreen`
     - `HelpController` реализует `showSupportPhrase(text)` и `showOrangeOffer(buttons, offerText)`; состояние экрана хранит последнюю фразу поддержки и текст предложения
     - `HelpScreen` показывает последнюю фразу поддержки текстом без звука, когда она не произнесена в Приватный_аудиовывод; на оранжевом Уровне — текст предложения рядом с Кнопкой_звонка «Куратор»
     - Обновить `HelpViewModelTest`
     - _Requirements: 18.3, 18.8, 18.14_
 
-  - [ ] 26.11 Добавить в `SettingsScreen` раздел «Аудиоустройства»
+  - [x] 26.11 Добавить в `SettingsScreen` раздел «Аудиоустройства»
     - Список устройств из `AudioDeviceAnswers` (имя для показа и ответ), переключатель «Наушники или очки / Колонка или другое», кнопка «Забыть устройство»; адрес устройства не показывается
     - Диалог «„{имя устройства}“: это наушники или очки?» с кнопками «Да, наушники или очки» и «Нет, колонка или другое», когда приложение на переднем плане
     - Тексты на uk, ru, en
@@ -756,20 +756,20 @@
     - Фраза поддержки текстом на экране помощи, текст предложения с кнопкой «Куратор», смена ответа и «Забыть устройство» в настройках
     - _Requirements: 8.3, 18.3, 18.14_
 
-  - [ ] 26.13 Убрать переключатель защиты входа из настроек
+  - [x] 26.13 Убрать переключатель защиты входа из настроек
     - В `:ui` удалить переключатель «Защита входа» из `SettingsScreen`, соответствующие состояние и обработчик из `SettingsViewModel` и использование поля защиты входа из `SettingsValues`
     - В `:data` удалить настройку защиты входа из `SettingsRepository`, если она больше нигде не используется; иначе оставить безвредной (значение не читается и ни на что не влияет)
     - Обновить тесты `SettingsViewModel` и `SettingsRepository`, если они проверяют защиту входа
     - _Requirements: 15.3, 15.10_
 
 - [ ] 27. Сборка приложения `:app`
-  - [ ] 27.1 Реализовать манифест, `CompanionApplication`, `MainActivity` и Hilt-модули
+  - [x] 27.1 Реализовать манифест, `CompanionApplication`, `MainActivity` и Hilt-модули
     - Разрешения ровно из 2.5, `SensorService` с `camera|microphone`, `allowBackup=false`, `data_extraction_rules.xml` и `backup_rules.xml`
     - `CoreModule`, `DataModule`, `LlmModule`, `SensorsModule`; `LlmClientSelector` по умолчанию даёт `DisabledLlmClient`; `closeOpenRecordsAfterCrash` и `RetentionWorker` при запуске
     - Приватный вывод: `PromptOutput` → `PrivatePromptOutput`, `SilentPromptNotifier` → `AndroidSilentPromptNotifier`, `AudioDeviceAnswers` → `DataStoreAudioDeviceAnswers`; `AudioDeviceQuestionNotifier` (уведомление «Это наушники или очки?» с двумя кнопками) и `AudioDeviceAnswerReceiver` в манифесте с `exported="false"`, только явные `PendingIntent` приложения
     - _Requirements: 2.5, 5.5, 6.8, 8.3, 8.9, 9.10, 14.10, 15.2, 15.8, 16.4_
 
-  - [ ] 27.2 Реализовать эскалацию на Android
+  - [x] 27.2 Реализовать эскалацию на Android
     - `AndroidCallLauncher` (`ACTION_DIAL`), `HelpNotifier` (канал `IMPORTANCE_HIGH`, кнопки звонка, `HelpScreen` на переднем плане), `NoOpCuratorNotifier`, `EscalationModule`
     - `HelpNotifier` показывает `offerText` оранжевого Уровня текстом в уведомлении с Кнопкой_звонка «Куратор»; фразы поддержки уведомлениями не публикуются; `EscalationManager` получает `route` от `PrivateAudioRoute`
     - _Requirements: 18.3, 18.4, 18.5, 18.6, 18.14_
@@ -784,7 +784,7 @@
     - Защита входа (`BiometricPrompt`, блокировка после 30 с в фоне) в эту версию не входит (ОД7 дизайна)
     - _Requirements: 15.6, 15.11_
 
-  - [ ] 27.5 Реализовать задачу `copyContentAssets`
+  - [x] 27.5 Реализовать задачу `copyContentAssets`
     - Копирование `scenarios/`, `lang/`, `config/` в assets APK; `ScenarioLibraryLoader` и загрузка языков читают assets
     - _Requirements: 9.2, 9.4, 9.10, 19.6_
 

@@ -1394,6 +1394,21 @@
         "executionId": "1c9bc1d1-b2e6-444a-8fd8-fe8381cf6bd1",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795349204065
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796027649291
+      },
+      {
+        "executionId": "91365bee-4319-4aaf-9c5d-8ac2271874ac",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796051068618
+      },
+      {
+        "executionId": "91365bee-4319-4aaf-9c5d-8ac2271874ac",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796055497573
       }
     ],
     "27.2 Реализовать эскалацию на Android": [
@@ -1401,6 +1416,26 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225015386
+      },
+      {
+        "executionId": "91365bee-4319-4aaf-9c5d-8ac2271874ac",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796056404272
+      },
+      {
+        "executionId": "c8e977a6-5031-4000-916e-cd2d941cf959",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796057916073
+      },
+      {
+        "executionId": "920ec81d-a67f-442a-b3fe-8c74cd4b1ee3",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796059743467
+      },
+      {
+        "executionId": "920ec81d-a67f-442a-b3fe-8c74cd4b1ee3",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796061751811
       }
     ],
     "27.3 Реализовать Вечернее_напоминание на Android": [
@@ -1408,6 +1443,11 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225015743
+      },
+      {
+        "executionId": "920ec81d-a67f-442a-b3fe-8c74cd4b1ee3",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796061753528
       }
     ],
     "27.4 Реализовать защиту входа и экран недоступного ключа": [
@@ -1422,6 +1462,16 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225016437
+      },
+      {
+        "executionId": "91365bee-4319-4aaf-9c5d-8ac2271874ac",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796055503857
+      },
+      {
+        "executionId": "91365bee-4319-4aaf-9c5d-8ac2271874ac",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796056398399
       }
     ],
     "28. Checkpoint — приложение собирается и запускается в Базовом_режиме": [
@@ -1773,6 +1823,65 @@
         "executionId": "7a8ad44e-9b21-4f27-885e-58ed522fa50c",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1795978791197
+      },
+      {
+        "executionId": "8b6b5cb3-fcf2-45f1-9797-1596c01a8677",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796017325618
+      },
+      {
+        "executionId": "8b6b5cb3-fcf2-45f1-9797-1596c01a8677",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796017369629
+      },
+      {
+        "executionId": "8b6b5cb3-fcf2-45f1-9797-1596c01a8677",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796017375807
+      },
+      {
+        "executionId": "8b6b5cb3-fcf2-45f1-9797-1596c01a8677",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796019789352
+      }
+    ],
+    "26.11 Добавить в `SettingsScreen` раздел «Аудиоустройства»": [
+      {
+        "executionId": "8b6b5cb3-fcf2-45f1-9797-1596c01a8677",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796019795925
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796026451098
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796026479002
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796026479980
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796027021700
+      }
+    ],
+    "26.13 Убрать переключатель защиты входа из настроек": [
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796027028311
+      },
+      {
+        "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796027648372
       }
     ]
   }
