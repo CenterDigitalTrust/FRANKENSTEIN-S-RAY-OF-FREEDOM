@@ -30,11 +30,11 @@ import kotlinx.coroutines.launch
  */
 @Singleton
 class AppStartup @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val sessions: SessionStore,
     private val settings: SettingsRepository,
     private val clock: Clock,
-    @ApplicationScope private val scope: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private val notifier = InterruptedSessionNotifier(context)
     private val _interrupted = MutableStateFlow(false)

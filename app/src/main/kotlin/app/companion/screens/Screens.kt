@@ -84,11 +84,11 @@ import kotlinx.coroutines.launch
  */
 @Singleton
 class Screens @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val content: AppContent,
     private val state: AppState,
     private val clock: Clock,
-    @ApplicationScope private val scope: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
     private val sessions: EncryptedSessionStore,
     private val settings: SettingsRepository,
     private val consents: ConsentRepository,
