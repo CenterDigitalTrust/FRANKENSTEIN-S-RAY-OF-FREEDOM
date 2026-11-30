@@ -15,6 +15,8 @@ import app.companion.core.escalation.ContactRole
 import app.companion.escalation.HelpNavigation
 import app.companion.escalation.HelpRequest
 import app.companion.escalation.HelpRequests
+import app.companion.core.reminder.ReminderKey
+import app.companion.reminder.ReminderIntents
 import app.companion.screens.Screens
 import app.companion.screens.StartState
 import app.companion.ui.navigation.CompanionNavHost
@@ -33,6 +35,9 @@ import javax.inject.Inject
  * Activity на переднем плане, и по нажатию на уведомление помощи. Кнопка_звонка уведомления приходит сюда
  * явным Intent: после открытия экрана помощи нажатие передаётся в [Screens.dialFromHelpNotification].
  * Номер набирается, когда Activity уже на экране, поэтому «Телефон» открывается поверх экрана помощи.
+ *
+ * Вечернее_напоминание (12.1, конфликт 6): «Начать» и нажатие на уведомление приходят сюда явным Intent
+ * `ReminderIntents.ACTION_START` и открывают экран вечернего диалога, если язык выбран и согласие действует.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -46,6 +51,9 @@ class MainActivity : ComponentActivity() {
 
     /** Кнопка_звонка из уведомления помощи, ещё не переданная Escalation_Manager. */
     private var pendingCall by mutableStateOf<ContactRole?>(null)
+
+    /** «Начать» или нажатие на Вечернее_напоминание, ещё не обработанное навигацией (12.1). */
+    private var pendingEvening by mutableStateOf<ReminderKey?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +90,15 @@ class MainActivity : ComponentActivity() {
                         audioDeviceQuestions = screens.audioQuestions,
                         navController = navController,
                     )
+                    LaunchedEffect(pendingEvening) {
+                        val key = pendingEvening ?: return@LaunchedEffect
+                        // Экран помощи важнее: вечерний диалог не открывается поверх него, напоминание остаётся.
+                        if (navController.currentDestination?.route != Routes.HELP && screens.onReminderStart(key)) {
+                            navController.navigate(Routes.EVENING) { launchSingleTop = true }
+                        }
+                        // Сброс после навигации: смена ключа перезапускает эффект и отменила бы его раньше.
+                        pendingEvening = null
+                    }
                     LaunchedEffect(pendingHelp, pendingCall) {
                         if (!pendingHelp && pendingCall == null) return@LaunchedEffect
                         if (navController.currentDestination?.route != Routes.HELP) {
@@ -105,6 +122,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleHelpIntent(intent: Intent?) {
+        ReminderIntents.startKey(
+            action = intent?.action,
+            day = intent?.getStringExtra(ReminderIntents.EXTRA_DAY),
+            ordinal = intent?.getIntExtra(ReminderIntents.EXTRA_ORDINAL, 0) ?: 0,
+        )?.let {
+            pendingEvening = it
+            return
+        }
         when (val request = HelpRequests.parse(intent?.action, intent?.getStringExtra(HelpRequests.EXTRA_ROLE))) {
             HelpRequest.Open -> pendingHelp = true
             is HelpRequest.Call -> pendingCall = request.role

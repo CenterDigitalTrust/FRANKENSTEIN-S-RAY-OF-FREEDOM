@@ -109,7 +109,7 @@ class AppDataEraser(
     private val eraser: AllDataEraser,
     private val state: AppState,
     private val onRecordsChanged: () -> Unit,
-    private val afterAllDataDeleted: () -> Unit,
+    private val afterAllDataDeleted: suspend () -> Unit,
 ) : DataEraser {
     override suspend fun deleteAllRecords(): Boolean = eraser.deleteAllRecords().also { onRecordsChanged() }
 

@@ -12,6 +12,14 @@
     <string name="channel_audio_description">A question about a newly connected audio device.</string>
     <string name="channel_help_name">Help</string>
     <string name="channel_help_description">An offer to contact a person, with call buttons.</string>
+    <string name="channel_reminder_name">Evening reminder</string>
+    <string name="channel_reminder_description">A reminder about the evening review of the day, with Start and Snooze buttons.</string>
+
+    <!-- Evening reminder (12.1, 12.19, 12.20). Calm and neutral; the lock screen shows only the app name. -->
+    <string name="reminder_title">Time for the evening review</string>
+    <string name="reminder_text">A few quiet minutes to look back on the day.</string>
+    <string name="reminder_start">Start</string>
+    <string name="reminder_snooze">Snooze 1 hour</string>
 
     <!-- Help notification (18.3, 18.4). Neutral title; no phone numbers (18.10). -->
     <string name="help_notification_title">Help is close</string>

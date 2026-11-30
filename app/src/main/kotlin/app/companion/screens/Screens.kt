@@ -41,7 +41,9 @@ import app.companion.data.settings.SettingsRepository
 import app.companion.data.store.EncryptedSessionStore
 import app.companion.di.ApplicationScope
 import app.companion.llm.LlmClientSelector
-import app.companion.reminder.PendingReminders
+import app.companion.core.reminder.ReminderKey
+import app.companion.reminder.EveningReminders
+import app.companion.ui.settings.ConsentSettings
 import app.companion.session.ServiceSessionControls
 import app.companion.session.SessionMonitor
 import app.companion.startup.AppStartup
@@ -69,10 +71,12 @@ import app.companion.ui.settings.AndroidExactAlarmAccess
 import app.companion.ui.settings.ExactAlarmRationaleViewModel
 import app.companion.ui.settings.SessionStopper
 import app.companion.ui.settings.SettingsViewModel
+import app.companion.ui.navigation.Routes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -114,6 +118,7 @@ class Screens @Inject constructor(
     private val speech: SpeechEngine,
     private val monitor: SessionMonitor,
     private val startup: AppStartup,
+    private val reminders: EveningReminders,
     val audioQuestions: AudioDeviceQuestions,
 ) {
     private val controls = ServiceSessionControls(context)
@@ -155,8 +160,39 @@ class Screens @Inject constructor(
     fun consent(language: Language): ConsentViewModel = ConsentViewModel(
         language = language,
         textVersion = ConsentText.VERSION,
-        sink = ConsentSink { d -> consents.confirm(d.textVersion, d.language, d.openAi, d.curatorNotify) },
+        sink = ConsentSink { d ->
+            consents.confirm(d.textVersion, d.language, d.openAi, d.curatorNotify)
+                // Напоминания работают только при действующем согласии: после подтверждения план строится.
+                .also { replanReminders() }
+        },
     )
+
+    /**
+     * «Начать» или нажатие на Вечернее_напоминание (12.1). `true` — открыть экран вечернего диалога: язык выбран
+     * и согласие действует. Иначе уведомление только убирается, а `MainActivity` остаётся на начальном экране.
+     */
+    suspend fun onReminderStart(key: ReminderKey): Boolean {
+        if (startState().route != Routes.HOME) {
+            safely { reminders.replan() }
+            return false
+        }
+        safely { reminders.start(key) }
+        return true
+    }
+
+    private fun replanReminders() {
+        scope.launch { safely { reminders.replan() } }
+    }
+
+    private suspend fun safely(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Сбой будильника или хранилища не мешает экрану; план пересчитается при следующем запуске.
+        }
+    }
 
     fun home(): HomeViewModel = HomeViewModel(
         sessionStatus = monitor.status,
@@ -198,7 +234,11 @@ class Screens @Inject constructor(
         val textMode = state.settings.value.textMode
         return EveningViewModel(
             machine = machine,
-            prepare = { preparer.prepare(ctx.language, journal) },
+            prepare = {
+                // Диалог начат любым путём: оставшиеся напоминания суток отменяются, итог «начат» (12.22).
+                scope.launch { safely { reminders.dialogueStarted() } }
+                preparer.prepare(ctx.language, journal)
+            },
             language = ctx.language,
             mode = if (textMode) EveningMode.TEXT else EveningMode.VOICE,
             voiceOutput = tts,
@@ -224,22 +264,27 @@ class Screens @Inject constructor(
         availableLanguages = content.availableLanguages,
         preferences = RepositoryPreferences(settings),
         apiKeys = SecretApiKeySettings(secrets, state),
-        consents = RepositoryConsentSettings(consents),
+        consents = ReplanningConsentSettings(RepositoryConsentSettings(consents)),
         contacts = SecretContactSettings(secrets, state),
         sessionStopper = SessionStopper { if (monitor.indicator.value != null) controls.stop() },
         exactAlarms = AndroidExactAlarmAccess(context),
-        // TODO 27.3: ReminderController.replan().
-        reminders = PendingReminders.replanner,
-        eraser = AppDataEraser(eraser, state, onRecordsChanged = ::recordsChanged, afterAllDataDeleted = PendingReminders::cancelAll),
+        reminders = reminders.replanner,
+        // После «Удалить все данные» будильники и уведомление напоминания отменяются (15.6).
+        eraser = AppDataEraser(eraser, state, onRecordsChanged = ::recordsChanged, afterAllDataDeleted = { safely { reminders.cancelAll() } }),
         audioDevices = StoredAudioDeviceSettings(audioAnswers),
         llmMode = selector.mode,
         curatorChannelAvailable = curatorChannel.available,
         clock = clock,
     )
 
-    // TODO 27.3: ExactAlarmRationaleViewModel получает ReminderController.replan().
+    /** После возврата со страницы разрешения план пересчитывается: точный или неточный будильник (12.23, 12.24). */
     fun exactAlarm(): ExactAlarmRationaleViewModel =
-        ExactAlarmRationaleViewModel(AndroidExactAlarmAccess(context), PendingReminders.replanner)
+        ExactAlarmRationaleViewModel(AndroidExactAlarmAccess(context), reminders.replanner)
+
+    /** Отзыв согласия выключает напоминания: `replan()` без действующего согласия отменяет будильники. */
+    private inner class ReplanningConsentSettings(private val delegate: ConsentSettings) : ConsentSettings by delegate {
+        override suspend fun revoke(): Boolean = delegate.revoke().also { if (it) replanReminders() }
+    }
 
     fun about(): AboutViewModel = AboutViewModel(library = { content.library }, showDebug = BuildConfig.DEBUG)
 

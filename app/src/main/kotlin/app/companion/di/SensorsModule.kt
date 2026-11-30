@@ -27,7 +27,7 @@ import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
 import app.companion.data.settings.ConsentRepository
 import app.companion.notifications.AppIntents
-import app.companion.reminder.PendingReminders
+import app.companion.reminder.EveningReminders
 import app.companion.session.AppSensorServiceDependencies
 import app.companion.session.SessionMonitor
 import app.companion.speech.AndroidSilentPromptNotifier
@@ -189,6 +189,7 @@ object SensorsModule {
         agenda: AgendaCollector,
         keywords: KeywordSignSource,
         danger: DangerSignalDetector,
+        reminders: EveningReminders,
     ): AppSensorServiceDependencies = AppSensorServiceDependencies(
         context = context,
         clock = clock,
@@ -198,8 +199,8 @@ object SensorsModule {
         signWindow = window,
         voiceOutput = tts,
         silentPrompts = silent,
-        // TODO 27.3: ReminderController.asSessionReminders().
-        reminders = PendingReminders.session,
+        // ReminderController.asSessionReminders(): показ во время Активной_сессии, общий claimShow с будильником (12.25).
+        reminders = reminders.session,
         monitor = monitor,
         route = route,
         lockWatch = lock,

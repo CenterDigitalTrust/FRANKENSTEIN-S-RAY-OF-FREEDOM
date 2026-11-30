@@ -65,12 +65,30 @@ class ManifestRulesTest : FunSpec({
     test("receivers and the export provider are not exported") {
         val receivers = manifest.elements("receiver")
         receivers.map { it.android("name") }
-            .shouldContainExactlyInAnyOrder(".audio.AudioDeviceAnswerReceiver", ".escalation.HelpActionReceiver")
+            .shouldContainExactlyInAnyOrder(
+                ".audio.AudioDeviceAnswerReceiver",
+                ".escalation.HelpActionReceiver",
+                ".reminder.ReminderReceiver",
+            )
         receivers.all { it.android("exported") == "false" } shouldBe true
         val provider = manifest.elements("provider").single()
         provider.android("authorities") shouldBe "\${applicationId}.export"
         provider.android("exported") shouldBe "false"
         provider.android("grantUriPermissions") shouldBe "true"
+    }
+
+    test("ReminderReceiver listens only to time, time zone and exact alarm permission changes (no BOOT_COMPLETED)") {
+        val receiver = manifest.elements("receiver").single { it.android("name") == ".reminder.ReminderReceiver" }
+        val actions = receiver.getElementsByTagName("action").let { nodes ->
+            (0 until nodes.length).map { (nodes.item(it) as Element).android("name") }
+        }
+        actions.shouldContainExactlyInAnyOrder(
+            "android.intent.action.TIMEZONE_CHANGED",
+            "android.intent.action.TIME_SET",
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+        )
+        // Те же действия разбирает ReminderIntents: каждое из манифеста вызывает replan().
+        actions.toSet() shouldBe app.companion.reminder.ReminderIntents.REPLAN_ACTIONS
     }
 
     test("data extraction rules exclude every domain for cloud backup and device transfer") {

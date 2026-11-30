@@ -28,6 +28,9 @@ object AppChannels {
      */
     const val HELP = "help_alerts"
 
+    /** Вечернее_напоминание (12.1, конфликт 6): `IMPORTANCE_HIGH`, как у будильника. */
+    const val EVENING_REMINDER = "evening_reminder"
+
     /** Создаёт или обновляет каналы; имена на языке системы. Пользователь может менять каналы в настройках Android. */
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -37,6 +40,13 @@ object AppChannels {
                 channel(context, INFO, R.string.channel_info_name, R.string.channel_info_description, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(context, AUDIO, R.string.channel_audio_name, R.string.channel_audio_description, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(context, HELP, R.string.channel_help_name, R.string.channel_help_description, NotificationManager.IMPORTANCE_HIGH),
+                channel(
+                    context,
+                    EVENING_REMINDER,
+                    R.string.channel_reminder_name,
+                    R.string.channel_reminder_description,
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
             ),
         )
     }
