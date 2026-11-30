@@ -8,6 +8,10 @@
     <string name="channel_info_description">Сообщения о сессии, которую остановил Android.</string>
     <string name="channel_audio_name">Аудиоустройства</string>
     <string name="channel_audio_description">Вопрос о новом подключённом аудиоустройстве.</string>
+    <string name="channel_help_name">Помощь</string>
+    <string name="channel_help_description">Предложение связаться с человеком, с кнопками звонка.</string>
+
+    <string name="help_notification_title">Помощь рядом</string>
 
     <string name="indicator_title">Сессия Спутника идёт</string>
     <string name="indicator_paused_title">На паузе</string>

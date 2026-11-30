@@ -22,6 +22,12 @@ object AppChannels {
     /** Вопрос «Это наушники или очки?» (конфликт 8). */
     const val AUDIO = "audio_devices"
 
+    /**
+     * Уведомления помощи: оранжевое предложение связаться с Куратором (18.3) и красный Уровень (18.4).
+     * `IMPORTANCE_HIGH` — heads-up уведомление с Кнопками_звонка (конфликт 5).
+     */
+    const val HELP = "help_alerts"
+
     /** Создаёт или обновляет каналы; имена на языке системы. Пользователь может менять каналы в настройках Android. */
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -30,6 +36,7 @@ object AppChannels {
                 channel(context, INDICATOR, R.string.channel_indicator_name, R.string.channel_indicator_description, NotificationManager.IMPORTANCE_LOW),
                 channel(context, INFO, R.string.channel_info_name, R.string.channel_info_description, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(context, AUDIO, R.string.channel_audio_name, R.string.channel_audio_description, NotificationManager.IMPORTANCE_DEFAULT),
+                channel(context, HELP, R.string.channel_help_name, R.string.channel_help_description, NotificationManager.IMPORTANCE_HIGH),
             ),
         )
     }

@@ -63,9 +63,10 @@ class ManifestRulesTest : FunSpec({
     }
 
     test("receivers and the export provider are not exported") {
-        val receiver = manifest.elements("receiver").single()
-        receiver.android("name") shouldBe ".audio.AudioDeviceAnswerReceiver"
-        receiver.android("exported") shouldBe "false"
+        val receivers = manifest.elements("receiver")
+        receivers.map { it.android("name") }
+            .shouldContainExactlyInAnyOrder(".audio.AudioDeviceAnswerReceiver", ".escalation.HelpActionReceiver")
+        receivers.all { it.android("exported") == "false" } shouldBe true
         val provider = manifest.elements("provider").single()
         provider.android("authorities") shouldBe "\${applicationId}.export"
         provider.android("exported") shouldBe "false"

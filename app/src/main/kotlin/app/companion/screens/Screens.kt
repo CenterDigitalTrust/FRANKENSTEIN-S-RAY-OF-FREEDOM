@@ -3,7 +3,9 @@ package app.companion.screens
 import android.content.Context
 import app.companion.BuildConfig
 import app.companion.content.AppContent
+import app.companion.core.escalation.CallLauncher
 import app.companion.core.escalation.ContactRole
+import app.companion.core.escalation.CuratorNotifier
 import app.companion.core.escalation.EscalationManager
 import app.companion.core.evening.AgendaCollector
 import app.companion.core.evening.EveningDialogueMachine
@@ -38,8 +40,6 @@ import app.companion.data.settings.SecretStore
 import app.companion.data.settings.SettingsRepository
 import app.companion.data.store.EncryptedSessionStore
 import app.companion.di.ApplicationScope
-import app.companion.escalation.DialCallLauncher
-import app.companion.escalation.PendingCuratorNotifier
 import app.companion.llm.LlmClientSelector
 import app.companion.reminder.PendingReminders
 import app.companion.session.ServiceSessionControls
@@ -108,6 +108,8 @@ class Screens @Inject constructor(
     private val agenda: AgendaCollector,
     private val escalation: EscalationManager,
     private val help: HelpController,
+    private val calls: CallLauncher,
+    private val curatorChannel: CuratorNotifier,
     private val tts: TtsVoiceOutput,
     private val speech: SpeechEngine,
     private val monitor: SessionMonitor,
@@ -115,9 +117,6 @@ class Screens @Inject constructor(
     val audioQuestions: AudioDeviceQuestions,
 ) {
     private val controls = ServiceSessionControls(context)
-
-    // TODO 27.2: AndroidCallLauncher из EscalationModule.
-    private val calls = DialCallLauncher(context) { state.contacts.value }
 
     /** Растёт после каждого сохранения или удаления записей: главный экран перечитывает План_на_завтра. */
     private val recordsVersion = MutableStateFlow(0)
@@ -134,6 +133,15 @@ class Screens @Inject constructor(
     fun startSession() = controls.start()
 
     fun dial(role: ContactRole) = calls.dial(role)
+
+    /**
+     * Кнопка_звонка из уведомления помощи (конфликт 5). Во время эскалации нажатие уходит в `HelpController.onCall`:
+     * Escalation_Manager записывает роль и набирает номер (18.10). Если эскалации уже нет (уведомление пережило
+     * процесс или экран закрыт), номер просто набирается, как на экране помощи без эскалации.
+     */
+    fun dialFromHelpNotification(role: ContactRole) {
+        if (!help.onCall(role)) calls.dial(role)
+    }
 
     fun language(): LanguageViewModel {
         val saved = state.settings.value.language
@@ -225,7 +233,7 @@ class Screens @Inject constructor(
         eraser = AppDataEraser(eraser, state, onRecordsChanged = ::recordsChanged, afterAllDataDeleted = PendingReminders::cancelAll),
         audioDevices = StoredAudioDeviceSettings(audioAnswers),
         llmMode = selector.mode,
-        curatorChannelAvailable = CURATOR_CHANNEL.available,
+        curatorChannelAvailable = curatorChannel.available,
         clock = clock,
     )
 
@@ -248,10 +256,5 @@ class Screens @Inject constructor(
             null
         }
         return HomePlanInput(record)
-    }
-
-    private companion object {
-        // TODO 27.2: NoOpCuratorNotifier из EscalationModule; канала уведомления Куратора в этой версии нет (О2).
-        val CURATOR_CHANNEL = PendingCuratorNotifier()
     }
 }

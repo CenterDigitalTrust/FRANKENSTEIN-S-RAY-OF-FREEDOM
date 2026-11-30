@@ -5,10 +5,8 @@ import app.companion.R
 import app.companion.audio.AudioDeviceQuestionNotifier
 import app.companion.audio.SharedLockWatch
 import app.companion.content.AppContent
-import app.companion.core.consent.ConsentPolicy
 import app.companion.core.escalation.EscalationManager
 import app.companion.core.escalation.EscalationPolicy
-import app.companion.core.escalation.SupportPhraseScheduler
 import app.companion.core.evening.AgendaCollector
 import app.companion.core.filter.FormatChecker
 import app.companion.core.filter.ResponseFilter
@@ -28,8 +26,6 @@ import app.companion.core.speech.SpeechEngine
 import app.companion.core.speech.VoiceOutput
 import app.companion.core.time.Clock
 import app.companion.data.settings.ConsentRepository
-import app.companion.escalation.DialCallLauncher
-import app.companion.escalation.PendingCuratorNotifier
 import app.companion.notifications.AppIntents
 import app.companion.reminder.PendingReminders
 import app.companion.session.AppSensorServiceDependencies
@@ -45,7 +41,6 @@ import app.companion.speech.VoiceParams
 import app.companion.speech.VoicePreferences
 import app.companion.state.AppState
 import app.companion.ui.audio.AudioDeviceQuestions
-import app.companion.ui.help.HelpController
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -64,8 +59,8 @@ import kotlinx.coroutines.CoroutineScope
  *   `AndroidSilentPromptNotifier` (8.9) с нейтральным заголовком из языкового набора и общим [SharedLockWatch].
  * - `AudioDeviceAnswers` — `DataStoreAudioDeviceAnswers`; вопрос о новом устройстве уходит в уведомление
  *   [AudioDeviceQuestionNotifier] и в диалог [AudioDeviceQuestions].
- * - Escalation_Manager с общим `HelpController`. TODO 27.2: `EscalationModule`, `AndroidCallLauncher`,
- *   `HelpNotifier`, `NoOpCuratorNotifier` вместо временных [DialCallLauncher] и [PendingCuratorNotifier].
+ * - Escalation_Manager и фразы поддержки собирает [EscalationModule]; здесь Sensor_Service получает готовый
+ *   `EscalationManager`.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -153,51 +148,6 @@ object SensorsModule {
             notifier.show(device)
             questions.ask(device)
         },
-    )
-
-    @Provides
-    @Singleton
-    fun supportPhrases(
-        tts: TtsVoiceOutput,
-        help: HelpController,
-        route: PrivateAudioRoute,
-        content: AppContent,
-        state: AppState,
-    ): SupportPhraseScheduler = SupportPhraseScheduler(
-        voice = tts,
-        ui = help,
-        route = { route.current() },
-        phrases = { content.pack(state.language())?.lists?.supportPhrases.orEmpty() },
-        language = state::language,
-    )
-
-    @Provides
-    @Singleton
-    fun escalationManager(
-        @ApplicationContext context: Context,
-        policy: EscalationPolicy,
-        help: HelpController,
-        tts: TtsVoiceOutput,
-        route: PrivateAudioRoute,
-        recorder: SessionRecorder,
-        support: SupportPhraseScheduler,
-        state: AppState,
-        clock: Clock,
-        @ApplicationScope scope: CoroutineScope,
-    ): EscalationManager = EscalationManager(
-        policy = policy,
-        notifier = PendingCuratorNotifier(),
-        ui = help,
-        voice = tts,
-        route = { route.current() },
-        calls = DialCallLauncher(context) { state.contacts.value },
-        recorder = recorder,
-        curatorConsent = { ConsentPolicy.curatorNotifyAllowed(state.consent.value, clock.now()) },
-        contacts = { state.contacts.value },
-        language = state::language,
-        support = support,
-        clock = clock,
-        scope = scope,
     )
 
     @Provides

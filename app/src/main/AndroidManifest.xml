@@ -71,6 +71,14 @@
             android:name=".audio.AudioDeviceAnswerReceiver"
             android:exported="false" />
 
+        <!--
+          Кнопка «Мне лучше» уведомления помощи (18.8): только явные PendingIntent приложения.
+          Кнопки звонка уведомления открывают MainActivity явным Intent (ACTION_DIAL без CALL_PHONE, конфликт 5).
+        -->
+        <receiver
+            android:name=".escalation.HelpActionReceiver"
+            android:exported="false" />
+
         <!-- Экспорт Записей_сессий через меню «Поделиться» (15.7): временный доступ к одному URI. -->
         <provider
             android:name="androidx.core.content.FileProvider"
