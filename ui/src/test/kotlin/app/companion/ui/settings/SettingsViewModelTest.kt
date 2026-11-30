@@ -13,6 +13,8 @@ import app.companion.core.llm.LlmMode
 import app.companion.core.model.AddressForm
 import app.companion.core.model.Language
 import app.companion.core.retention.RetentionPeriod
+import app.companion.core.speech.DeviceAnswer
+import app.companion.core.speech.DeviceKey
 import app.companion.core.speech.VoiceSettings
 import app.companion.core.time.Timestamp
 import app.companion.ui.consent.ConsentText
@@ -115,6 +117,25 @@ private class MemoryContacts(initial: HelpContacts) : ContactSettings {
     }
 }
 
+/** Ответы об аудиоустройствах в памяти, как `DataStoreAudioDeviceAnswers.devices`; при [fail] запись бросает исключение. */
+private class MemoryAudioDevices : AudioDeviceSettings {
+    override val devices = MutableStateFlow<List<AudioDeviceView>>(emptyList())
+    var fail = false
+
+    override suspend fun setAnswer(key: DeviceKey, displayName: String, answer: DeviceAnswer) {
+        if (fail) error("write failed")
+        devices.update { list ->
+            val entry = AudioDeviceView(key, displayName, answer)
+            if (list.any { it.key == key }) list.map { if (it.key == key) entry else it } else list + entry
+        }
+    }
+
+    override suspend fun forget(key: DeviceKey) {
+        if (fail) error("write failed")
+        devices.update { list -> list.filter { it.key != key } }
+    }
+}
+
 /** Хранилище «записей» и «всех данных» для проверки удаления. */
 private class MemoryData : DataEraser {
     var records = 3
@@ -156,6 +177,7 @@ class SettingsViewModelTest : FunSpec({
         val consents = MemoryConsents(consent)
         val contactStore = MemoryContacts(contacts)
         val data = MemoryData()
+        val audio = MemoryAudioDevices()
         var stops = 0
         var replans = 0
         var exact = exactAllowed
@@ -170,6 +192,7 @@ class SettingsViewModelTest : FunSpec({
             exactAlarms = { exact },
             reminders = { replans++ },
             eraser = data,
+            audioDevices = audio,
             llmMode = mode,
             curatorChannelAvailable = curatorChannel,
             clock = FakeClock(),
@@ -396,6 +419,45 @@ class SettingsViewModelTest : FunSpec({
         f.vm.state.value.contacts.curator.shouldBeNull()
         f.vm.onSaveContact(ContactRole.HELPLINE, "100")
         f.vm.state.value.contacts.helpline.shouldBeNull()
+    }
+
+    val buds = DeviceKey("a".repeat(64))
+    val speaker = DeviceKey("b".repeat(64))
+
+    test("audio devices are listed with name and answer; changing the answer keeps the name (8.3)") {
+        val f = Fixture(validConsent)
+        f.audio.devices.value = listOf(
+            AudioDeviceView(buds, "Buds Pro", DeviceAnswer.PRIVATE),
+            AudioDeviceView(speaker, "", DeviceAnswer.NOT_PRIVATE),
+        )
+        f.vm.state.value.audioDevices.map { it.key } shouldContainExactly listOf(buds, speaker)
+        f.vm.onDeviceAnswerChange(buds, DeviceAnswer.NOT_PRIVATE)
+        f.vm.onDeviceAnswerChange(speaker, DeviceAnswer.PRIVATE)
+        f.vm.state.value.audioDevices shouldContainExactly listOf(
+            AudioDeviceView(buds, "Buds Pro", DeviceAnswer.NOT_PRIVATE),
+            AudioDeviceView(speaker, "", DeviceAnswer.PRIVATE),
+        )
+        f.vm.state.value.notices.shouldBeEmpty()
+    }
+
+    test("'Forget device' removes the device and says the question will be asked again") {
+        val f = Fixture(validConsent)
+        f.audio.devices.value = listOf(AudioDeviceView(buds, "Buds Pro", DeviceAnswer.PRIVATE))
+        f.vm.onForgetDevice(speaker)
+        f.vm.state.value.notices.shouldBeEmpty()
+        f.vm.onForgetDevice(buds)
+        f.vm.state.value.audioDevices.shouldBeEmpty()
+        f.vm.state.value.notices shouldContainExactly listOf(SettingsNotice.DEVICE_FORGOTTEN)
+    }
+
+    test("a failed answer change or 'Forget device' keeps the previous answer and shows a notice") {
+        val f = Fixture(validConsent)
+        f.audio.devices.value = listOf(AudioDeviceView(buds, "Buds Pro", DeviceAnswer.PRIVATE))
+        f.audio.fail = true
+        f.vm.onDeviceAnswerChange(buds, DeviceAnswer.NOT_PRIVATE)
+        f.vm.onForgetDevice(buds)
+        f.vm.state.value.audioDevices.single().answer shouldBe DeviceAnswer.PRIVATE
+        f.vm.state.value.notices shouldContainExactly listOf(SettingsNotice.SAVE_FAILED)
     }
 })
 
