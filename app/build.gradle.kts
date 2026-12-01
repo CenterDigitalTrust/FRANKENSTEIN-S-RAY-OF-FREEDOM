@@ -61,6 +61,11 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // LogoAssetsTest (24.5) читает ресурсы логотипа :app и :ui: их смена перезапускает тест.
+    inputs.files(
+        fileTree("src/main/res") { include("mipmap-*/ic_launcher*", "drawable*/ic_launcher*") },
+        fileTree("../ui/src/main/res") { include("mipmap-*/companion_logo*", "drawable*/companion_logo*") },
+    ).withPropertyName("logoResources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /**
