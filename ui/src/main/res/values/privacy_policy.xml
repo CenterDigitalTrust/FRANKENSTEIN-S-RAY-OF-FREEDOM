@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Privacy policy (Requirement 25), English (default). Translations: values-ru, values-uk.
+  Draft for the hackathon (assumption D13): a lawyer must review it before a public release.
+  The same sections in the same order in all three languages. After ANY change in any language,
+  change PrivacyPolicy.VERSION and PrivacyPolicy.DATE (app.companion.ui.privacy.PrivacyPolicy):
+  the new version shows the consent screen again (25.17, 25.18).
+  Names, numbers and the address are not translated (24.7).
+-->
+<resources>
+    <string name="privacy_title">Privacy policy</string>
+    <!-- %1$s: policy version, %2$s: edition date in the chosen language (25.5). -->
+    <string name="privacy_version_line">Version %1$s of %2$s</string>
+    <string name="privacy_intro">This policy describes what data the Companion app processes, where it is kept, what leaves the phone and how to delete everything. It describes only how this version of the app actually works.</string>
+    <string name="privacy_back">Back</string>
+
+    <!-- 1. Responsible party (25.6) -->
+    <string name="privacy_responsible_title">1. Who is responsible for your data</string>
+    <string name="privacy_responsible_body">NGO Center for Digital Trust, EDRPOU 46286915, is responsible for processing data in the Companion app. Contact: admin@digitaltrust.living.</string>
+
+    <!-- 2. Processing on the phone (25.7) -->
+    <string name="privacy_on_device_title">2. What is processed on this phone</string>
+    <string name="privacy_on_device_body">• The camera and the microphone work only during a session that you start yourself. While they are on, you see an indicator and a notification.\n• Camera images. All faces in a frame are blurred before any other processing. Then the blurred frame is checked for signs of a possibly difficult situation.\n• Microphone sound. Speech is recognised on the phone itself by the system on-device speech recognition.\n• Raw video and audio are not stored and are not sent anywhere.\n• The text of speech recognised during the day is kept only in the phone\'s memory while the app looks for signs, and it is deleted right after that.</string>
+
+    <!-- 3. Stored on the phone (25.8) -->
+    <string name="privacy_stored_title">3. What is stored on this phone and how</string>
+    <string name="privacy_stored_body">• Session records (time, level, scenario, prompts) and evening reviews. They are encrypted with a key kept in the Android Keystore.\n• Day summaries with a digital signature, so that you can later check that a summary has not been changed.\n• The plan for tomorrow and the reminder log.\n• Settings, your consent to use the app and the separate consents.\n• The numbers of your curator and trusted person and the help contacts (help line and emergency services).\n• Your answers about the type of connected audio devices (headphones or glasses).\n• The OpenAI API key, if you entered it, in encrypted form.\nAll this data is excluded from cloud backup and from transfer to another device.</string>
+
+    <!-- 4. When data leaves the phone (25.9) -->
+    <string name="privacy_leaves_title">4. When data leaves the phone</string>
+    <string name="privacy_leaves_body">Data leaves the phone only in these cases:\n• OpenAI, only if you turned on the consent to use OpenAI and entered an API key. Then the app sends only text: the scenario ID and name, the level, text labels of the signs noticed, the time of day, the language and form of address, the agent\'s rules of communication, your own text from the current evening review and a short summary of your history. The text is sent to the OpenAI API over HTTPS with the parameter store: false (the app asks OpenAI not to store the response). OpenAI processes this text outside Ukraine under its own terms. Images, audio and the daytime speech text are never sent.\n• Export, only when you choose the records and the recipient yourself in the Share menu. The export file is not encrypted.\n• A call, only when you press a call button. The app passes the number to the system Phone app, and you start the call yourself.\n• The Google ML Kit libraries, which the app uses on the phone to find faces and recognise objects in a frame, send technical metrics about their performance and usage to Google on their own, under Google\'s terms. The app cannot turn this off. Under Google\'s terms, camera images and recognition results are not sent.</string>
+
+    <!-- 5. What the app does not do (25.10) -->
+    <string name="privacy_not_done_title">5. What the app does not do</string>
+    <string name="privacy_not_done_body">• It does not send data to a developer server. The developer has no server for the Companion app.\n• In this version it does not notify your curator automatically: the notification channel is not set up, so curator notifications are not sent even if they are turned on.\n• It does not show ads.\n• It does not sell your data and does not pass it to third parties for their own purposes.\n• It has no tracking or analytics of its own from the developer.</string>
+
+    <!-- 6. Retention and deletion (25.11) -->
+    <string name="privacy_retention_title">6. How long data is kept and how to delete it</string>
+    <string name="privacy_retention_body">• By default, session records are kept until you delete them. In settings you can choose automatic deletion after 7, 30 or 90 days. Older records are deleted when the app starts and then once a day.\n• You can delete a single record on the screen of that record.\n• “Delete all data” in settings deletes all records, plans, the reminder log, settings, contacts, consents and the API key from this phone, together with the encryption and signing keys. This cannot be undone. After that the app opens as on first launch.</string>
+
+    <!-- 7. Withdrawing consent (25.12) -->
+    <string name="privacy_withdrawal_title">7. Withdrawing consent</string>
+    <string name="privacy_withdrawal_body">You can withdraw your consent to use the app in settings at any time. Then the sensors and the session stop, and the app asks whether to delete or keep your records. The separate consents (using OpenAI and curator notifications) are turned off in settings separately. When the consent to use OpenAI is off, nothing is sent to OpenAI and the agent works in basic mode. A new session starts only after you confirm the consent again.</string>
+
+    <!-- 8. Your rights (25.13) -->
+    <string name="privacy_rights_title">8. Your rights</string>
+    <string name="privacy_rights_body">You can:\n• find out what data is stored: it is listed in this policy, and your records are shown on the Records screen;\n• get a copy of your records through export;\n• delete one record or all data;\n• withdraw your consent;\n• contact the party responsible for your data at admin@digitaltrust.living.\nThe developer does not receive the data from your phone, so it cannot view or delete it for you. You manage it yourself in the app.</string>
+
+    <!-- 9. The AI agent is not a lawyer (25.14) -->
+    <string name="privacy_not_lawyer_title">9. The AI agent is not a lawyer</string>
+    <string name="privacy_not_lawyer_body">The AI agent is not a lawyer. It gives no legal guarantees and does not decide on punishment. Legal questions are better discussed with a lawyer.</string>
+
+    <!-- 10. Version of the policy (25.5, 25.18) -->
+    <string name="privacy_version_changes_title">10. Version of this policy</string>
+    <string name="privacy_version_changes_body">The version and date of this policy are shown at the top of this screen and next to the consent box. If the policy changes, its version changes too. Then the app shows the consent screen again with the new version and the box unchecked, and a session starts only after you confirm the consent again.</string>
+</resources>
