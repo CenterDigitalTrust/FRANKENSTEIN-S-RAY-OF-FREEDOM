@@ -350,6 +350,13 @@
     <string name="about_debug_title">Отладочная информация</string>
     <string name="about_debug_builtin">Файлы сценариев не загрузились, поэтому используется встроенный набор.</string>
     <string name="about_debug_errors">Ошибки загрузки: %1$d</string>
+
+    <string name="about_developer_title">Разработка</string>
+    <string name="about_developer_text">Разработано %1$s под торговой маркой %2$s (зарегистрирована CIPO, Канада, класс 9). Разработано с помощью Kiro (Amazon).</string>
+    <string name="about_edrpou">ЕДРПОУ: %1$s</string>
+    <string name="about_duns">D-U-N-S®: %1$s</string>
+    <string name="about_contact">Контакт: %1$s</string>
+    <string name="about_privacy_button">Политика конфиденциальности</string>
     <!-- Ключ шифрования недоступен (15.11) -->
     <string name="key_unavailable_title">Сохранённые записи нельзя прочитать</string>
     <string name="key_unavailable_body">Ключ шифрования на этом телефоне недоступен. Так бывает, например, после смены блокировки экрана. Поэтому сохранённые записи не открываются.</string>

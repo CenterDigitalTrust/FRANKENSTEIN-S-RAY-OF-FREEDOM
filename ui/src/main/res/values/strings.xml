@@ -365,6 +365,21 @@
     <string name="about_debug_title">Debug information</string>
     <string name="about_debug_builtin">The scenario files did not load, so the built-in set is used.</string>
     <string name="about_debug_errors">Load errors: %1$d</string>
+
+    <!-- Developer requisites (24.6, 24.7). Names, numbers and the address are not translated:
+         they live only here, and the translated strings below take them as arguments. -->
+    <string name="developer_org" translatable="false">NGO Center for Digital Trust</string>
+    <string name="developer_trademark" translatable="false">MIRACLE DROPLET MD</string>
+    <string name="developer_edrpou" translatable="false">46286915</string>
+    <string name="developer_duns" translatable="false">667676387</string>
+    <string name="developer_email" translatable="false">admin@digitaltrust.living</string>
+    <string name="about_developer_title">Development</string>
+    <string name="about_developer_text">Developed by %1$s under the %2$s trademark (registered with CIPO, Canada, Class 9). Developed with Kiro (Amazon).</string>
+    <string name="about_edrpou">EDRPOU: %1$s</string>
+    <string name="about_duns">D-U-N-S®: %1$s</string>
+    <string name="about_contact">Contact: %1$s</string>
+    <!-- Opens the privacy policy screen (24.8); the route is added with the policy (25). -->
+    <string name="about_privacy_button">Privacy policy</string>
     <!-- Ключ шифрования недоступен (15.11) -->
     <string name="key_unavailable_title">Saved records cannot be read</string>
     <string name="key_unavailable_body">The encryption key on this phone is not available. This can happen, for example, after the screen lock was changed. Because of this, saved records cannot be opened.</string>
