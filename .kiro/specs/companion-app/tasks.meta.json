@@ -1493,21 +1493,6 @@
     ],
     "29.1 Добавить отладочную панель демо": [
       {
-        "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1794225017205
-      },
-      {
-        "executionId": "128a996a-8e0c-4c4d-9f81-93d446246ae3",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1796120701608
-      },
-      {
-        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1796127671016
-      },
-      {
         "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796127753455
@@ -1526,6 +1511,36 @@
         "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796127877847
+      },
+      {
+        "executionId": "d656978f-c220-4737-85b2-cdc1df44a99c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129054845
+      },
+      {
+        "executionId": "d656978f-c220-4737-85b2-cdc1df44a99c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129088230
+      },
+      {
+        "executionId": "d656978f-c220-4737-85b2-cdc1df44a99c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129095604
+      },
+      {
+        "executionId": "d656978f-c220-4737-85b2-cdc1df44a99c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129112143
+      },
+      {
+        "executionId": "d656978f-c220-4737-85b2-cdc1df44a99c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129121683
+      },
+      {
+        "executionId": "c122b6cb-2777-47d4-be6d-1aaeff72fbfc",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796129784773
       }
     ],
     "29.2 Написать сквозной instrumented тест Базового_режима без сети": [
