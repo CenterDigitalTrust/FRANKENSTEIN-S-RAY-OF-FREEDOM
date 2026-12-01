@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.rememberNavController
@@ -29,7 +30,12 @@ import javax.inject.Inject
  * Единственная Activity: навигационный граф `CompanionNavHost` с фабриками ViewModel из [Screens].
  * Начальный экран выбирается по сохранённым языку и согласию: `language` при первом запуске, `consent`
  * при недействительном согласии, иначе `home` (1.1, 1.10, 19.2). Пока DataStore читается, экран пуст.
- * Защиты входа в этой версии нет (Д12, ОД7). TODO 27.4: экран «записи нельзя прочитать» при `KEY_UNAVAILABLE`.
+ * Защиты входа в этой версии нет (Д12, ОД7).
+ *
+ * Ключ шифрования недоступен (15.11): при запуске [Screens.recordsUnreadableAtStart] пробует расшифровать запись.
+ * Если не удалось, поверх главного экрана открывается «Сохранённые записи нельзя прочитать» с «Удалить все данные»
+ * (подтверждение 15.6) и «Не сейчас». Маршрут `records` в этом случае тоже показывает это сообщение вместо списка.
+ * Без подтверждения ничего не удаляется.
  *
  * Экран помощи (конфликт 5): маршрут `help` открывается по запросу [HelpNavigation] на красном Уровне, только пока
  * Activity на переднем плане, и по нажатию на уведомление помощи. Кнопка_звонка уведомления приходит сюда
@@ -64,6 +70,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val start by produceState<StartState?>(initialValue = null) { value = screens.startState() }
             val navController = rememberNavController()
+            var keyChecked by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 helpNavigation.requests.collect {
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) pendingHelp = true
@@ -85,11 +92,21 @@ class MainActivity : ComponentActivity() {
                         settingsViewModelFactory = screens::settings,
                         exactAlarmViewModelFactory = screens::exactAlarm,
                         aboutViewModelFactory = screens::about,
+                        keyUnavailableViewModelFactory = screens::keyUnavailable,
                         onStartSession = screens::startSession,
                         onCall = screens::dial,
                         audioDeviceQuestions = screens.audioQuestions,
                         navController = navController,
                     )
+                    LaunchedEffect(Unit) {
+                        // Проверка 15.11 один раз за запуск Activity; после поворота экрана не повторяется.
+                        if (keyChecked) return@LaunchedEffect
+                        keyChecked = true
+                        // Экран помощи и вечерний диалог важнее: сообщение открывается только поверх главного экрана.
+                        if (screens.recordsUnreadableAtStart(state) && navController.currentDestination?.route == Routes.HOME) {
+                            navController.navigate(Routes.KEY_UNAVAILABLE) { launchSingleTop = true }
+                        }
+                    }
                     LaunchedEffect(pendingEvening) {
                         val key = pendingEvening ?: return@LaunchedEffect
                         // Экран помощи важнее: вечерний диалог не открывается поверх него, напоминание остаётся.

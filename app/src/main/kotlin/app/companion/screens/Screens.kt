@@ -61,6 +61,7 @@ import app.companion.ui.help.HelpViewModel
 import app.companion.ui.home.HomePlanInput
 import app.companion.ui.home.HomeViewModel
 import app.companion.ui.home.RecommendationMarkSink
+import app.companion.ui.keys.KeyUnavailableViewModel
 import app.companion.ui.language.LanguageSelectionSink
 import app.companion.ui.language.LanguageViewModel
 import app.companion.ui.records.RecordDetailViewModel
@@ -68,6 +69,7 @@ import app.companion.ui.records.RecordsExport
 import app.companion.ui.records.RecordsViewModel
 import app.companion.ui.session.SessionViewModel
 import app.companion.ui.settings.AndroidExactAlarmAccess
+import app.companion.ui.settings.DataEraser
 import app.companion.ui.settings.ExactAlarmRationaleViewModel
 import app.companion.ui.settings.SessionStopper
 import app.companion.ui.settings.SettingsViewModel
@@ -122,6 +124,9 @@ class Screens @Inject constructor(
     val audioQuestions: AudioDeviceQuestions,
 ) {
     private val controls = ServiceSessionControls(context)
+
+    /** Проверка «записи нельзя прочитать» (15.11). */
+    private val keyProbe = RecordsKeyProbe(sessions)
 
     /** Растёт после каждого сохранения или удаления записей: главный экран перечитывает План_на_завтра. */
     private val recordsVersion = MutableStateFlow(0)
@@ -269,13 +274,33 @@ class Screens @Inject constructor(
         sessionStopper = SessionStopper { if (monitor.indicator.value != null) controls.stop() },
         exactAlarms = AndroidExactAlarmAccess(context),
         reminders = reminders.replanner,
-        // После «Удалить все данные» будильники и уведомление напоминания отменяются (15.6).
-        eraser = AppDataEraser(eraser, state, onRecordsChanged = ::recordsChanged, afterAllDataDeleted = { safely { reminders.cancelAll() } }),
+        eraser = dataEraser(),
         audioDevices = StoredAudioDeviceSettings(audioAnswers),
         llmMode = selector.mode,
         curatorChannelAvailable = curatorChannel.available,
         clock = clock,
     )
+
+    /** После «Удалить все данные» будильники и уведомление напоминания отменяются (15.6). */
+    private fun dataEraser(): DataEraser =
+        AppDataEraser(eraser, state, onRecordsChanged = ::recordsChanged, afterAllDataDeleted = { safely { reminders.cancelAll() } })
+
+    /**
+     * Экран «Сохранённые записи нельзя прочитать» (15.11): пробная расшифровка записи и то же удаление
+     * всех данных, что в настройках. Перед удалением Sensor_Service останавливается.
+     */
+    fun keyUnavailable(): KeyUnavailableViewModel = KeyUnavailableViewModel(
+        readability = keyProbe,
+        eraser = dataEraser(),
+        sessionStopper = SessionStopper { if (monitor.indicator.value != null) controls.stop() },
+    )
+
+    /**
+     * Открыть ли при запуске экран 15.11 поверх главного: только если язык выбран, согласие действует
+     * и пробная расшифровка записи не удалась. Если записей нет, экран не открывается.
+     */
+    suspend fun recordsUnreadableAtStart(start: StartState): Boolean =
+        start.route == Routes.HOME && !keyProbe.readable()
 
     /** После возврата со страницы разрешения план пересчитывается: точный или неточный будильник (12.23, 12.24). */
     fun exactAlarm(): ExactAlarmRationaleViewModel =
