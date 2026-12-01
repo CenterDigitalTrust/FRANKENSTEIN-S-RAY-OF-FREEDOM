@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Сгенерировано tools/make_logo_assets.py: среднее краевых пикселей логотипа (задача 29.4). -->
+<resources>
+    <color name="ic_launcher_background">#F5FAFB</color>
+</resources>
