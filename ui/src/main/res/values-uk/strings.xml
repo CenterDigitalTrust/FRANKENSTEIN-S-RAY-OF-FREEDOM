@@ -348,4 +348,10 @@
     <string name="about_debug_title">Налагоджувальна інформація</string>
     <string name="about_debug_builtin">Файли сценаріїв не завантажилися, тому використовується вбудований набір.</string>
     <string name="about_debug_errors">Помилки завантаження: %1$d</string>
+    <!-- Ключ шифрування недоступний (15.11) -->
+    <string name="key_unavailable_title">Збережені записи неможливо прочитати</string>
+    <string name="key_unavailable_body">Ключ шифрування на цьому телефоні недоступний. Так буває, наприклад, після зміни блокування екрана. Тому збережені записи не відкриваються.</string>
+    <string name="key_unavailable_kept">Записи не видалено. Можна видалити всі дані й почати знову, як під час першого запуску.</string>
+    <string name="key_unavailable_later">Не зараз</string>
+    <string name="key_unavailable_checking">Перевірка записів…</string>
 </resources>

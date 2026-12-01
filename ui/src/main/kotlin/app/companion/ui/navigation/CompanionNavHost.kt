@@ -2,6 +2,7 @@ package app.companion.ui.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +32,8 @@ import app.companion.ui.help.HelpViewModel
 import app.companion.ui.home.HomeEntry
 import app.companion.ui.home.HomeScreen
 import app.companion.ui.home.HomeViewModel
+import app.companion.ui.keys.KeyUnavailableGate
+import app.companion.ui.keys.KeyUnavailableViewModel
 import app.companion.ui.language.LanguageScreen
 import app.companion.ui.language.LanguageViewModel
 import app.companion.ui.permission.AndroidPermissionStatus
@@ -63,6 +66,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val EXACT_ALARM = "settings/exact-alarm"
     const val ABOUT = "about"
+
+    /** «Сохранённые записи нельзя прочитать» (15.11); открывается поверх `home`. */
+    const val KEY_UNAVAILABLE = "key-unavailable"
 
     fun recordDetail(id: RecordId): String = "records/${Uri.encode(id.value)}"
 
@@ -97,6 +103,9 @@ object Routes {
  * [aboutViewModelFactory] передаёт `AboutViewModel` загруженную Библиотеку_сценариев и `BuildConfig.DEBUG`.
  * [audioDeviceQuestions] — общий для процесса `AudioDeviceQuestions`: вопрос о новом аудиоустройстве
  * показывается диалогом поверх текущего экрана (конфликт 8, 8.3).
+ * [keyUnavailableViewModelFactory] связывает `KeyUnavailableViewModel` с пробной расшифровкой записи и удалением
+ * данных: если ключ шифрования недоступен, маршрут `records` вместо списка показывает экран «Сохранённые записи
+ * нельзя прочитать» (15.11). Маршрут `key-unavailable` с тем же экраном `:app` открывает поверх `home` при запуске.
  * После «Удалить все данные» граф начинается заново с выбора языка (15.6).
  */
 @Composable
@@ -114,6 +123,7 @@ fun CompanionNavHost(
     settingsViewModelFactory: () -> SettingsViewModel,
     exactAlarmViewModelFactory: () -> ExactAlarmRationaleViewModel,
     aboutViewModelFactory: () -> AboutViewModel,
+    keyUnavailableViewModelFactory: () -> KeyUnavailableViewModel,
     onStartSession: () -> Unit,
     onCall: (ContactRole) -> Unit,
     modifier: Modifier = Modifier,
@@ -122,6 +132,13 @@ fun CompanionNavHost(
 ) {
     var languageTag by rememberSaveable { mutableStateOf(initialLanguage?.tag) }
     val language = languageTag?.let(::Language)
+    // После «Удалить все данные»: состояние первого запуска, граф заново с выбора языка (15.6).
+    val restartFromLanguage = {
+        languageTag = null
+        navController.navigate(Routes.LANGUAGE) {
+            popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
     LocalizedContent(language) {
         NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
             composable(Routes.LANGUAGE) {
@@ -179,12 +196,16 @@ fun CompanionNavHost(
                 HelpScreen(viewModel = vm, onBack = { navController.popBackStack(Routes.HOME, inclusive = false) })
             }
             composable(Routes.RECORDS) {
-                val vm = viewModel { recordsViewModelFactory() }
-                RecordsScreen(
-                    viewModel = vm,
-                    onOpen = { id -> navController.navigate(Routes.recordDetail(id)) },
-                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
-                )
+                val back = { navController.popBackStack(Routes.HOME, inclusive = false) }
+                val keyVm = viewModel(key = "records-key") { keyUnavailableViewModelFactory() }
+                KeyUnavailableGate(viewModel = keyVm, onBack = { back() }, onAllDataDeleted = restartFromLanguage) {
+                    val vm = viewModel { recordsViewModelFactory() }
+                    RecordsScreen(
+                        viewModel = vm,
+                        onOpen = { id -> navController.navigate(Routes.recordDetail(id)) },
+                        onBack = { back() },
+                    )
+                }
             }
             composable(
                 Routes.RECORD_DETAIL,
@@ -202,14 +223,17 @@ fun CompanionNavHost(
                     onLanguageApplied = { selected -> languageTag = selected.tag },
                     onOpenExactAlarmRationale = { navController.navigate(Routes.EXACT_ALARM) },
                     onOpenConsent = { navController.navigate(Routes.CONSENT) },
-                    onAllDataDeleted = {
-                        languageTag = null
-                        navController.navigate(Routes.LANGUAGE) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                        }
-                    },
+                    onAllDataDeleted = restartFromLanguage,
                     onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
                 )
+            }
+            composable(Routes.KEY_UNAVAILABLE) {
+                val back = { navController.popBackStack(Routes.HOME, inclusive = false) }
+                val vm = viewModel { keyUnavailableViewModelFactory() }
+                // Если при повторной проверке записи читаются, экран сразу возвращает на главный.
+                KeyUnavailableGate(viewModel = vm, onBack = { back() }, onAllDataDeleted = restartFromLanguage) {
+                    LaunchedEffect(Unit) { back() }
+                }
             }
             composable(Routes.EXACT_ALARM) {
                 val vm = viewModel { exactAlarmViewModelFactory() }

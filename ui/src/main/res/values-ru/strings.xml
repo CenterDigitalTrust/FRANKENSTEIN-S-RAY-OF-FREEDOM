@@ -348,4 +348,10 @@
     <string name="about_debug_title">Отладочная информация</string>
     <string name="about_debug_builtin">Файлы сценариев не загрузились, поэтому используется встроенный набор.</string>
     <string name="about_debug_errors">Ошибки загрузки: %1$d</string>
+    <!-- Ключ шифрования недоступен (15.11) -->
+    <string name="key_unavailable_title">Сохранённые записи нельзя прочитать</string>
+    <string name="key_unavailable_body">Ключ шифрования на этом телефоне недоступен. Так бывает, например, после смены блокировки экрана. Поэтому сохранённые записи не открываются.</string>
+    <string name="key_unavailable_kept">Записи не удалены. Можно удалить все данные и начать заново, как при первом запуске.</string>
+    <string name="key_unavailable_later">Не сейчас</string>
+    <string name="key_unavailable_checking">Проверка записей…</string>
 </resources>

@@ -362,4 +362,10 @@
     <string name="about_debug_title">Debug information</string>
     <string name="about_debug_builtin">The scenario files did not load, so the built-in set is used.</string>
     <string name="about_debug_errors">Load errors: %1$d</string>
+    <!-- Ключ шифрования недоступен (15.11) -->
+    <string name="key_unavailable_title">Saved records cannot be read</string>
+    <string name="key_unavailable_body">The encryption key on this phone is not available. This can happen, for example, after the screen lock was changed. Because of this, saved records cannot be opened.</string>
+    <string name="key_unavailable_kept">The records have not been deleted. You can delete all data and start again as on first launch.</string>
+    <string name="key_unavailable_later">Not now</string>
+    <string name="key_unavailable_checking">Checking records…</string>
 </resources>
