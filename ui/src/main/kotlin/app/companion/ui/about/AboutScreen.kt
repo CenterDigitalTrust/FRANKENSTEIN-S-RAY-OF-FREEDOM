@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -26,17 +27,19 @@ import app.companion.ui.R
 import app.companion.ui.branding.CompanionLogo
 
 /**
- * «О приложении»: логотип вверху экрана (24.3), статус проверки Библиотеки_сценариев и предупреждение о черновике (22.3),
- * «ИИ-агент не юрист» тем же текстом, что и в согласии (22.4). В отладочной сборке — ошибки загрузки.
+ * «О приложении»: логотип вверху экрана (24.3), блок «Разработка» с Реквизитами_разработчика (24.6, 24.7),
+ * кнопка «Политика конфиденциальности» ([onOpenPrivacy], 24.8), статус проверки Библиотеки_сценариев
+ * и предупреждение о черновике (22.3), «ИИ-агент не юрист» тем же текстом, что и в согласии (22.4).
+ * В отладочной сборке — ошибки загрузки.
  */
 @Composable
-fun AboutScreen(viewModel: AboutViewModel, onBack: () -> Unit) {
+fun AboutScreen(viewModel: AboutViewModel, onOpenPrivacy: () -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AboutContent(state = state, onBack = onBack)
+    AboutContent(state = state, onOpenPrivacy = onOpenPrivacy, onBack = onBack)
 }
 
 @Composable
-fun AboutContent(state: AboutUiState, onBack: () -> Unit) {
+fun AboutContent(state: AboutUiState, onOpenPrivacy: () -> Unit, onBack: () -> Unit) {
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -52,6 +55,11 @@ fun AboutContent(state: AboutUiState, onBack: () -> Unit) {
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
+
+            DeveloperSection()
+            OutlinedButton(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.about_privacy_button))
+            }
 
             SectionTitle(R.string.about_library_title)
             Text(stringResource(R.string.about_library_total, state.totalCount), style = MaterialTheme.typography.bodyLarge)
@@ -85,6 +93,31 @@ fun AboutContent(state: AboutUiState, onBack: () -> Unit) {
             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.permission_back_home))
             }
+        }
+    }
+}
+
+/**
+ * Блок «Разработка» с Реквизитами_разработчика (24.6, 24.7). Названия, номера и адрес берутся из
+ * непереводимых строк `developer_*`, поэтому на всех языках они одинаковые. Текст можно выделить
+ * и скопировать (например, адрес для письма); отдельного действия `mailto:` нет.
+ */
+@Composable
+private fun DeveloperSection() {
+    SectionTitle(R.string.about_developer_title)
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(
+                    R.string.about_developer_text,
+                    stringResource(R.string.developer_org),
+                    stringResource(R.string.developer_trademark),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(stringResource(R.string.about_edrpou, stringResource(R.string.developer_edrpou)), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.about_duns, stringResource(R.string.developer_duns)), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.about_contact, stringResource(R.string.developer_email)), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

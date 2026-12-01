@@ -241,7 +241,12 @@ fun CompanionNavHost(
             }
             composable(Routes.ABOUT) {
                 val vm = viewModel { aboutViewModelFactory() }
-                AboutScreen(viewModel = vm, onBack = { navController.popBackStack(Routes.HOME, inclusive = false) })
+                AboutScreen(
+                    viewModel = vm,
+                    // Экран_политики и маршрут `privacy` добавляет задача 29.6 (24.8, 25.3); до этого кнопка ничего не открывает.
+                    onOpenPrivacy = {},
+                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
             }
         }
         // Вопрос «Это наушники или очки?» поверх любого экрана, пока приложение на переднем плане (конфликт 8).
