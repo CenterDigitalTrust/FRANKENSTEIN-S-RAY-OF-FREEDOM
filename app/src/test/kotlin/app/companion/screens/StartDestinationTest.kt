@@ -4,6 +4,7 @@ import app.companion.core.consent.ConsentState
 import app.companion.core.consent.InformedConsent
 import app.companion.core.model.Language
 import app.companion.core.time.Timestamp
+import app.companion.ui.consent.ConsentText
 import app.companion.ui.navigation.Routes
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -28,6 +29,13 @@ class StartDestinationTest : FunSpec({
         StartDestination.of(Language.UK, ALL, ConsentState.Initial, VERSION) shouldBe StartState(Routes.CONSENT, Language.UK)
         StartDestination.of(Language.UK, ALL, confirmed().copy(revoked = true), VERSION).route shouldBe Routes.CONSENT
         StartDestination.of(Language.UK, ALL, confirmed("consent-v0"), VERSION).route shouldBe Routes.CONSENT
+    }
+
+    test("consent given for another privacy policy version shows the consent screen again at start (25.17, 25.18)") {
+        val current = ConsentText.VERSION
+        StartDestination.of(Language.UK, ALL, confirmed(current), current).route shouldBe Routes.HOME
+        StartDestination.of(Language.UK, ALL, confirmed("consent-v1"), current).route shouldBe Routes.CONSENT
+        StartDestination.of(Language.UK, ALL, confirmed("consent-v2+policy-0.9"), current).route shouldBe Routes.CONSENT
     }
 
     test("valid consent opens the home screen") {
