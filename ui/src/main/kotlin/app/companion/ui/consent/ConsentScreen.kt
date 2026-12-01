@@ -15,13 +15,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -31,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.companion.ui.R
+import app.companion.ui.privacy.PrivacyPolicy
+import java.util.Locale
 
 /** Шесть разделов экрана согласия в порядке 1.1. */
 internal val ConsentSections: List<Pair<Int, Int>> = listOf(
@@ -42,14 +47,19 @@ internal val ConsentSections: List<Pair<Int, Int>> = listOf(
     R.string.consent_section_rights_title to R.string.consent_section_rights_body,
 )
 
+/**
+ * Экран согласия (1.1). [onOpenPrivacy] открывает Экран_политики, не фиксируя согласие (25.2); рядом с отметкой
+ * показаны Версия_политики и дата редакции, которую Пользователь принимает этим согласием (25.16).
+ */
 @Composable
-fun ConsentScreen(viewModel: ConsentViewModel, onConfirmed: () -> Unit) {
+fun ConsentScreen(viewModel: ConsentViewModel, onOpenPrivacy: () -> Unit, onConfirmed: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ConsentContent(
         state = state,
         onCheckedChange = viewModel::onCheckedChange,
         onOpenAiChange = viewModel::onOpenAiChange,
         onCuratorNotifyChange = viewModel::onCuratorNotifyChange,
+        onOpenPrivacy = onOpenPrivacy,
         onConfirm = { viewModel.onConfirm(onConfirmed) },
     )
 }
@@ -60,8 +70,11 @@ fun ConsentContent(
     onCheckedChange: (Boolean) -> Unit,
     onOpenAiChange: (Boolean) -> Unit,
     onCuratorNotifyChange: (Boolean) -> Unit,
+    onOpenPrivacy: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val policyDate = remember(locale) { PrivacyPolicy.formattedDate(locale) }
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -109,6 +122,14 @@ fun ConsentContent(
             Text(stringResource(R.string.consent_optional_note), style = MaterialTheme.typography.bodyMedium)
 
             HorizontalDivider()
+            // Версия и дата Политики_конфиденциальности рядом с отметкой (25.16) и ссылка на Экран_политики (25.2).
+            Text(
+                stringResource(R.string.consent_policy_line, PrivacyPolicy.VERSION, policyDate),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.consent_privacy_button))
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

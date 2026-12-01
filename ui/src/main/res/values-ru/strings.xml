@@ -41,6 +41,8 @@
     <string name="consent_checkbox">Я прочитал(а) и согласен(на) пользоваться приложением</string>
     <string name="consent_confirm">Подтвердить</string>
     <string name="consent_save_failed">Согласие не сохранено. Поставьте отметку и подтвердите ещё раз.</string>
+    <string name="consent_policy_line">Подтверждая, вы принимаете Политику конфиденциальности версии %1$s от %2$s.</string>
+    <string name="consent_privacy_button">Политика конфиденциальности</string>
 
     <string name="screen_home">Главная</string>
     <string name="screen_permissions">Разрешения</string>
@@ -262,6 +264,7 @@
     <string name="settings_retention_90">90 дней</string>
     <string name="settings_retention_info">Более старые записи удаляются автоматически при запуске приложения и затем раз в сутки.</string>
     <string name="settings_delete_all">Удалить все данные</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
     <string name="settings_delete_all_title">Удалить все данные?</string>
     <string name="settings_delete_all_body">С телефона будут удалены записи, рекомендации, журнал напоминаний и все настройки, включая API-ключ, контакты и согласия. Отменить это нельзя. После этого приложение откроется как при первом запуске.</string>
     <string name="settings_delete_all_confirm">Удалить всё</string>

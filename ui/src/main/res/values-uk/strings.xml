@@ -41,6 +41,8 @@
     <string name="consent_checkbox">Я прочитав(ла) і погоджуюся користуватися застосунком</string>
     <string name="consent_confirm">Підтвердити</string>
     <string name="consent_save_failed">Згоду не збережено. Поставте позначку й підтвердьте ще раз.</string>
+    <string name="consent_policy_line">Підтверджуючи, ви приймаєте Політику конфіденційності версії %1$s від %2$s.</string>
+    <string name="consent_privacy_button">Політика конфіденційності</string>
 
     <string name="screen_home">Головна</string>
     <string name="screen_permissions">Дозволи</string>
@@ -262,6 +264,7 @@
     <string name="settings_retention_90">90 днів</string>
     <string name="settings_retention_info">Старіші записи видаляються автоматично під час запуску застосунку і далі раз на добу.</string>
     <string name="settings_delete_all">Видалити всі дані</string>
+    <string name="settings_privacy">Політика конфіденційності</string>
     <string name="settings_delete_all_title">Видалити всі дані?</string>
     <string name="settings_delete_all_body">З телефона буде видалено записи, рекомендації, журнал нагадувань і всі налаштування, зокрема API-ключ, контакти та згоди. Скасувати це не можна. Після цього застосунок відкриється як під час першого запуску.</string>
     <string name="settings_delete_all_confirm">Видалити все</string>

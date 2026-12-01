@@ -50,6 +50,9 @@
     <string name="consent_checkbox">I have read this and agree to use the app</string>
     <string name="consent_confirm">Confirm</string>
     <string name="consent_save_failed">The consent was not saved. Please check the box and confirm again.</string>
+    <!-- Privacy policy next to the consent box (25.2, 25.16): %1$s version, %2$s edition date. -->
+    <string name="consent_policy_line">By confirming, you accept the privacy policy, version %1$s of %2$s.</string>
+    <string name="consent_privacy_button">Privacy policy</string>
 
     <!-- Screen titles -->
     <string name="screen_home">Home</string>
@@ -276,6 +279,7 @@
     <string name="settings_retention_90">90 days</string>
     <string name="settings_retention_info">Older records are deleted automatically when the app starts and then once a day.</string>
     <string name="settings_delete_all">Delete all data</string>
+    <string name="settings_privacy">Privacy policy</string>
     <string name="settings_delete_all_title">Delete all data?</string>
     <string name="settings_delete_all_body">Records, recommendations, reminder logs and all settings will be deleted from this phone, including the API key, contacts and consents. This cannot be undone. After that the app starts as on first launch.</string>
     <string name="settings_delete_all_confirm">Delete everything</string>
@@ -378,7 +382,7 @@
     <string name="about_edrpou">EDRPOU: %1$s</string>
     <string name="about_duns">D-U-N-S®: %1$s</string>
     <string name="about_contact">Contact: %1$s</string>
-    <!-- Opens the privacy policy screen (24.8); the route is added with the policy (25). -->
+    <!-- Opens the privacy policy screen, route "privacy" (24.8, 25). -->
     <string name="about_privacy_button">Privacy policy</string>
     <!-- Ключ шифрования недоступен (15.11) -->
     <string name="key_unavailable_title">Saved records cannot be read</string>

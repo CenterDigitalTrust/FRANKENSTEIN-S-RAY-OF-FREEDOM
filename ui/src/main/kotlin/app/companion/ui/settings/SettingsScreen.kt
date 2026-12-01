@@ -97,6 +97,7 @@ class SettingsActions(
     val onConfirmCuratorNotify: () -> Unit,
     val onCancelCuratorNotify: () -> Unit,
     val onOpenConsent: () -> Unit,
+    val onOpenPrivacy: () -> Unit,
     val onRequestRevoke: () -> Unit,
     val onConfirmRevoke: () -> Unit,
     val onCancelRevoke: () -> Unit,
@@ -115,7 +116,7 @@ class SettingsActions(
 /**
  * Экран настроек. [onLanguageApplied] сразу переключает язык интерфейса (19.4).
  * [onOpenExactAlarmRationale] открывает `ExactAlarmRationaleScreen` (12.23), [onOpenConsent] — экран согласия,
- * [onAllDataDeleted] переводит Companion_App в состояние первого запуска (15.6).
+ * [onOpenPrivacy] — Экран_политики (25.4), [onAllDataDeleted] переводит Companion_App в состояние первого запуска (15.6).
  * При каждом показе экрана заново проверяются разрешение на Точный_будильник и даты проверки номеров.
  */
 @Composable
@@ -124,6 +125,7 @@ fun SettingsScreen(
     onLanguageApplied: (Language) -> Unit,
     onOpenExactAlarmRationale: () -> Unit,
     onOpenConsent: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onAllDataDeleted: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -132,6 +134,7 @@ fun SettingsScreen(
     val languageApplied by rememberUpdatedState(onLanguageApplied)
     val openRationale by rememberUpdatedState(onOpenExactAlarmRationale)
     val openConsent by rememberUpdatedState(onOpenConsent)
+    val openPrivacy by rememberUpdatedState(onOpenPrivacy)
     val deleted by rememberUpdatedState(onAllDataDeleted)
     val back by rememberUpdatedState(onBack)
     val actions = remember(viewModel) {
@@ -152,6 +155,7 @@ fun SettingsScreen(
             onConfirmCuratorNotify = viewModel::onConfirmCuratorNotify,
             onCancelCuratorNotify = viewModel::onCancelCuratorNotify,
             onOpenConsent = { openConsent() },
+            onOpenPrivacy = { openPrivacy() },
             onRequestRevoke = viewModel::onRequestRevoke,
             onConfirmRevoke = viewModel::onConfirmRevoke,
             onCancelRevoke = viewModel::onCancelRevoke,
@@ -474,6 +478,11 @@ private fun DataSection(state: SettingsUiState, actions: SettingsActions) {
         }
     }
     Text(stringResource(R.string.settings_retention_info), style = MaterialTheme.typography.bodySmall)
+    // Политика_конфиденциальности рядом с «Удалить все данные» (25.4).
+    OutlinedButton(
+        onClick = actions.onOpenPrivacy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) { Text(stringResource(R.string.settings_privacy)) }
     if (state.erasing) {
         Text(
             stringResource(R.string.settings_erasing),

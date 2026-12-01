@@ -39,6 +39,7 @@ import app.companion.ui.language.LanguageViewModel
 import app.companion.ui.permission.AndroidPermissionStatus
 import app.companion.ui.permission.PermissionRationaleScreen
 import app.companion.ui.permission.PermissionViewModel
+import app.companion.ui.privacy.PrivacyPolicyScreen
 import app.companion.ui.records.RecordDetailScreen
 import app.companion.ui.records.RecordDetailViewModel
 import app.companion.ui.records.RecordsScreen
@@ -66,6 +67,12 @@ object Routes {
     const val SETTINGS = "settings"
     const val EXACT_ALARM = "settings/exact-alarm"
     const val ABOUT = "about"
+
+    /**
+     * Экран_политики (25.1–25.4): открывается с экрана согласия, «О приложении» и настроек, в том числе
+     * до Информированного_согласия; выбор стартового экрана его не перенаправляет.
+     */
+    const val PRIVACY = "privacy"
 
     /** «Сохранённые записи нельзя прочитать» (15.11); открывается поверх `home`. */
     const val KEY_UNAVAILABLE = "key-unavailable"
@@ -107,6 +114,9 @@ object Routes {
  * данных: если ключ шифрования недоступен, маршрут `records` вместо списка показывает экран «Сохранённые записи
  * нельзя прочитать» (15.11). Маршрут `key-unavailable` с тем же экраном `:app` открывает поверх `home` при запуске.
  * После «Удалить все данные» граф начинается заново с выбора языка (15.6).
+ * Маршрут `privacy` (Экран_политики) открывается с экрана согласия, «О приложении» и настроек и закрывается
+ * `popBackStack()`: запись `consent` остаётся в стеке, поэтому `ConsentViewModel` не пересоздаётся и отметка
+ * согласия и переключатели сохраняются (25.2–25.4, 24.8).
  */
 @Composable
 fun CompanionNavHost(
@@ -139,6 +149,7 @@ fun CompanionNavHost(
             popUpTo(navController.graph.id) { inclusive = true }
         }
     }
+    val openPrivacy = { navController.navigate(Routes.PRIVACY) { launchSingleTop = true } }
     LocalizedContent(language) {
         NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
             composable(Routes.LANGUAGE) {
@@ -152,11 +163,24 @@ fun CompanionNavHost(
                 // Без выбранного языка сюда не попадают: `:app` начинает с `language`. EN — запасной вариант.
                 val shown = language ?: Language.EN
                 val vm = viewModel(key = "consent-${shown.tag}") { consentViewModelFactory(shown) }
-                ConsentScreen(vm) {
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                    }
-                }
+                ConsentScreen(
+                    viewModel = vm,
+                    // Политика открывается поверх `consent`: согласие не фиксируется, Sensor_Service не запускается (25.2).
+                    onOpenPrivacy = openPrivacy,
+                    onConfirmed = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable(Routes.PRIVACY) {
+                PrivacyPolicyScreen(
+                    onBack = {
+                        // Повторное нажатие «Назад» не должно снять со стека экран под политикой.
+                        if (navController.currentDestination?.route == Routes.PRIVACY) navController.popBackStack()
+                    },
+                )
             }
             composable(Routes.HOME) {
                 val vm = viewModel { homeViewModelFactory() }
@@ -223,6 +247,7 @@ fun CompanionNavHost(
                     onLanguageApplied = { selected -> languageTag = selected.tag },
                     onOpenExactAlarmRationale = { navController.navigate(Routes.EXACT_ALARM) },
                     onOpenConsent = { navController.navigate(Routes.CONSENT) },
+                    onOpenPrivacy = openPrivacy,
                     onAllDataDeleted = restartFromLanguage,
                     onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
                 )
@@ -243,8 +268,7 @@ fun CompanionNavHost(
                 val vm = viewModel { aboutViewModelFactory() }
                 AboutScreen(
                     viewModel = vm,
-                    // Экран_политики и маршрут `privacy` добавляет задача 29.6 (24.8, 25.3); до этого кнопка ничего не открывает.
-                    onOpenPrivacy = {},
+                    onOpenPrivacy = openPrivacy,
                     onBack = { navController.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }
