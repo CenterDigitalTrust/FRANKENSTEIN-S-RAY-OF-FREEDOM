@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Рядки демо-панелі: лише налагоджувальна збірка (задача 29.1). У release цих ресурсів немає. -->
+<resources>
+    <string name="demo_open">Демо</string>
+    <string name="demo_title">Демо-панель (лише налагоджувальна збірка)</string>
+    <string name="demo_note">Передає набір ознак у звичайний шлях підказок без реальної ситуації. Повтор того самого сценарію протягом 10 хвилин пригнічується.</string>
+    <string name="demo_refused_offer">Демо: відмова від ризикованої пропозиції (S14)</string>
+    <string name="demo_empty_time">Демо: нема чим зайнятися (S09)</string>
+    <string name="demo_drink_offer">Демо: пропозиція випити (S02)</string>
+    <string name="demo_conflict">Демо: підвищені голоси (S04)</string>
+    <string name="demo_danger_signal">Демо: можливо, сигнал небезпеки (S11)</string>
+    <string name="demo_sent">Надіслано: %1$s</string>
+    <string name="demo_close">Закрити</string>
+</resources>

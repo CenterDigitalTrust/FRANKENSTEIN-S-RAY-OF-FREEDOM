@@ -4,15 +4,20 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.companion.core.escalation.ContactRole
+import app.companion.demo.DemoOverlay
 import app.companion.escalation.HelpNavigation
 import app.companion.escalation.HelpRequest
 import app.companion.escalation.HelpRequests
@@ -78,26 +83,31 @@ class MainActivity : ComponentActivity() {
             }
             CompanionTheme {
                 start?.let { state ->
-                    CompanionNavHost(
-                        startDestination = state.route,
-                        initialLanguage = state.language,
-                        languageViewModelFactory = screens::language,
-                        consentViewModelFactory = screens::consent,
-                        homeViewModelFactory = screens::home,
-                        sessionViewModelFactory = screens::session,
-                        eveningViewModelFactory = screens::evening,
-                        helpViewModelFactory = screens::help,
-                        recordsViewModelFactory = screens::records,
-                        recordDetailViewModelFactory = screens::recordDetail,
-                        settingsViewModelFactory = screens::settings,
-                        exactAlarmViewModelFactory = screens::exactAlarm,
-                        aboutViewModelFactory = screens::about,
-                        keyUnavailableViewModelFactory = screens::keyUnavailable,
-                        onStartSession = screens::startSession,
-                        onCall = screens::dial,
-                        audioDeviceQuestions = screens.audioQuestions,
-                        navController = navController,
-                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        CompanionNavHost(
+                            startDestination = state.route,
+                            initialLanguage = state.language,
+                            languageViewModelFactory = screens::language,
+                            consentViewModelFactory = screens::consent,
+                            homeViewModelFactory = screens::home,
+                            sessionViewModelFactory = screens::session,
+                            eveningViewModelFactory = screens::evening,
+                            helpViewModelFactory = screens::help,
+                            recordsViewModelFactory = screens::records,
+                            recordDetailViewModelFactory = screens::recordDetail,
+                            settingsViewModelFactory = screens::settings,
+                            exactAlarmViewModelFactory = screens::exactAlarm,
+                            aboutViewModelFactory = screens::about,
+                            keyUnavailableViewModelFactory = screens::keyUnavailable,
+                            onStartSession = screens::startSession,
+                            onCall = screens::dial,
+                            audioDeviceQuestions = screens.audioQuestions,
+                            navController = navController,
+                        )
+                        // Отладочная панель демо (задача 29.1): в debug кнопка «Демо» на главном экране, в release пусто.
+                        val route = navController.currentBackStackEntryAsState().value?.destination?.route
+                        DemoOverlay(onHome = route == Routes.HOME)
+                    }
                     LaunchedEffect(Unit) {
                         // Проверка 15.11 один раз за запуск Activity; после поворота экрана не повторяется.
                         if (keyChecked) return@LaunchedEffect

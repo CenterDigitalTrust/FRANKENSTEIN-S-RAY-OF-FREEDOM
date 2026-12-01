@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Demo panel strings: debug build only (task 29.1). The release build has no such resources. -->
+<resources>
+    <string name="demo_open">Demo</string>
+    <string name="demo_title">Demo panel (debug build only)</string>
+    <string name="demo_note">Sends a set of signs into the usual prompt path, without a real situation. A repeat of the same scenario within 10 minutes is suppressed.</string>
+    <string name="demo_refused_offer">Demo: said no to a risky offer (S14)</string>
+    <string name="demo_empty_time">Demo: nothing to do (S09)</string>
+    <string name="demo_drink_offer">Demo: an offer to drink (S02)</string>
+    <string name="demo_conflict">Demo: raised voices (S04)</string>
+    <string name="demo_danger_signal">Demo: possibly a danger signal (S11)</string>
+    <string name="demo_sent">Sent: %1$s</string>
+    <string name="demo_close">Close</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строки демо-панели: только отладочная сборка (задача 29.1). В release этих ресурсов нет. -->
+<resources>
+    <string name="demo_open">Демо</string>
+    <string name="demo_title">Демо-панель (только отладочная сборка)</string>
+    <string name="demo_note">Передаёт набор признаков в обычный путь подсказок без реальной ситуации. Повтор того же сценария в течение 10 минут подавляется.</string>
+    <string name="demo_refused_offer">Демо: отказ от рискованного предложения (S14)</string>
+    <string name="demo_empty_time">Демо: нечем заняться (S09)</string>
+    <string name="demo_drink_offer">Демо: предложение выпить (S02)</string>
+    <string name="demo_conflict">Демо: повышенные голоса (S04)</string>
+    <string name="demo_danger_signal">Демо: возможно, сигнал опасности (S11)</string>
+    <string name="demo_sent">Отправлено: %1$s</string>
+    <string name="demo_close">Закрыть</string>
+</resources>
