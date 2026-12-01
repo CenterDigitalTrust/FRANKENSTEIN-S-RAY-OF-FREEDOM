@@ -11,6 +11,8 @@
   Нет VIBRATE: вибрацию Тихого_уведомления_подсказки задаёт канал уведомлений (конфликт 10).
   Библиотеки добавляют обычные разрешения без запроса у Пользователя: ACCESS_NETWORK_STATE (:llm, проверка сети по 16.4)
   и WAKE_LOCK (WorkManager). Системного диалога для них нет.
+  Значок приложения — Логотип_организации (24.1): адаптивный mipmap-anydpi-v26 и PNG для всех плотностей,
+  сгенерированы tools/make_logo_assets.py (задача 29.4).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -45,6 +47,8 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"

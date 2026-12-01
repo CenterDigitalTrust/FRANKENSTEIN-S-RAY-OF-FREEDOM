@@ -8,6 +8,9 @@
 
     <string name="action_continue">Continue</string>
 
+    <!-- Logo on the language and About screens (24.2, 24.3) -->
+    <string name="logo_description">NGO Center for Digital Trust logo</string>
+
     <!-- Language selection (19.2) -->
     <string name="language_title">Choose a language</string>
     <string name="language_hint">The app will speak and show text in this language. You can change it later in settings.</string>

@@ -2,6 +2,8 @@
 <resources>
     <string name="action_continue">Продолжить</string>
 
+    <string name="logo_description">Логотип NGO Center for Digital Trust</string>
+
     <string name="language_title">Выберите язык</string>
     <string name="language_hint">На этом языке приложение будет говорить и показывать текст. Его можно изменить потом в настройках.</string>
     <string name="language_save_failed">Не удалось сохранить язык. Попробуйте ещё раз.</string>

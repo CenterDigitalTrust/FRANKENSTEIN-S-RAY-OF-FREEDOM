@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -22,9 +23,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.companion.ui.R
+import app.companion.ui.branding.CompanionLogo
 
 /**
- * «О приложении»: статус проверки Библиотеки_сценариев и предупреждение о черновике (22.3),
+ * «О приложении»: логотип вверху экрана (24.3), статус проверки Библиотеки_сценариев и предупреждение о черновике (22.3),
  * «ИИ-агент не юрист» тем же текстом, что и в согласии (22.4). В отладочной сборке — ошибки загрузки.
  */
 @Composable
@@ -44,6 +46,7 @@ fun AboutContent(state: AboutUiState, onBack: () -> Unit) {
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CompanionLogo(Modifier.align(Alignment.CenterHorizontally))
             Text(
                 stringResource(R.string.screen_about),
                 style = MaterialTheme.typography.headlineSmall,

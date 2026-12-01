@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.companion.core.model.Language
 import app.companion.ui.R
+import app.companion.ui.branding.CompanionLogo
 import java.util.Locale
 
 @Composable
@@ -48,6 +49,7 @@ fun LanguageContent(state: LanguageUiState, onSelect: (Language) -> Unit, onCont
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CompanionLogo(Modifier.align(Alignment.CenterHorizontally))
             Text(
                 stringResource(R.string.language_title),
                 style = MaterialTheme.typography.headlineSmall,
