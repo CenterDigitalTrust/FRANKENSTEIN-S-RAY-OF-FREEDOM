@@ -509,12 +509,15 @@ PROJECT KIRO/
 ├── ui/                                # Android library (Compose)
 │   └── src/main/kotlin/app/companion/ui/
 │       ├── language/ consent/ permissions/ home/ session/ evening/ records/ settings/ about/ help/
+│       ├── privacy/  PrivacyPolicy.kt, PrivacyPolicyScreen.kt          # Требование 25
 │       └── theme/
+│   └── src/main/res/drawable-nodpi/companion_logo.png                  # логотип в интерфейсе (24.2, 24.3)
 └── app/
     ├── build.gradle.kts               # задача copyContentAssets: scenarios/, lang/, config/ → assets
     └── src/main/
         ├── AndroidManifest.xml
         ├── res/xml/data_extraction_rules.xml, backup_rules.xml
+        ├── res/mipmap-anydpi-v26/ic_launcher.xml, mipmap-{mdpi..xxxhdpi}/ic_launcher.png, ic_launcher_foreground.png   # значок (24.1)
         └── kotlin/app/companion/
             ├── CompanionApplication.kt, MainActivity.kt
             ├── di/  CoreModule.kt, LlmModule.kt, DataModule.kt, SensorsModule.kt, EscalationModule.kt
@@ -1704,11 +1707,116 @@ class AesGcmCipher(private val key: () -> javax.crypto.SecretKey) : RecordCipher
 
 ### UI (`:ui`)
 
-Навигационный граф: `LanguageScreen` → `ConsentScreen` → `HomeScreen`; из `HomeScreen`: `PermissionRationaleScreen`, `SessionScreen`, `EveningScreen`, `RecordsScreen` → `RecordDetailScreen`, `SettingsScreen`, `AboutScreen`, `HelpScreen` (красный Уровень). Каждый экран — `@Composable` + `@HiltViewModel` с `StateFlow<UiState>`. Логика экранов, которую можно проверить без Android (активность кнопки согласия, видимость элементов плана), вынесена в `:core` (`ConsentPolicy`, `HomePlanSelector`, `EscalationPolicy`).
+Навигационный граф: `LanguageScreen` → `ConsentScreen` → `HomeScreen`; из `HomeScreen`: `PermissionRationaleScreen`, `SessionScreen`, `EveningScreen`, `RecordsScreen` → `RecordDetailScreen`, `SettingsScreen`, `AboutScreen`, `HelpScreen` (красный Уровень); `PrivacyPolicyScreen` открывается из `ConsentScreen`, `AboutScreen` и `SettingsScreen` (25.2–25.4). Каждый экран — `@Composable` + `@HiltViewModel` с `StateFlow<UiState>`. Логика экранов, которую можно проверить без Android (активность кнопки согласия, видимость элементов плана), вынесена в `:core` (`ConsentPolicy`, `HomePlanSelector`, `EscalationPolicy`).
 
-`AboutScreen` показывает статус проверки библиотеки (число Сценариев «черновик» и «проверено») и тексты 22.3, 22.4.
+`AboutScreen` показывает логотип и Реквизиты_разработчика (24.3, 24.6, 24.7), кнопку «Политика конфиденциальности» (24.8), статус проверки библиотеки (число Сценариев «черновик» и «проверено») и тексты 22.3, 22.4. Подробности — в разделах «Логотип и реквизиты» и «Политика конфиденциальности» ниже.
 
 `HelpScreen` показывает последнюю фразу поддержки текстом, когда она не произнесена в Приватный_аудиовывод (18.14). `SettingsScreen` получает раздел «Аудиоустройства»: список устройств с ответом на вопрос «Это наушники или очки?», переключатель «Наушники или очки / Колонка или другое» и «Забыть устройство» (конфликт 8). Вопрос о новом устройстве показывает `AudioDeviceQuestionNotifier` (`:app`) уведомлением с двумя кнопками; если приложение на переднем плане, тот же вопрос показывается диалогом.
+
+### Логотип и реквизиты (Требование 24)
+
+**Ресурсы логотипа.** Исходный_файл_логотипа (`лого ,фото и видео/LOGO.jfif`, JPEG 1024×1024 с метаданными C2PA) используется один раз: из него генерируются PNG-файлы, которые коммитятся. Сама папка `лого ,фото и видео/` в репозиторий не попадает (запись в `.gitignore`). Генерация — скрипт `tools/make_logo_assets.py` на Pillow: пиксели исходника копируются в новое изображение `Image.frombytes("RGB", src.size, src.convert("RGB").tobytes())`, у которого пустой словарь `info`, затем масштабирование `LANCZOS` и `save(dst, "PNG", optimize=True)` без аргументов `exif`, `icc_profile`, `dpi` и `pnginfo`. Копирование пикселей нужно потому, что `convert` и `resize` переносят `info` исходника, и тогда Pillow записал бы ICC-профиль в блок `iCCP`. JPEG-сегменты APP1 (EXIF, XMP) и APP11 (JUMBF с C2PA) в новое изображение не попадают. Скрипт остаётся в `tools/`, чтобы ресурсы можно было пересоздать из нового исходника.
+
+| Ресурс | Модуль и путь | Размер | Где используется |
+| --- | --- | --- | --- |
+| Передний план адаптивного значка | `:app` `res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png` | 108 dp: 108, 162, 216, 324, 432 px | `mipmap-anydpi-v26/ic_launcher.xml` и `ic_launcher_round.xml` (24.1) |
+| Фон адаптивного значка | `:app` `res/values/ic_launcher_colors.xml`, цвет `ic_launcher_background` | — | тот же `adaptive-icon` |
+| Обычный значок | `:app` `res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png`, `ic_launcher_round.png` | 48 dp: 48, 72, 96, 144, 192 px | запасной вариант для инструментов и лаунчеров без адаптивных значков |
+| Логотип в интерфейсе | `:ui` `res/drawable-nodpi/companion_logo.png` | 512×512 px | `LanguageScreen`, `AboutScreen` (24.2, 24.3) |
+
+Логотип на переднем плане вписан в безопасную зону адаптивного значка: квадрат логотипа вписан в круг диаметром 66 dp в центре слоя 108 dp, поэтому маска любой формы (круг, скруглённый квадрат) его не обрезает. Цвет фона берётся по краевым пикселям исходника, чтобы граница между слоями не была видна. Монохромный слой для тематических значков Android 13 не добавляется. В манифесте `android:icon="@mipmap/ic_launcher"` и `android:roundIcon="@mipmap/ic_launcher_round"`. Маленький значок уведомлений (`SMALL_ICON`) остаётся прежним: он должен быть одноцветным силуэтом, а логотип им не является.
+
+В интерфейсе логотип показывается composable `CompanionLogo(size = 96.dp)` из `:ui` (`Image(painterResource(R.drawable.companion_logo))` с `contentDescription` из строки `logo_description`): вверху `LanguageScreen` и вверху `AboutScreen`.
+
+**Проверка метаданных (24.5).** `LogoAssetsTest` (JVM unit-тест в `:app`) читает все `ic_launcher*.png` из `app/src/main/res` и `companion_logo.png` из `ui/src/main/res`, проверяет сигнатуру PNG и перебирает блоки. Разрешены только `IHDR`, `PLTE`, `tRNS`, `IDAT`, `IEND`. Тест падает на `eXIf`, `iTXt`, `tEXt`, `zTXt`, `caBX` (C2PA в PNG), `iCCP` и любом другом блоке, а также если среди ресурсов логотипа есть файл JPEG или JFIF.
+
+**Строки реквизитов (`:ui`, 24.6, 24.7).** Неизменяемые части лежат только в `values/strings.xml` с `translatable="false"`, поэтому переводы не могут их исказить:
+
+```xml
+<!-- values/strings.xml — не переводятся (24.7) -->
+<string name="developer_org" translatable="false">NGO Center for Digital Trust</string>
+<string name="developer_trademark" translatable="false">MIRACLE DROPLET MD</string>
+<string name="developer_edrpou" translatable="false">46286915</string>
+<string name="developer_duns" translatable="false">667676387</string>
+<string name="developer_email" translatable="false">admin@digitaltrust.living</string>
+```
+
+Переводимые строки с подстановками есть в `values` (en), `values-ru` и `values-uk`:
+
+| Ключ | ru | uk | en |
+| --- | --- | --- | --- |
+| `about_developer_text` | Разработано %1$s под торговой маркой %2$s (зарегистрирована CIPO, Канада, класс 9). Разработано с помощью Kiro (Amazon). | Розроблено %1$s під торговельною маркою %2$s (зареєстрована CIPO, Канада, клас 9). Розроблено за допомогою Kiro (Amazon). | Developed by %1$s under the %2$s trademark (registered with CIPO, Canada, Class 9). Developed with Kiro (Amazon). |
+| `about_edrpou` | ЕДРПОУ: %1$s | ЄДРПОУ: %1$s | EDRPOU: %1$s |
+| `about_duns` | D-U-N-S®: %1$s | D-U-N-S®: %1$s | D-U-N-S®: %1$s |
+| `about_contact` | Контакт: %1$s | Контакт: %1$s | Contact: %1$s |
+| `about_privacy_button`, `settings_privacy`, `consent_privacy_button` | Политика конфиденциальности | Політика конфіденційності | Privacy policy |
+| `logo_description` | Логотип NGO Center for Digital Trust | Логотип NGO Center for Digital Trust | NGO Center for Digital Trust logo |
+
+Порядок на `AboutScreen`: логотип, название приложения, блок «Разработка» (`about_developer_text`, затем три строки реквизитов; текст в `SelectionContainer`, чтобы адрес можно было скопировать), кнопка «Политика конфиденциальности» (24.8), затем существующие разделы библиотеки и ИИ-агента (22.3, 22.4). Отдельного действия `mailto:` нет: Требование 24 его не требует.
+
+`BrandingStringsTest` (Robolectric в `:ui`) для каждого из трёх языков получает `Resources` через `createConfigurationContext` и проверяет: собранный текст `about_developer_text` для ru совпадает с текстом 24.6 посимвольно; для uk и en содержит неизменные названия, номера и адрес (24.7, 24.10); строки `about_*`, `developer_*`, `consent_*` и `privacy_*` не содержат (без учёта регистра) `web3`, `blockchain`, `блокчейн`, `токен`, `token`, `nft` (24.9).
+
+### Политика конфиденциальности (Требование 25)
+
+**Хранение текста.** Политика_конфиденциальности хранится строковыми ресурсами `:ui` в отдельном файле `privacy_policy.xml` в `values` (en), `values-ru` и `values-uk`. Отдельный файл отделяет длинный текст от строк интерфейса и даёт юристу один файл на язык для правки. Строковые ресурсы выбраны вместо `res/raw-<язык>/*.txt` по трём причинам: язык уже выбирается через `LocalizedContent` (`createConfigurationContext`), lint `MissingTranslation` ловит пропущенный перевод при сборке, а тест читает их тем же способом, что и строки реквизитов. Апостроф в украинском тексте экранируется (`\'`) или пишется знаком `ʼ` (U+02BC), иначе сборка ресурсов падает.
+
+```kotlin
+// :ui privacy/PrivacyPolicy.kt
+object PrivacyPolicy {
+    /** Менять VERSION и DATE при любой правке privacy_policy.xml на любом языке (25.17, 25.18). */
+    const val VERSION: String = "1.0"
+    const val DATE: String = "YYYY-MM-DD"          // ISO-дата редакции, задаётся при написании текста (задача 29.6)
+    enum class Section(@StringRes val title: Int, @StringRes val body: Int) {
+        RESPONSIBLE(..),      // 25.6
+        ON_DEVICE(..),        // 25.7
+        STORED(..),           // 25.8
+        LEAVES_DEVICE(..),    // 25.9
+        NOT_DONE(..),         // 25.10
+        RETENTION(..),        // 25.11
+        WITHDRAWAL(..),       // 25.12
+        RIGHTS(..),           // 25.13
+        NOT_A_LAWYER(..),     // 25.14
+        VERSION_CHANGES(..),  // 25.5, 25.18
+    }
+}
+
+// :ui consent/ConsentText.kt
+object ConsentText {
+    /** Политика входит в версию согласия: новая Версия_политики снова показывает экран согласия (1.10, 25.17). */
+    const val VERSION: String = "consent-v2+policy-" + PrivacyPolicy.VERSION
+}
+```
+
+Версия и дата — константы Kotlin, а не переводимые строки, поэтому на всех языках они одинаковые (25.15). Строка `privacy_version_line` («Версия %1$s от %2$s» / «Версія %1$s від %2$s» / «Version %1$s of %2$s») получает `VERSION` и дату, отформатированную `DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)` для Выбранного_языка.
+
+**Связь с версией согласия.** Отдельное поле версии политики в `InformedConsent` не добавляется. Версия_политики входит в строку `ConsentText.VERSION`, которая уже сохраняется в `InformedConsent.textVersion` (1.5) и сравнивается `ConsentPolicy.isValid` (1.10). Поэтому новая Версия_политики делает сохранённое согласие недействительным без изменений в `:core`, `:data` и без миграции DataStore. Части `consent-v2` (текст экрана согласия изменился: появились ссылка и строка версии) и `policy-1.0` меняются независимо. Первое обновление с `consent-v1` один раз снова покажет экран согласия, и это ожидаемо.
+
+**Экран и маршрут.** `PrivacyPolicyScreen` — `Scaffold` с `TopAppBar` и кнопкой «Назад» и `LazyColumn`: заголовок, `privacy_version_line` (25.5), затем для каждого `Section` заголовок с `Modifier.semantics { heading() }` и текст. Экрану не нужны сеть, `WebView` и ViewModel: всё берётся из ресурсов (25.1). Маршрут `Routes.PRIVACY = "privacy"`.
+
+| Откуда | Элемент | Переход |
+| --- | --- | --- |
+| `ConsentScreen` | кнопка `consent_privacy_button` рядом с отметкой и строка `consent_policy_line` («Подтверждая, вы принимаете Политику конфиденциальности версии %1$s от %2$s», 25.16) | `navigate(PRIVACY)` (25.2) |
+| `AboutScreen` | кнопка `about_privacy_button` | `navigate(PRIVACY)` (24.8) |
+| `SettingsScreen` | пункт `settings_privacy` в разделе данных, рядом с «Удалить все данные» | `navigate(PRIVACY)` (25.4) |
+
+Возврат — `popBackStack()` к предыдущему экрану. `ConsentViewModel` привязан к записи `consent` в стеке навигации и не пересоздаётся, пока открыт `privacy`, поэтому отметка и переключатели сохраняются (25.3). Новый показ экрана согласия (новая запись в стеке) по-прежнему начинается со снятой отметкой (1.2). Маршрут `privacy` доступен до согласия: выбор стартового экрана и проверки согласия его не перенаправляют, а сам экран не обращается к датчикам и хранилищу.
+
+**Содержание текста (черновик, Д13).** Тексты описывают только фактическое поведение этой версии:
+
+1. Ответственный: NGO Center for Digital Trust, ЕДРПОУ 46286915, admin@digitaltrust.living (25.6).
+2. На устройстве: кадры камеры, все лица размываются `FaceAnonymizer` до любой обработки; звук микрофона распознаётся `SpeechRecognizer.createOnDeviceSpeechRecognizer`; сырые видео и аудио не сохраняются и не передаются; дневная расшифровка речи живёт только в памяти до поиска Признаков (25.7).
+3. Хранится на устройстве: Записи_сессий (AES-256-GCM, ключ Android Keystore), подписанные Итоги_дня, План_на_завтра, Журнал_напоминаний, настройки, согласия, контакты, Конфигурация_контактов_помощи, ответы об аудиоустройствах, API_ключ в зашифрованном виде; всё исключено из облачной копии и переноса на другое устройство (`allowBackup=false`, `data_extraction_rules.xml`) (25.8).
+4. Покидает устройство: только при Согласии_на_OpenAI и API_ключе — поля из перечня 16.5 в OpenAI по HTTPS с `store: false`, обработка за пределами Украины; экспорт — только при выборе получателя в «Поделиться»; звонок — только по нажатию Кнопки_звонка, номер передаётся системному приложению «Телефон» (`ACTION_DIAL`); библиотеки Google ML Kit по [условиям ML Kit](https://developers.google.com/ml-kit/terms) отправляют в Google метрики производительности и использования API, а приложение не может это отключить (25.9).
+5. Не делается: сервера разработчика нет; автоматического уведомления Куратора в этой версии нет (`NoOpCuratorNotifier`, переключатель неактивен); рекламы, продажи данных, собственной аналитики и отслеживания нет (25.10).
+6. Сроки: по умолчанию без автоудаления, в настройках 7, 30 или 90 дней; удаление одной записи; «Удалить все данные» вместе с ключами (25.11).
+7. Отзыв согласия и его последствия (25.12).
+8. Права и обращение по адресу admin@digitaltrust.living (25.13).
+9. ИИ-агент не юрист, правовые вопросы — к адвокату (25.14).
+10. Версия, дата, правило «новая версия — снова экран согласия» (25.5, 25.18).
+
+Если в следующей версии появится канал уведомления Куратора (О2) или другой путь передачи данных, меняются раздел 4 или 5 и `PrivacyPolicy.VERSION`.
+
+`PrivacyPolicyContentTest` (Robolectric в `:ui`) для каждого из трёх языков проверяет: у каждого `Section` непустые заголовок и текст (25.15, 25.19); текст содержит `46286915`, `admin@digitaltrust.living`, `store: false`, `7`, `30`, `90`; `privacy_version_line` содержит `PrivacyPolicy.VERSION`; `PrivacyPolicy.DATE` разбирается `LocalDate.parse`; `ConsentText.VERSION` оканчивается на `policy-${PrivacyPolicy.VERSION}` (25.17). Compose UI тест: переход в `privacy` с экрана согласия, «О приложении» и настроек без сети; после возврата на экран согласия отметка сохранена (25.2–25.4).
 
 ## Data Models
 
@@ -2484,6 +2592,9 @@ API_ключ, номера Куратора и Доверенного_лица �
 | Смена часового пояса или времени устройства | `TIMEZONE_CHANGED`, `TIME_SET` | `replan()`: ещё не показанное первое напоминание пересчитывается в новом поясе; сутки D и уже назначенные отложения (абсолютное время) не меняются | 12.1, 12.19 |
 | Двойное срабатывание (сервис и будильник) | `claimShow` вернул `false` | второй источник ничего не показывает | 12.25 |
 | Сохранение Журнала_напоминаний | исключение Room, `KEY_UNAVAILABLE` | уведомление всё равно показывается, запись журнала повторяется при следующем событии из состояния в памяти; claim пишется первым, поэтому дубль не возникает | 12.21, 12.25 |
+| Нет перевода политики или реквизитов | lint `MissingTranslation`, `BrandingStringsTest`, `PrivacyPolicyContentTest` | сборка падает; во время работы отказа нет: тексты в ресурсах APK, сеть не нужна | 24.10, 25.1, 25.19 |
+| Метаданные в ресурсах логотипа | `LogoAssetsTest` | сборка падает до выпуска APK; ресурсы пересоздаются скриптом `tools/make_logo_assets.py` | 24.4, 24.5 |
+| Новая Версия_политики | `ConsentPolicy.isValid` = `false` из-за другой `textVersion` | экран согласия со снятой отметкой и новой версией, Sensor_Service не запускается до подтверждения | 25.18, 1.10 |
 
 Журналирование: в журнал приложения пишутся только коды ошибок и идентификаторы компонентов. Тексты Подсказок, реплик, расшифровки, номера и API_ключ в журнал не попадают. Для этого `:core` использует собственный интерфейс `AppLogger` с методами, принимающими только `enum`-коды и числа; реализация для Android вызывает `Log` только в отладочной сборке.
 
@@ -2548,6 +2659,11 @@ PBT подходит этой системе, потому что её ядро 
 | `:ui` | Compose UI | экран пояснения точного будильника при первой настройке, кнопка открывает `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` (12.23) |
 | `:app` | smoke | объединённый манифест содержит ровно разрешения 2.5 (включая `SCHEDULE_EXACT_ALARM`, без `RECEIVE_BOOT_COMPLETED`, `USE_EXACT_ALARM`, `BLUETOOTH_CONNECT` и `VIBRATE`); длительность `res/raw/prompt_chime.ogg` не больше 2 с, вибрация каналов `prompts` и `prompts_quiet` в пределах 200–500 мс (8.9); `allowBackup=false` и правила извлечения данных (15.2); APK и `BuildConfig` не содержат строк, похожих на ключ OpenAI (`sk-`) (16.2); `:core`, `:sensors`, `:speech`, `:data`, `:ui` не зависят от OkHttp (6.8) |
 | `:ui` | Compose UI | экран согласия с шестью разделами на трёх языках и снятой отметкой (1.1, 1.2), выбор языка до согласия (19.2), экран «О приложении» (22.3, 22.4), «Рекомендаций на сегодня нет» (13.9) |
+| `:app` | JVM | `LogoAssetsTest`: в PNG-ресурсах логотипа только блоки `IHDR`, `PLTE`, `tRNS`, `IDAT`, `IEND`, файлов JPEG/JFIF нет (24.4, 24.5) |
+| `:ui` | Robolectric | `BrandingStringsTest`: реквизиты на трёх языках, точный русский текст 24.6, неизменные названия, номера и адрес, отсутствие слов Web3, токенов и блокчейна (24.6, 24.7, 24.9, 24.10). `PrivacyPolicyContentTest`: все разделы на трёх языках, реквизиты, версия и дата, `ConsentText.VERSION` содержит Версию_политики (25.15, 25.17, 25.19) |
+| `:ui` | Compose UI | логотип на `LanguageScreen` и `AboutScreen` (24.2, 24.3); `privacy` открывается с экрана согласия, «О приложении» и настроек; после возврата на экран согласия отметка сохранена; строка версии политики на экране согласия (24.8, 25.2–25.5, 25.16) |
+
+Для Требований 24 и 25 новых свойств PBT нет: это статические ресурсы и навигация, поведение не меняется от входа, и 100 повторов не найдут больше ошибок, чем пример на каждый язык. Повторный показ согласия при новой Версии_политики (25.18) покрыт существующим свойством `ConsentPolicy` для 1.10, потому что Версия_политики входит в `textVersion`.
 
 ### Документация
 

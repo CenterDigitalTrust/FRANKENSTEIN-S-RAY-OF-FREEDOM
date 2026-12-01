@@ -1448,6 +1448,16 @@
         "executionId": "920ec81d-a67f-442a-b3fe-8c74cd4b1ee3",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796061753528
+      },
+      {
+        "executionId": "fbc07d63-f853-4429-bfb1-dc1f24bb2eb4",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796112429106
+      },
+      {
+        "executionId": "fbc07d63-f853-4429-bfb1-dc1f24bb2eb4",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796113984615
       }
     ],
     "27.4 Реализовать защиту входа и экран недоступного ключа": [
@@ -1486,6 +1496,36 @@
         "executionId": "d67c033a-330b-458b-9b61-af0ef82e2096",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1794225017205
+      },
+      {
+        "executionId": "128a996a-8e0c-4c4d-9f81-93d446246ae3",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796120701608
+      },
+      {
+        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796127671016
+      },
+      {
+        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796127753455
+      },
+      {
+        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796127769846
+      },
+      {
+        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796127861082
+      },
+      {
+        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796127877847
       }
     ],
     "29.2 Написать сквозной instrumented тест Базового_режима без сети": [
@@ -1882,6 +1922,30 @@
         "executionId": "f04e2cfb-de29-4b3d-b47f-1b8046c17176",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796027648372
+      }
+    ],
+    "27.4 Реализовать экран недоступного ключа": [
+      {
+        "executionId": "e28c2f90-f84b-46e9-af04-905ac8cef562",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796115447985
+      },
+      {
+        "executionId": "5833e7ba-27c3-4006-878f-ca36b4b4e372",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796117681315
+      },
+      {
+        "executionId": "5833e7ba-27c3-4006-878f-ca36b4b4e372",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796120363704
+      }
+    ],
+    "27. Сборка приложения `:app`": [
+      {
+        "executionId": "5833e7ba-27c3-4006-878f-ca36b4b4e372",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796120364701
       }
     ]
   }
