@@ -1495,21 +1495,6 @@
       {
         "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1796127753455
-      },
-      {
-        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1796127769846
-      },
-      {
-        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
-        "timestamp": 1796127861082
-      },
-      {
-        "executionId": "f112302b-468a-4660-8ad9-56983becd3cf",
-        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796127877847
       },
       {
@@ -1541,6 +1526,21 @@
         "executionId": "c122b6cb-2777-47d4-be6d-1aaeff72fbfc",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796129784773
+      },
+      {
+        "executionId": "68d0e4ce-0730-4007-8512-4d60ce8cc8fa",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796147165958
+      },
+      {
+        "executionId": "6d5ac4dc-d547-4df9-8fe1-5f5738da4d07",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796153061931
+      },
+      {
+        "executionId": "6d5ac4dc-d547-4df9-8fe1-5f5738da4d07",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796153518873
       }
     ],
     "29.2 Написать сквозной instrumented тест Базового_режима без сети": [
@@ -1961,6 +1961,42 @@
         "executionId": "5833e7ba-27c3-4006-878f-ca36b4b4e372",
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796120364701
+      }
+    ],
+    "29.4 Добавить логотип в иконку приложения и в интерфейс": [
+      {
+        "executionId": "7744c17c-dc07-43d2-b6e0-f993caa1f8ed",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796153561099
+      },
+      {
+        "executionId": "7744c17c-dc07-43d2-b6e0-f993caa1f8ed",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796155813157
+      }
+    ],
+    "29.5 Добавить реквизиты и сведения о разработке в «О приложении»": [
+      {
+        "executionId": "698694f8-215b-4ba0-837b-0aa710545a86",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796155858108
+      },
+      {
+        "executionId": "698694f8-215b-4ba0-837b-0aa710545a86",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796156547168
+      }
+    ],
+    "29.6 Добавить политику конфиденциальности": [
+      {
+        "executionId": "698694f8-215b-4ba0-837b-0aa710545a86",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796156553018
+      },
+      {
+        "executionId": "698694f8-215b-4ba0-837b-0aa710545a86",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796160504109
       }
     ]
   }

@@ -797,7 +797,7 @@
     - _Requirements: 2.5, 6.8, 15.2, 16.2, 22.1, 22.2_
 
 - [ ] 29. Готовность к демо
-  - [ ] 29.1 Добавить отладочную панель демо
+  - [x] 29.1 Добавить отладочную панель демо
     - Только в debug-сборке: кнопки, которые передают в `SignWindow` заданные наборы Признаков (например S02, S04, S11, S14), чтобы показать подсказки и эскалацию без реальной ситуации; в release-сборке панели нет
     - _Requirements: 10.1, 10.2, 10.3, 18.4_
 
@@ -809,7 +809,7 @@
     - Hilt-модуль теста подменяет базовый URL `OpenAiTransport`; тестовый ключ и Согласие_на_OpenAI включены: дневная подсказка из LLM проходит фильтр; ответ с запрещённым выражением заменяется Статической_подсказкой; 401 переводит в Базовый_режим с одним сообщением
     - _Requirements: 16.4, 16.6, 16.7, 16.9, 17.6, 23.5_
 
-  - [ ] 29.4 Добавить логотип в иконку приложения и в интерфейс
+  - [x] 29.4 Добавить логотип в иконку приложения и в интерфейс
     - Написать `tools/make_logo_assets.py` (Pillow): пиксели из `лого ,фото и видео/LOGO.jfif` копируются в новое изображение без `info`, сохранение в PNG без `exif`, `icc_profile`, `dpi`, `pnginfo` (раздел «Логотип и реквизиты» дизайна)
     - Сгенерировать в `:app` `mipmap-{mdpi..xxxhdpi}/ic_launcher_foreground.png` (108 dp, логотип вписан в круг 66 dp), `ic_launcher.png`, `ic_launcher_round.png` (48 dp), `mipmap-anydpi-v26/ic_launcher.xml` и `ic_launcher_round.xml` с `adaptive-icon`, цвет `ic_launcher_background` по краю логотипа; в манифесте `android:icon` и `android:roundIcon`
     - Сгенерировать `:ui` `drawable-nodpi/companion_logo.png` (512×512); composable `CompanionLogo` вверху `LanguageScreen` и `AboutScreen`, строка `logo_description` на uk, ru, en
@@ -817,14 +817,14 @@
     - `LogoAssetsTest` (JVM в `:app`): в PNG-ресурсах логотипа только блоки `IHDR`, `PLTE`, `tRNS`, `IDAT`, `IEND`, файлов JPEG/JFIF среди ресурсов логотипа нет
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5_
 
-  - [ ] 29.5 Добавить реквизиты и сведения о разработке в «О приложении»
+  - [x] 29.5 Добавить реквизиты и сведения о разработке в «О приложении»
     - В `:ui` `values/strings.xml` неизменяемые строки `developer_org`, `developer_trademark`, `developer_edrpou`, `developer_duns`, `developer_email` с `translatable="false"`; в `values`, `values-ru`, `values-uk` — `about_developer_text`, `about_edrpou`, `about_duns`, `about_contact`, `about_privacy_button` с текстами из таблицы дизайна
     - `AboutScreen`: блок «Разработка» после логотипа и названия приложения, текст в `SelectionContainer`, затем кнопка «Политика конфиденциальности» (колбэк `onOpenPrivacy`, маршрут подключается в 29.6), затем существующие разделы 22.3, 22.4
     - Тексты не упоминают Web3, токены, блокчейн и обмен токенов
     - `BrandingStringsTest` (Robolectric в `:ui`): строки есть на трёх языках; русский текст совпадает с 24.6 посимвольно; в uk и en названия, номера и адрес не изменены; в строках `about_*`, `developer_*`, `consent_*`, `privacy_*` нет `web3`, `blockchain`, `блокчейн`, `токен`, `token`, `nft`
     - _Requirements: 24.6, 24.7, 24.8, 24.9, 24.10_
 
-  - [ ] 29.6 Добавить политику конфиденциальности
+  - [x] 29.6 Добавить политику конфиденциальности
     - `:ui` `values/privacy_policy.xml`, `values-ru/privacy_policy.xml`, `values-uk/privacy_policy.xml`: заголовок, `privacy_version_line` и 10 разделов по Требованиям 25.5–25.14 и списку «Содержание текста» дизайна (в том числе `store: false`, экспорт, звонки через «Телефон», метрики Google ML Kit, отсутствие сервера разработчика и автоматического уведомления Куратора в этой версии); апостроф в украинском тексте экранировать или писать `ʼ`
     - `PrivacyPolicy` (`VERSION = "1.0"`, `DATE` — ISO-дата редакции, `enum Section`), `PrivacyPolicyScreen` (`LazyColumn`, заголовки разделов с `heading()`, без сети и `WebView`), маршрут `Routes.PRIVACY = "privacy"`, доступный до согласия
     - Ссылки: кнопка и строка `consent_policy_line` с версией и датой на `ConsentScreen`, кнопка `about_privacy_button` на `AboutScreen` (из 29.5), пункт `settings_privacy` в `SettingsScreen`; возврат через `popBackStack()` без пересоздания `ConsentViewModel`
