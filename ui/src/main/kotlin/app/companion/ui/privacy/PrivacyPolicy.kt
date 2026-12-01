@@ -27,7 +27,7 @@ object PrivacyPolicy {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date)
 
     /** Разделы в порядке показа; набор и порядок одинаковы на всех языках (25.15). */
-    enum class Section(@StringRes val title: Int, @StringRes val body: Int) {
+    enum class Section(@param:StringRes val title: Int, @param:StringRes val body: Int) {
         /** Ответственный за обработку данных (25.6). */
         RESPONSIBLE(R.string.privacy_responsible_title, R.string.privacy_responsible_body),
 
