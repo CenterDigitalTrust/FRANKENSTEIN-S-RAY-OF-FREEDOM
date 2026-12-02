@@ -1,9 +1,11 @@
 package app.companion.speech
 
 import android.content.Context
+import android.os.Build
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.SpeechRecognizer
+import androidx.annotation.RequiresApi
 import app.companion.core.model.Language
 import app.companion.core.speech.SpeechStatus
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -58,7 +60,7 @@ object LanguageSupportRules {
 /**
  * Проверяет офлайн-распознавание Выбранного_языка через `SpeechRecognizer.checkRecognitionSupport` (API 33)
  * по спискам `installedOnDeviceLanguages`, `pendingOnDeviceLanguages`, `supportedOnDeviceLanguages` (7.4).
- * Без ответа за [timeoutMs] мс или при ошибке язык считается неподдерживаемым.
+ * Без ответа за [timeoutMs] мс или при ошибке язык считается неподдерживаемым. Ниже API 33 — см. `legacySupport`.
  */
 class LanguageSupportChecker(
     context: Context,
@@ -75,7 +77,28 @@ class LanguageSupportChecker(
     /** Статус для [SpeechEngine][app.companion.core.speech.SpeechEngine]; `null` — язык установлен. */
     suspend fun unavailableStatus(language: Language): SpeechStatus? = LanguageSupportRules.toStatus(check(language))
 
-    private suspend fun query(tag: String): LanguageSupport = suspendCancellableCoroutine { cont ->
+    private suspend fun query(tag: String): LanguageSupport =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) querySupport(tag) else legacySupport()
+
+    /**
+     * Ниже API 33 `checkRecognitionSupport` нет. На API 31–32 язык считается установленным, если офлайн-распознаватель
+     * есть вообще (ошибки языка обрабатывает движок, 7.3/7.5); на API 30 офлайн-распознавателя нет.
+     */
+    // TODO 31.3: на API 30–32 возвращать «поддерживается» без проверки (7.10), когда AndroidRecognizer
+    //  получит запасной createSpeechRecognizer с EXTRA_PREFER_OFFLINE и раскрытием в согласии.
+    private suspend fun legacySupport(): LanguageSupport {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return LanguageSupport.UNSUPPORTED
+        return suspendCancellableCoroutine { cont ->
+            mainThread.post {
+                if (!cont.isActive) return@post
+                val available = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+                cont.resume(if (available) LanguageSupport.INSTALLED else LanguageSupport.UNSUPPORTED)
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private suspend fun querySupport(tag: String): LanguageSupport = suspendCancellableCoroutine { cont ->
         // Распознаватель создаётся, опрашивается и уничтожается только на главном потоке.
         var recognizer: SpeechRecognizer? = null
         fun finish(result: LanguageSupport) {

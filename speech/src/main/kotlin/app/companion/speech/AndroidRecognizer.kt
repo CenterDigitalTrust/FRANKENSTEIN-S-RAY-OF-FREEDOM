@@ -2,27 +2,52 @@ package app.companion.speech
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 /**
- * [Recognizer] на `SpeechRecognizer.createOnDeviceSpeechRecognizer`: аудио и текст не покидают устройство (7.1).
- * Сегментированный сеанс (API 33) не обрывает распознавание на каждой паузе (конфликт 3 дизайна).
+ * [Recognizer] на `SpeechRecognizer.createOnDeviceSpeechRecognizer` (API 31+): аудио и текст не покидают устройство (7.1).
+ * Сегментированный сеанс (API 33) не обрывает распознавание на каждой паузе (конфликт 3 дизайна); ниже API 33
+ * сеанс заканчивается на паузе и перезапускается движком.
  * Текст результатов передаётся слушателю и больше нигде не сохраняется и не журналируется.
+ *
+ * На API 30 офлайн-распознавателя нет. Пока раскрытие облачного распознавания не добавлено в согласие (31.3),
+ * стандартный распознаватель не создаётся: [start] сообщает [RecognizerErrorKind.LANGUAGE_UNAVAILABLE],
+ * и движок показывает, что распознавание для языка недоступно. Аудио при этом не записывается.
  */
 internal class AndroidRecognizer(context: Context) : Recognizer {
-    private val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+    // TODO 31.3: выбор распознавателя по версии: API 33+ и API 31–32 при isOnDeviceRecognitionAvailable —
+    //  createOnDeviceSpeechRecognizer; иначе (всегда на API 30) createSpeechRecognizer с EXTRA_PREFER_OFFLINE
+    //  и раскрытием в согласии (7.8, 7.9, 1.14).
+    private val recognizer: SpeechRecognizer? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
+
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun start(localeTag: String, listener: RecognizerListener) {
-        recognizer.setRecognitionListener(Adapter(listener))
-        recognizer.startListening(recognitionIntent(localeTag))
+        val sr = recognizer
+        if (sr == null) {
+            // Не из start(): движок обрабатывает ошибку как обычный колбэк распознавателя.
+            handler.post { listener.onError(RecognizerErrorKind.LANGUAGE_UNAVAILABLE) }
+            return
+        }
+        sr.setRecognitionListener(Adapter(listener))
+        sr.startListening(recognitionIntent(localeTag))
     }
 
-    override fun cancel() = recognizer.cancel()
+    override fun cancel() {
+        recognizer?.cancel()
+    }
 
-    override fun destroy() = recognizer.destroy()
+    override fun destroy() {
+        handler.removeCallbacksAndMessages(null)
+        recognizer?.destroy()
+    }
 
     private class Adapter(private val listener: RecognizerListener) : RecognitionListener {
         override fun onPartialResults(partialResults: Bundle?) {
@@ -34,6 +59,7 @@ internal class AndroidRecognizer(context: Context) : Recognizer {
             listener.onSessionEnded()
         }
 
+        // Вызываются только на API 33+ (сегментированный сеанс).
         override fun onSegmentResults(segmentResults: Bundle) {
             firstResult(segmentResults)?.let(listener::onFinal)
         }
@@ -64,11 +90,13 @@ internal class AndroidRecognizer(context: Context) : Recognizer {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                putExtra(
-                    RecognizerIntent.EXTRA_SEGMENTED_SESSION,
-                    RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
-                )
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, SEGMENTED_SESSION_MS)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    putExtra(
+                        RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                        RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
+                    )
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, SEGMENTED_SESSION_MS)
+                }
             }
     }
 }
