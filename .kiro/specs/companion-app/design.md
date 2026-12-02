@@ -17,7 +17,7 @@ API-ключ будет предоставлен позже. Поэтому ар
 
 | Решение | Выбор | Обоснование |
 | --- | --- | --- |
-| minSdk | **33** (Android 13), targetSdk 35 | Пользователь предложил 31+. Поднимаем до 33: `SpeechRecognizer.checkRecognitionSupport()` (проверка установленного офлайн-языка, Требование 7.4) появился в API 33, разрешение `POST_NOTIFICATIONS` (Требование 2.6) — тоже в API 33. С minSdk 33 не нужны две ветки логики разрешений и проверки языка. `createOnDeviceSpeechRecognizer` (API 31) тоже доступен. |
+| minSdk | **30** (Android 11), targetSdk 35, compileSdk 35 | Решение Пользователя (Д14): демо снимается на Redmi 9 с Android 11, и комиссия хакатона может поставить тот же APK на любой телефон Android 11–14 (API 30–35). Поэтому minSdk понижен с 33 до 30; targetSdk и compileSdk не меняются. Отличия API 30–32 закрываются проверками версии и AndroidX-совместимостью (см. раздел «Поддержка Android 11–12»). На Android 13+ поведение не меняется. |
 | Сборка | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, convention-плагины в `build-logic/` | Единые версии и настройки для 7 модулей. |
 | UI | Single-activity, Jetpack Compose, Navigation Compose, MVVM, `StateFlow` | Стандартный современный стек Android. |
 | DI | Hilt | Подмена `LlmClient`, `CuratorNotifier`, `Clock` в тестах через модули Hilt. |
@@ -29,7 +29,7 @@ API-ключ будет предоставлен позже. Поэтому ар
 | Подпись | SHA-256 канонического JSON + ECDSA P-256 (`SHA256withECDSA`) неэкспортируемым ключом Android Keystore | Аппаратно защищённый ключ, проверка открытым ключом вне приложения (экспорт). |
 | Тесты | Kotest (`kotest-property`) в `:core`, JUnit4 + Robolectric / instrumented в Android-модулях | PBT для чистой логики, примеры и интеграционные тесты для платформы. |
 | Вечернее_напоминание | `AlarmManager.setExactAndAllowWhileIdle` при `canScheduleExactAlarms()`, иначе `setAndAllowWhileIdle`; логика в чистом `ReminderPolicy` | WorkManager не гарантирует минуту; будильник с разрешением гарантирует. Автомат состояний в `:core` проверяется PBT без устройства. |
-| Вывод дневных Подсказок | Речь только при маршруте `USAGE_ASSISTANT`, все устройства которого — Приватный_аудиовывод (`AudioManager.getAudioDevicesForAttributes`, API 33); иначе единственный запасной путь — `SilentPromptNotifier` | Требование 8.3 запрещает динамик и Bluetooth-колонки при любом состоянии подключения. Проверка фактического маршрута надёжнее, чем «наушники где-то подключены». Решение принимается в чистом `PrivatePromptOutput` в `:core` и проверяется PBT. См. конфликты 8 и 9. |
+| Вывод дневных Подсказок | Речь только при маршруте `USAGE_ASSISTANT`, все устройства которого — Приватный_аудиовывод (`AudioManager.getAudioDevicesForAttributes`, API 33); иначе единственный запасной путь — `SilentPromptNotifier` | Требование 8.3 запрещает динамик и Bluetooth-колонки при любом состоянии подключения. Проверка фактического маршрута надёжнее, чем «наушники где-то подключены». Решение принимается в чистом `PrivatePromptOutput` в `:core` и проверяется PBT. На API 30–32 фактический маршрут недоступен, поэтому используется правило по подключённым устройствам `AudioOutputClassifier.routeFromConnected` (см. «Поддержка Android 11–12» и конфликт 8). См. конфликты 8 и 9. |
 
 ### Компромисс шифрования (Требование 15.1)
 
@@ -69,6 +69,37 @@ Room хранит в открытом виде только служебные �
    - Выбор канала при каждой публикации: `prompts`, только если `AudioManager.getRingerMode() == RINGER_MODE_NORMAL` и `NotificationManager.getCurrentInterruptionFilter() == INTERRUPTION_FILTER_ALL`; иначе `prompts_quiet`. В режиме вибрации система вибрирует без звука (8.10). В режиме «Не беспокоить» звука нет (8.13), а вибрацию и всплывающий показ разрешает или подавляет система по своим правилам для канала. Приложение не обходит «Не беспокоить»: нет `setBypassDnd` и нет доступа к политике уведомлений. Предлагать ли Пользователю исключение для канала, решает О11; до решения действует только системная политика.
    - Вибрацию задаёт канал, поэтому разрешение `VIBRATE` не нужно.
    - После создания канала Пользователь может изменить его звук и вибрацию в настройках Android. Это его выбор; приложение каналы не пересоздаёт.
+
+### Поддержка Android 11–12 (API 30–32)
+
+minSdk понижен до 30 (Д14). Весь код, вызывающий API уровня выше 30, защищён проверкой `Build.VERSION.SDK_INT` или заменён AndroidX-совместимым вызовом. Лог сборки `lint` с правилом `NewApi` обязан проходить при minSdk 30: это условие проверки задачи 31.1. Ниже — каждое отличие и запасной путь.
+
+| API-элемент | Уровень введения | Поведение на API 30–32 |
+| --- | --- | --- |
+| `SpeechRecognizer.createOnDeviceSpeechRecognizer` | API 31 | На API 31–32 — офлайн-распознаватель, если `SpeechRecognizer.isOnDeviceRecognitionAvailable(context)` истинно; иначе `RecognizerIntent` с `EXTRA_PREFER_OFFLINE = true`. На API 30 — только `RecognizerIntent` с `EXTRA_PREFER_OFFLINE` (7.8, 7.9). |
+| `SpeechRecognizer.isOnDeviceRecognitionAvailable` | API 31 | Вызывается только на API 31+; на API 30 ветка сразу выбирает `EXTRA_PREFER_OFFLINE`. |
+| `SpeechRecognizer.checkRecognitionSupport` | API 33 | Проверка офлайн-языка (7.4) выполняется только на API 33+. На API 30–32 `LanguageSupportChecker` возвращает `SUPPORTED` без проверки, ошибки распознавания обрабатываются правилами перезапуска 7.3/7.5 (7.10). |
+| `EXTRA_PREFER_OFFLINE` | API 23 | Всегда запрашивает офлайн-распознавание; если офлайн-пакет недоступен, Android может передать аудио системной службе (обычно Google). Это честно раскрыто (1.14, 25.9, Д14). |
+| `AudioManager.getAudioDevicesForAttributes` | API 33 | Фактический маршрут речи доступен только на API 33+. На API 30–32 `AudioRouteMonitor` использует правило по подключённым устройствам: `AudioOutputClassifier.routeFromConnected(connectedOutputs, answers)` даёт `Private`, если есть хотя бы один приватный выход и ни один другой внешний выход (кроме встроенного динамика и слухового динамика) не является не приватным или требующим ответа (8.3). |
+| `AudioManager.addOnModeChangedListener` | API 31 | На API 31+ звонок определяется подпиской на смену аудиорежима. На API 30 `AndroidAudioRouteSource` опрашивает `AudioManager.getMode()` раз в секунду корутинным таймером во время Активной_сессии (5.8). `READ_PHONE_STATE` не нужен ни на одной версии. |
+| `Context.RECEIVER_NOT_EXPORTED` (флаг `registerReceiver`) | API 33 | Динамическая регистрация приёмников (`LockStateMonitor`, `ACTION_AUDIO_BECOMING_NOISY`) идёт через `ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)`: на API 33+ ставится флаг, на API 30–32 AndroidX вызывает совместимый вариант. |
+| `POST_NOTIFICATIONS` (разрешение времени выполнения) | API 33 | Запрашивается только на API 33+. `AndroidPermissionStatus` уже возвращает `null` для уведомлений ниже API 33 (`PermissionPlanner` не ставит шаг запроса), на API 30–32 уведомления разрешены без диалога (2.5, 2.6). |
+| `AlarmManager.canScheduleExactAlarms` | API 31 | На API 31+ выбор точного/неточного будильника, экран пояснения и предупреждение (12.23, 12.24). На API 30 `EveningReminderScheduler` всегда вызывает `setExactAndAllowWhileIdle` без проверки и без экрана пояснения (12.26). `ReminderAlarms.showMode` получает «точный всегда» на API 30. |
+| `PendingIntent` флаги | API 31 (`FLAG_IMMUTABLE` обязателен) | `FLAG_IMMUTABLE` указывается всегда; на minSdk 30 он доступен (введён в API 23), поэтому отдельной ветки не нужно. Где нужна изменяемость — `FLAG_MUTABLE` под проверкой API 31+. |
+| `foregroundServiceType="camera\|microphone"` | доступно на API 30 | Типы переднего плана `camera` и `microphone` объявлены в манифесте и работают на API 30; `startForeground(id, notification, type)` вызывается с теми же типами. Раздельные разрешения `FOREGROUND_SERVICE_CAMERA`/`_MICROPHONE` нужны только на API 34+ и не мешают на API 30–32. |
+| Динамические цвета Material You (`dynamicColorScheme`) | API 31 | Уже под проверкой `SDK_INT >= S` в `Theme.kt`; на API 30 используется статическая палитра. |
+
+**Раскрытие облачного распознавания.** Решение, показывать ли предупреждение о возможной передаче речи наружу, — чистая функция в `:core`:
+
+```kotlin
+// :core platform/SpeechDisclosure.kt
+object SpeechDisclosure {
+    /** Гарантия распознавания только на устройстве есть лишь на API 33+. Ниже — нужно предупреждение (1.14, 25.9, Д14). */
+    fun requiresCloudDisclosure(sdkInt: Int): Boolean = sdkInt < 33
+}
+```
+
+`ConsentScreen` показывает дополнительное предложение согласия, когда `SpeechDisclosure.requiresCloudDisclosure(Build.VERSION.SDK_INT)` истинно (1.14).
 
 ### Открытые вопросы дизайна
 
@@ -910,11 +941,11 @@ interface SpeechEngine {
 
 `:speech`:
 
-- `OnDeviceSpeechEngine` создаёт `SpeechRecognizer.createOnDeviceSpeechRecognizer`, язык через `EXTRA_LANGUAGE` (`uk-UA`, `ru-RU`, `en-US`), `EXTRA_PARTIAL_RESULTS = true`. Перезапуск ≤ 2 с после ошибки; счётчик подряд идущих неудач, при 3 — `TEMPORARILY_UNAVAILABLE` до конца сессии (7.5). Счётчик сбрасывается после успешного фрагмента.
+- `OnDeviceSpeechEngine` выбирает распознаватель по версии Android: на API 33+ и на API 31–32 при `SpeechRecognizer.isOnDeviceRecognitionAvailable(context)` — `createOnDeviceSpeechRecognizer` (API 31); иначе (в том числе всегда на API 30) обычный `SpeechRecognizer.createSpeechRecognizer` с `EXTRA_PREFER_OFFLINE = true` (7.8, 7.9, см. «Поддержка Android 11–12»). Язык через `EXTRA_LANGUAGE` (`uk-UA`, `ru-RU`, `en-US`), `EXTRA_PARTIAL_RESULTS = true`. Перезапуск ≤ 2 с после ошибки; счётчик подряд идущих неудач, при 3 — `TEMPORARILY_UNAVAILABLE` до конца сессии (7.5). Счётчик сбрасывается после успешного фрагмента.
 - `RecognitionGate` подписан на `VoiceOutput.speaking`: на время речи вызывает `cancel()`, перезапуск через 500 мс после окончания (8.2).
-- `LanguageSupportChecker` вызывает `checkRecognitionSupport` и проверяет `installedOnDeviceLanguages` (7.4).
+- `LanguageSupportChecker` на API 33+ вызывает `checkRecognitionSupport` и проверяет `installedOnDeviceLanguages` (7.4); на API 30–32 (где `checkRecognitionSupport` недоступен) возвращает `SUPPORTED` без проверки, а ошибки распознавания обрабатываются правилами перезапуска 7.3/7.5 (7.10, см. «Поддержка Android 11–12»).
 - `TtsVoiceOutput` — `TextToSpeech` с `AudioAttributes(USAGE_ASSISTANT, CONTENT_TYPE_SPEECH)`; инициализация до 5 с, после отказа или тайм-аута `readiness = UNAVAILABLE` до следующего запуска или смены языка (8.7); громкость через `KEY_PARAM_VOLUME`, скорость через `setSpeechRate` (8.5). Аудиофокус `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`; при временной потере фокуса речь останавливается, запоминается позиция из `onRangeStart`, после возврата фокуса остаток произносится заново не позднее 2 с (5.9); для `PRIVATE_ONLY` перед продолжением маршрут проверяется снова, и при неприватном маршруте возвращается `RouteLost`. Окончательная потеря фокуса или отказ в фокусе — `Failed`. Уведомлений `TtsVoiceOutput` больше не показывает: это делает `PrivatePromptOutput` через `SilentPromptNotifier`. `onPrivateRouteLost()` останавливает только речь `PRIVATE_ONLY`; речь `ANY` (вечер) отключение наушников не прерывает (Д9). Ожидание инициализации до 1 с применяется только к `ANY`; для `PRIVATE_ONLY` неготовый движок означает тихое уведомление сразу (8.9).
-- `AudioRouteMonitor` (роль `PrivateAudioRoute`): список подключённых выводов из `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` и `AudioDeviceCallback`; фактический маршрут из `getAudioDevicesForAttributes(USAGE_ASSISTANT)`; `AudioDeviceKinds.kind(type)` переводит константы `AudioDeviceInfo` в `OutputKind`; итог — `StateFlow<RouteState>` по `AudioOutputClassifier` (конфликт 8). Переход `Private → NotPrivate`, `onAudioDevicesRemoved` и `ACTION_AUDIO_BECOMING_NOISY` вызывают `onPrivateRouteLost` (8.4). Новое подключённое устройство с `NeedsAnswer` один раз за подключение передаётся `AudioDeviceQuestionNotifier` (`:app`). `AudioManager.addOnModeChangedListener` определяет звонок (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) без `READ_PHONE_STATE` (5.8).
+- `AudioRouteMonitor` (роль `PrivateAudioRoute`): список подключённых выводов из `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` и `AudioDeviceCallback`; фактический маршрут из `getAudioDevicesForAttributes(USAGE_ASSISTANT)`; `AudioDeviceKinds.kind(type)` переводит константы `AudioDeviceInfo` в `OutputKind`; итог — `StateFlow<RouteState>` по `AudioOutputClassifier` (конфликт 8). Переход `Private → NotPrivate`, `onAudioDevicesRemoved` и `ACTION_AUDIO_BECOMING_NOISY` вызывают `onPrivateRouteLost` (8.4). Новое подключённое устройство с `NeedsAnswer` один раз за подключение передаётся `AudioDeviceQuestionNotifier` (`:app`). Звонок (`MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) определяется без `READ_PHONE_STATE`: на API 31+ через `AudioManager.addOnModeChangedListener`, на API 30 — опросом `AudioManager.getMode()` раз в секунду во время Активной_сессии (5.8, см. «Поддержка Android 11–12»). На API 33+ фактический маршрут берётся из `getAudioDevicesForAttributes`; на API 30–32 итог считает `AudioOutputClassifier.routeFromConnected` по подключённым выходам (8.3).
 - `AndroidSilentPromptNotifier` — реализация `SilentPromptNotifier` (заменяет `AndroidFallbackNotifier`). Читает `AudioManager.getRingerMode()`, `NotificationManager.getCurrentInterruptionFilter()` и `LockStateMonitor.locked`, строит уведомление по `PromptNotificationSpec` из `SilentPromptPolicy`, публикует его в канал `prompts` или `prompts_quiet` и передаёт события блокировки в `PromptNotificationTracker` (конфликты 9 и 10). У каждой Подсказки свой id в диапазоне канала и общий `setGroup("prompts")`. Возвращает `false`, если уведомления запрещены или канал отключён.
 - `PromptChannels.ensure(context)` создаёт оба канала до первой публикации; вызывается из `SensorService.onCreate`. Константа вибрации — `PROMPT_VIBRATION_MS = 300` (в пределах 200–500 мс, 8.9); прежняя `AndroidFallbackNotifier.applyFallbackVibration` заменяется этой функцией.
 - `LockStateMonitor` — `StateFlow<Boolean> locked` = `KeyguardManager.isKeyguardLocked() || !PowerManager.isInteractive()`; динамические приёмники `ACTION_SCREEN_OFF`, `ACTION_SCREEN_ON`, `ACTION_USER_PRESENT`, регистрируются на время Активной_сессии и пока есть активные уведомления Подсказок.
@@ -985,8 +1016,14 @@ sealed interface RouteState {
 }
 object AudioOutputClassifier {
     fun classify(device: OutputDevice, answers: Map<DeviceKey, DeviceAnswer>): DeviceClass
-    /** Private ⇔ список маршрута не пуст и каждое устройство классифицировано PRIVATE (8.3). */
+    /** API 33+: Private ⇔ список фактического маршрута не пуст и каждое устройство классифицировано PRIVATE (8.3). */
     fun route(routeDevices: List<OutputDevice>, answers: Map<DeviceKey, DeviceAnswer>): RouteState
+    /**
+     * API 30–32: фактический маршрут недоступен. Private ⇔ среди подключённых выходов есть хотя бы один PRIVATE
+     * и ни один другой внешний выход (любой, кроме встроенного динамика и слухового динамика телефона) не является
+     * NOT_PRIVATE или NEEDS_ANSWER. Встроенный динамик и слуховой динамик телефона игнорируются и приватными не бывают (8.3, Д14).
+     */
+    fun routeFromConnected(connectedOutputs: List<OutputDevice>, answers: Map<DeviceKey, DeviceAnswer>): RouteState
 }
 interface AudioDeviceAnswers {                                                // :data, DataStore
     val answers: StateFlow<Map<DeviceKey, DeviceAnswer>>
@@ -1764,8 +1801,8 @@ class AesGcmCipher(private val key: () -> javax.crypto.SecretKey) : RecordCipher
 // :ui privacy/PrivacyPolicy.kt
 object PrivacyPolicy {
     /** Менять VERSION и DATE при любой правке privacy_policy.xml на любом языке (25.17, 25.18). */
-    const val VERSION: String = "1.0"
-    const val DATE: String = "YYYY-MM-DD"          // ISO-дата редакции, задаётся при написании текста (задача 29.6)
+    const val VERSION: String = "1.1"              // 1.1: раскрытие облачного распознавания на Android 11–12 (Д14, 25.9)
+    const val DATE: String = "YYYY-MM-DD"          // ISO-дата редакции, задаётся при написании текста (задача 31.3)
     enum class Section(@StringRes val title: Int, @StringRes val body: Int) {
         RESPONSIBLE(..),      // 25.6
         ON_DEVICE(..),        // 25.7
@@ -1782,14 +1819,19 @@ object PrivacyPolicy {
 
 // :ui consent/ConsentText.kt
 object ConsentText {
-    /** Политика входит в версию согласия: новая Версия_политики снова показывает экран согласия (1.10, 25.17). */
-    const val VERSION: String = "consent-v2+policy-" + PrivacyPolicy.VERSION
+    /**
+     * Политика входит в версию согласия: новая Версия_политики снова показывает экран согласия (1.10, 25.17).
+     * Одна версия текста согласия для всех устройств: `consent-v3+policy-1.1`.
+     */
+    const val VERSION: String = "consent-v3+policy-" + PrivacyPolicy.VERSION  // = "consent-v3+policy-1.1"
 }
 ```
 
+**Одна версия текста согласия для всех устройств (решение Д14).** Предложение-раскрытие об облачном распознавании показывается на экране согласия только на API 30–32 (`SpeechDisclosure.requiresCloudDisclosure`), но идентификатор версии текста согласия один и тот же для всех устройств — `consent-v3+policy-1.1`. Альтернатива — отдельный идентификатор `…+api30` для Android 11–12 — усложняет тесты и повторные показы согласия без пользы: при переносе данных между устройствами с разными версиями Android согласие и так недействительно (`InformedConsent.textVersion` сравнивается в `ConsentPolicy.isValid`, и Версия_политики уже входит в строку). Одна версия проще для `PrivacyPolicyContentTest` и `StartDestinationTest`: достаточно проверить одну строку. Это приемлемо, потому что содержание раскрытия честно показано тем Пользователям, которых оно касается (на API 30–32), а на API 33+ лишнего предложения в тексте нет. Переход с `consent-v2+policy-1.0` на `consent-v3+policy-1.1` один раз снова покажет экран согласия всем Пользователям, и это ожидаемо (новая Версия_политики).
+
 Версия и дата — константы Kotlin, а не переводимые строки, поэтому на всех языках они одинаковые (25.15). Строка `privacy_version_line` («Версия %1$s от %2$s» / «Версія %1$s від %2$s» / «Version %1$s of %2$s») получает `VERSION` и дату, отформатированную `DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)` для Выбранного_языка.
 
-**Связь с версией согласия.** Отдельное поле версии политики в `InformedConsent` не добавляется. Версия_политики входит в строку `ConsentText.VERSION`, которая уже сохраняется в `InformedConsent.textVersion` (1.5) и сравнивается `ConsentPolicy.isValid` (1.10). Поэтому новая Версия_политики делает сохранённое согласие недействительным без изменений в `:core`, `:data` и без миграции DataStore. Части `consent-v2` (текст экрана согласия изменился: появились ссылка и строка версии) и `policy-1.0` меняются независимо. Первое обновление с `consent-v1` один раз снова покажет экран согласия, и это ожидаемо.
+**Связь с версией согласия.** Отдельное поле версии политики в `InformedConsent` не добавляется. Версия_политики входит в строку `ConsentText.VERSION`, которая уже сохраняется в `InformedConsent.textVersion` (1.5) и сравнивается `ConsentPolicy.isValid` (1.10). Поэтому новая Версия_политики делает сохранённое согласие недействительным без изменений в `:core`, `:data` и без миграции DataStore. Части `consent-v3` (текст экрана согласия изменился: добавлено предложение-раскрытие для Android 11–12) и `policy-1.1` меняются независимо. Обновление с `consent-v2+policy-1.0` один раз снова покажет экран согласия, и это ожидаемо.
 
 **Экран и маршрут.** `PrivacyPolicyScreen` — `Scaffold` с `TopAppBar` и кнопкой «Назад» и `LazyColumn`: заголовок, `privacy_version_line` (25.5), затем для каждого `Section` заголовок с `Modifier.semantics { heading() }` и текст. Экрану не нужны сеть, `WebView` и ViewModel: всё берётся из ресурсов (25.1). Маршрут `Routes.PRIVACY = "privacy"`.
 
@@ -1804,9 +1846,9 @@ object ConsentText {
 **Содержание текста (черновик, Д13).** Тексты описывают только фактическое поведение этой версии:
 
 1. Ответственный: NGO Center for Digital Trust, ЕДРПОУ 46286915, admin@digitaltrust.living (25.6).
-2. На устройстве: кадры камеры, все лица размываются `FaceAnonymizer` до любой обработки; звук микрофона распознаётся `SpeechRecognizer.createOnDeviceSpeechRecognizer`; сырые видео и аудио не сохраняются и не передаются; дневная расшифровка речи живёт только в памяти до поиска Признаков (25.7).
+2. На устройстве: кадры камеры, все лица размываются `FaceAnonymizer` до любой обработки; звук микрофона распознаётся на устройстве (`createOnDeviceSpeechRecognizer`), причём распознавание только на устройстве гарантируется на Android 13+; сырые видео и аудио не сохраняются и не передаются; дневная расшифровка речи живёт только в памяти до поиска Признаков (25.7).
 3. Хранится на устройстве: Записи_сессий (AES-256-GCM, ключ Android Keystore), подписанные Итоги_дня, План_на_завтра, Журнал_напоминаний, настройки, согласия, контакты, Конфигурация_контактов_помощи, ответы об аудиоустройствах, API_ключ в зашифрованном виде; всё исключено из облачной копии и переноса на другое устройство (`allowBackup=false`, `data_extraction_rules.xml`) (25.8).
-4. Покидает устройство: только при Согласии_на_OpenAI и API_ключе — поля из перечня 16.5 в OpenAI по HTTPS с `store: false`, обработка за пределами Украины; экспорт — только при выборе получателя в «Поделиться»; звонок — только по нажатию Кнопки_звонка, номер передаётся системному приложению «Телефон» (`ACTION_DIAL`); библиотеки Google ML Kit по [условиям ML Kit](https://developers.google.com/ml-kit/terms) отправляют в Google метрики производительности и использования API, а приложение не может это отключить (25.9).
+4. Покидает устройство: только при Согласии_на_OpenAI и API_ключе — поля из перечня 16.5 в OpenAI по HTTPS с `store: false`, обработка за пределами Украины; на Android 11–12, если офлайн-распознавание недоступно, аудио речи может уйти системной службе распознавания (обычно Google) по её условиям, при этом расшифровки приложение не хранит (25.9, Д14); экспорт — только при выборе получателя в «Поделиться»; звонок — только по нажатию Кнопки_звонка, номер передаётся системному приложению «Телефон» (`ACTION_DIAL`); библиотеки Google ML Kit по [условиям ML Kit](https://developers.google.com/ml-kit/terms) отправляют в Google метрики производительности и использования API, а приложение не может это отключить (25.9).
 5. Не делается: сервера разработчика нет; автоматического уведомления Куратора в этой версии нет (`NoOpCuratorNotifier`, переключатель неактивен); рекламы, продажи данных, собственной аналитики и отслеживания нет (25.10).
 6. Сроки: по умолчанию без автоудаления, в настройках 7, 30 или 90 дней; удаление одной записи; «Удалить все данные» вместе с ключами (25.11).
 7. Отзыв согласия и его последствия (25.12).
@@ -2508,7 +2550,7 @@ API_ключ, номера Куратора и Доверенного_лица �
 
 ### Property 69: Классификация маршрута: динамик и колонки никогда не приватны
 
-*For any* списка устройств маршрута (любые `OutputKind`, включая пустой список и смешанные маршруты) и любой карты ответов Пользователя `AudioOutputClassifier.route` возвращает `Private` тогда и только тогда, когда список не пуст и каждое устройство либо приватно по типу (проводные наушники и гарнитура, USB-гарнитура, BLE-гарнитура, слуховой аппарат), либо относится к `BLUETOOTH_CLASSIC` или `USB_OTHER` с ответом `PRIVATE`; встроенный динамик, слуховой динамик телефона, BLE-колонка, широковещательный BLE и устройство без ответа или с ответом `NOT_PRIVATE` всегда дают `NotPrivate`, а устройства без ответа перечислены в `needsAnswer`.
+*For any* списка устройств маршрута (любые `OutputKind`, включая пустой список и смешанные маршруты) и любой карты ответов Пользователя `AudioOutputClassifier.route` возвращает `Private` тогда и только тогда, когда список не пуст и каждое устройство либо приватно по типу (проводные наушники и гарнитура, USB-гарнитура, BLE-гарнитура, слуховой аппарат), либо относится к `BLUETOOTH_CLASSIC` или `USB_OTHER` с ответом `PRIVATE`; встроенный динамик, слуховой динамик телефона, BLE-колонка, широковещательный BLE и устройство без ответа или с ответом `NOT_PRIVATE` всегда дают `NotPrivate`, а устройства без ответа перечислены в `needsAnswer`. Дополнительно (API 30–32) `AudioOutputClassifier.routeFromConnected` для любого списка подключённых выходов и любой карты ответов возвращает `Private` тогда и только тогда, когда среди выходов есть хотя бы один приватный и ни один другой внешний выход (любой, кроме встроенного динамика и слухового динамика телефона) не классифицирован как `NOT_PRIVATE` или `NEEDS_ANSWER`; встроенный динамик и слуховой динамик телефона при этом никогда не делают маршрут приватным.
 
 **Validates: Requirements 8.3**
 
