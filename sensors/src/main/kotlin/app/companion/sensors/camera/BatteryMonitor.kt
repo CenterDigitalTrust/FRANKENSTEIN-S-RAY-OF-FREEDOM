@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import androidx.core.content.ContextCompat
 import app.companion.core.camera.BatteryEconomy
 import app.companion.core.camera.FrameThrottle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,7 +102,13 @@ internal class AndroidBatterySource(private val context: Context) : BatterySourc
             }
         }
         receiver = r
-        val sticky = context.registerReceiver(r, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        // Ниже API 33 AndroidX вызывает вариант без флага.
+        val sticky = ContextCompat.registerReceiver(
+            context,
+            r,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         return sticky?.let(::parse)
     }
 

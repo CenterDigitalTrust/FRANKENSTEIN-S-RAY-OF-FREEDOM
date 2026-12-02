@@ -14,6 +14,8 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(libs.kotlinx.coroutines.core)
+    // ContextCompat.registerReceiver для minSdk 30 (задача 31.1).
+    implementation(libs.androidx.core)
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)

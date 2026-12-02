@@ -117,7 +117,10 @@ data class AlarmRequest(
 
 /** Выбор способа и параметров будильника. Без Android, проверяется JVM-тестами. */
 object ReminderAlarms {
-    /** Точный будильник только при разрешении (`canScheduleExactAlarms()`), иначе неточный (12.24). */
+    /**
+     * Точный будильник только при разрешении (`canScheduleExactAlarms()`), иначе неточный (12.24).
+     * На API 30 [EveningReminderScheduler.canScheduleExactAlarms] всегда `true`: будильник всегда точный (12.26).
+     */
     fun showMode(canScheduleExact: Boolean): AlarmMode = if (canScheduleExact) AlarmMode.EXACT else AlarmMode.INEXACT
 
     /**

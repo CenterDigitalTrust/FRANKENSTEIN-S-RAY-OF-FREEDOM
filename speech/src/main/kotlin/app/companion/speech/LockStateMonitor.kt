@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,7 +68,8 @@ class LockStateMonitor(context: Context) : LockWatch {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         // Системные рассылки доставляются и незаэкспортированному приёмнику; обработка на главном потоке.
-        appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        // Ниже API 33 AndroidX вызывает вариант без флага.
+        ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     @Synchronized
