@@ -9,8 +9,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /** Общие параметры сборки всех модулей Companion. */
 object CompanionBuild {
-    /** API 33: `SpeechRecognizer.checkRecognitionSupport()` и `POST_NOTIFICATIONS` (см. design.md). */
-    const val MIN_SDK = 33
+    /**
+     * API 30 (Android 11, Допущение Д14). Вызовы API выше 30 защищены проверкой `Build.VERSION.SDK_INT`
+     * или AndroidX-совместимостью (design.md, «Поддержка Android 11–12 (API 30–32)»).
+     */
+    const val MIN_SDK = 30
     const val TARGET_SDK = 35
     const val COMPILE_SDK = 35
 

@@ -1,4 +1,4 @@
-// Android-библиотека: minSdk 33, targetSdk 35, Java/Kotlin 17.
+// Android-библиотека: minSdk 30, targetSdk 35, Java/Kotlin 17.
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
