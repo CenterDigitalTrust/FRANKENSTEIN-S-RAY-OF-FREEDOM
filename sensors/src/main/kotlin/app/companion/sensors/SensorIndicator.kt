@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
+import android.os.Build
 import app.companion.core.session.IndicatorAction
 import app.companion.core.session.IndicatorModel
 import app.companion.core.session.Sensor
@@ -68,8 +69,11 @@ class SensorIndicator(
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setDeleteIntent(pending(ServiceActions.INDICATOR_DISMISSED))
+        // На API 30 система показывает уведомление сервиса сразу; отсрочка появилась только в API 31.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
         dependencies.contentIntent(service)?.let(builder::setContentIntent)
         content.actions.forEach { action ->
             builder.addAction(Notification.Action.Builder(icon, dependencies.indicatorStrings().label(action), pending(action.intentAction)).build())
