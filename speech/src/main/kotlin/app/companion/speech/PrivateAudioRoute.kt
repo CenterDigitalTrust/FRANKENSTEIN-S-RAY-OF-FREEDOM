@@ -30,6 +30,9 @@ interface AudioRouteSource {
         fun onModeChanged()
     }
 
+    /** Есть ли фактический маршрут речи (`true` на API 33+; ниже используется [AudioOutputClassifier.routeFromConnected]). */
+    val supportsActualRoute: Boolean get() = true
+
     /** Все подключённые устройства вывода (`getDevices(GET_DEVICES_OUTPUTS)`). */
     fun connectedOutputs(): List<OutputDevice>
 
@@ -137,8 +140,13 @@ class PrivateAudioRoute(
 
     /** Пересчитывает [state]; возвращает `true`, если сообщил о потере приватного маршрута. */
     private fun refresh(reportLoss: Boolean = true): Boolean {
-        val routeDevices = source.routeDevices()
-        val route = AudioOutputClassifier.route(routeDevices, answers.answers.value)
+        val connected = source.connectedOutputs()
+        val routeDevices = if (source.supportsActualRoute) source.routeDevices() else emptyList()
+        val route = if (source.supportsActualRoute) {
+            AudioOutputClassifier.route(routeDevices, answers.answers.value)
+        } else {
+            AudioOutputClassifier.routeFromConnected(connected, answers.answers.value)
+        }
         val was = _state.value
         _state.value = route
         if (!running) return false
@@ -146,7 +154,7 @@ class PrivateAudioRoute(
         val lost = reportLoss && was is RouteState.Private && route !is RouteState.Private
         if (lost) onPrivateRouteLost()
 
-        val present = source.connectedOutputs().mapTo(mutableSetOf()) { it.key }
+        val present = connected.mapTo(mutableSetOf()) { it.key }
         routeDevices.mapTo(present) { it.key }
         asked.retainAll(present)
         if (route is RouteState.NotPrivate) {

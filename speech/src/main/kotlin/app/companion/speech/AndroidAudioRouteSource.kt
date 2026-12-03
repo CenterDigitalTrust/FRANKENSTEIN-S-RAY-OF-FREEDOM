@@ -80,6 +80,9 @@ internal class AndroidAudioRouteSource(context: Context) : AudioRouteSource {
         }
     }
 
+    override val supportsActualRoute: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
     override fun connectedOutputs(): List<OutputDevice> =
         audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.toOutputDevice() }
 
@@ -87,10 +90,7 @@ internal class AndroidAudioRouteSource(context: Context) : AudioRouteSource {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             audio.getAudioDevicesForAttributes(VOICE_ATTRIBUTES).map { it.toOutputDevice() }
         } else {
-            // TODO 31.2: на API 30–32 фактического маршрута нет; заменить правилом
-            //  AudioOutputClassifier.routeFromConnected(connectedOutputs, answers) (8.3).
-            // Временно весь список подключённых выводов: в нём есть встроенный динамик, поэтому
-            // маршрут не считается приватным и Подсказки приходят Тихим_уведомлением_подсказки.
+            // На API 30–32 фактического маршрута речи нет; PrivateAudioRoute использует routeFromConnected().
             connectedOutputs()
         }
 

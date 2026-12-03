@@ -87,6 +87,57 @@ class AudioOutputClassifierTest : StringSpec({
         AudioOutputClassifier.route(listOf(bt, usb), answers) shouldBe RouteState.NotPrivate(listOf(usb))
     }
 
+    "routeFromConnected: empty or built-in outputs only are not private" {
+        val earpiece = device(OutputKind.BUILTIN_EARPIECE)
+        AudioOutputClassifier.routeFromConnected(emptyList(), emptyMap()) shouldBe RouteState.NotPrivate(emptyList())
+        AudioOutputClassifier.routeFromConnected(listOf(speaker), emptyMap()) shouldBe RouteState.NotPrivate(emptyList())
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, earpiece), emptyMap()) shouldBe
+            RouteState.NotPrivate(emptyList())
+        AudioOutputClassifier.routeFromConnected(
+            listOf(speaker, earpiece),
+            mapOf(speaker.key to DeviceAnswer.PRIVATE, earpiece.key to DeviceAnswer.PRIVATE),
+        ) shouldBe RouteState.NotPrivate(emptyList())
+    }
+
+    "routeFromConnected: headphones with built-in speaker are private, with external speaker are not" {
+        val bleSpeaker = device(OutputKind.BLE_SPEAKER)
+        val earpiece = device(OutputKind.BUILTIN_EARPIECE)
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, earpiece, headphones), emptyMap()) shouldBe
+            RouteState.Private(listOf(headphones))
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, headphones, bleSpeaker), emptyMap()) shouldBe
+            RouteState.NotPrivate(emptyList())
+    }
+
+    "routeFromConnected: headphones with unknown device require an answer and become private once answered PRIVATE" {
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, headphones, bt), emptyMap()) shouldBe
+            RouteState.NotPrivate(listOf(bt))
+        AudioOutputClassifier.routeFromConnected(
+            listOf(speaker, headphones, bt, bt),
+            emptyMap(),
+        ) shouldBe RouteState.NotPrivate(listOf(bt))
+        AudioOutputClassifier.routeFromConnected(
+            listOf(speaker, headphones, bt),
+            mapOf(bt.key to DeviceAnswer.PRIVATE),
+        ) shouldBe RouteState.Private(listOf(headphones, bt))
+        AudioOutputClassifier.routeFromConnected(
+            listOf(speaker, headphones, bt),
+            mapOf(bt.key to DeviceAnswer.NOT_PRIVATE),
+        ) shouldBe RouteState.NotPrivate(emptyList())
+    }
+
+    "routeFromConnected: mixed external outputs require every external output to be private" {
+        val bleHeadset = device(OutputKind.BLE_HEADSET)
+        val other = device(OutputKind.OTHER)
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, headphones, bleHeadset), emptyMap()) shouldBe
+            RouteState.Private(listOf(headphones, bleHeadset))
+        AudioOutputClassifier.routeFromConnected(listOf(speaker, headphones, other), emptyMap()) shouldBe
+            RouteState.NotPrivate(emptyList())
+        AudioOutputClassifier.routeFromConnected(
+            listOf(speaker, bt, usb),
+            mapOf(bt.key to DeviceAnswer.PRIVATE),
+        ) shouldBe RouteState.NotPrivate(listOf(usb))
+    }
+
     "in-memory answers: set, overwrite and forget update the flow" {
         val store = InMemoryAudioDeviceAnswers()
         store.set(bt.key, bt.displayName, DeviceAnswer.PRIVATE)

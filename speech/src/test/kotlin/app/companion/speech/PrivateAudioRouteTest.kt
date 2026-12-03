@@ -231,4 +231,30 @@ class PrivateAudioRouteTest : StringSpec({
         )
         expected.forEach { (type, kind) -> AudioDeviceKinds.kind(type) shouldBe kind }
     }
+
+    "below API 33 PrivateAudioRoute uses connected outputs with AudioOutputClassifier.routeFromConnected" {
+        runTest {
+            val h = RouteHarness(backgroundScope)
+            h.source.actualRouteSupported = false
+            h.source.connected = listOf(h.source.speaker, WIRED)
+            h.source.route = listOf(h.source.speaker) // игнорируется при supportsActualRoute = false
+            h.route.start()
+            runCurrent()
+
+            h.route.state.value shouldBe RouteState.Private(listOf(WIRED))
+
+            // Подключение неизвестного Bluetooth-устройства прерывает приватность и задаёт вопрос.
+            h.source.connected = listOf(h.source.speaker, WIRED, BUDS)
+            h.source.listener!!.onDevicesAdded()
+            runCurrent()
+            h.losses shouldBe 1
+            h.route.state.value shouldBe RouteState.NotPrivate(listOf(BUDS))
+            h.questions shouldContainExactly listOf(BUDS)
+
+            // Ответ PRIVATE возвращает приватный маршрут с обоими внешними устройствами.
+            h.answers.set(BUDS.key, BUDS.displayName, DeviceAnswer.PRIVATE)
+            runCurrent()
+            h.route.state.value shouldBe RouteState.Private(listOf(WIRED, BUDS))
+        }
+    }
 })

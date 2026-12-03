@@ -65,6 +65,7 @@ object AudioOutputClassifier {
         OutputKind.HEARING_AID,
     )
     private val NEEDS_ANSWER_KINDS = setOf(OutputKind.BLUETOOTH_CLASSIC, OutputKind.USB_OTHER)
+    private val BUILTIN_KINDS = setOf(OutputKind.BUILTIN_SPEAKER, OutputKind.BUILTIN_EARPIECE)
 
     /**
      * Приватные по типу устройства — [DeviceClass.PRIVATE] без учёта ответа; Bluetooth classic и прочие USB —
@@ -87,6 +88,23 @@ object AudioOutputClassifier {
             return RouteState.Private(routeDevices)
         }
         val needsAnswer = routeDevices.filterIndexed { i, _ -> classes[i] == DeviceClass.NEEDS_ANSWER }
+            .distinctBy { it.key }
+        return RouteState.NotPrivate(needsAnswer)
+    }
+
+    /**
+     * API 30–32: фактический маршрут недоступен. Private ⇔ среди подключённых выходов есть хотя бы один
+     * [DeviceClass.PRIVATE] и ни один другой внешний выход (любой, кроме встроенного динамика и слухового
+     * динамика телефона) не является [DeviceClass.NOT_PRIVATE] или [DeviceClass.NEEDS_ANSWER]. Встроенный динамик
+     * и слуховой динамик телефона игнорируются и приватными не бывают (8.3, Д14).
+     */
+    fun routeFromConnected(connectedOutputs: List<OutputDevice>, answers: Map<DeviceKey, DeviceAnswer>): RouteState {
+        val external = connectedOutputs.filter { it.kind !in BUILTIN_KINDS }
+        val classes = external.map { classify(it, answers) }
+        if (external.isNotEmpty() && classes.all { it == DeviceClass.PRIVATE }) {
+            return RouteState.Private(external)
+        }
+        val needsAnswer = external.filterIndexed { i, _ -> classes[i] == DeviceClass.NEEDS_ANSWER }
             .distinctBy { it.key }
         return RouteState.NotPrivate(needsAnswer)
     }

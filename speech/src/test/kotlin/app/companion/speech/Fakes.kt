@@ -147,11 +147,13 @@ fun outputDevice(kind: OutputKind, type: Int, name: String, address: String? = n
  */
 class FakeAudioRouteSource : AudioRouteSource {
     val speaker = outputDevice(OutputKind.BUILTIN_SPEAKER, 2, "Phone speaker")
+    var actualRouteSupported: Boolean = true
     var connected: List<OutputDevice> = listOf(speaker)
     var route: List<OutputDevice> = listOf(speaker)
     var call = false
     var listener: AudioRouteSource.Listener? = null
 
+    override val supportsActualRoute get() = actualRouteSupported
     override fun connectedOutputs() = connected
     override fun routeDevices() = route
     override fun inCall() = call
