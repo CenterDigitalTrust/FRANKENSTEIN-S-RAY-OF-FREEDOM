@@ -796,17 +796,17 @@
     - Объединённый манифест содержит ровно разрешения 2.5; правила резервного копирования; APK и `BuildConfig` без строк `sk-`; `:core`, `:sensors`, `:speech`, `:data`, `:ui` не зависят от OkHttp; наличие steering-файла и раздела README
     - _Requirements: 2.5, 6.8, 15.2, 16.2, 22.1, 22.2_
 
-- [ ] 29. Готовность к демо
+- [x] 29. Готовность к демо
   - [x] 29.1 Добавить отладочную панель демо
     - Только в debug-сборке: кнопки, которые передают в `SignWindow` заданные наборы Признаков (например S02, S04, S11, S14), чтобы показать подсказки и эскалацию без реальной ситуации; в release-сборке панели нет
     - _Requirements: 10.1, 10.2, 10.3, 18.4_
 
-  - [ ] 29.2 Написать сквозной instrumented тест Базового_режима без сети
+  - [x] 29.2 Написать сквозной instrumented тест Базового_режима без сети
     - Без API_ключа и с выключенной сетью: Признаки S02 → Статическая_подсказка через фейковый `VoiceOutput`; S11 → `HelpScreen` и кнопки; вечерний диалог проходит 6 этапов, План_на_завтра из `BasePlanBuilder`, запись сохранена и подписана; `LlmClient` не делает сетевых вызовов
     - Запускать на реальном устройстве по USB (Redmi 9 Пользователя, Android 11) или на любом устройстве Android 11–14; эмулятор по желанию
     - _Requirements: 6.7, 10.3, 12.17, 13.2, 16.4, 21.2, 23.6_
 
-  - [ ] 29.3 Написать сквозной instrumented тест с ключом через MockWebServer
+  - [x] 29.3 Написать сквозной instrumented тест с ключом через MockWebServer
     - Hilt-модуль теста подменяет базовый URL `OpenAiTransport`; тестовый ключ и Согласие_на_OpenAI включены: дневная подсказка из LLM проходит фильтр; ответ с запрещённым выражением заменяется Статической_подсказкой; 401 переводит в Базовый_режим с одним сообщением
     - Запускать на реальном устройстве по USB (Redmi 9 Пользователя, Android 11) или на любом устройстве Android 11–14; эмулятор по желанию
     - _Requirements: 16.4, 16.6, 16.7, 16.9, 17.6, 23.5_
@@ -834,21 +834,21 @@
     - `PrivacyPolicyContentTest` (Robolectric): все разделы на трёх языках непустые, есть `46286915`, `admin@digitaltrust.living`, версия и разбираемая дата, `ConsentText.VERSION` содержит Версию_политики; Compose UI тест: переходы с экрана согласия, «О приложении» и настроек без сети, отметка согласия сохраняется после возврата
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9, 25.10, 25.11, 25.12, 25.13, 25.14, 25.15, 25.16, 25.17, 25.18, 25.19, 24.8_
 
-- [ ] 31. Поддержка Android 11–12
-  - [ ] 31.1 Понизить minSdk до 30 и добавить проверки версий API
+- [x] 31. Поддержка Android 11–12
+  - [x] 31.1 Понизить minSdk до 30 и добавить проверки версий API
     - `CompanionBuild.MIN_SDK = 30` в `build-logic`; `targetSdk` и `compileSdk` не меняются
     - Исправить каждую ошибку lint `NewApi` во всех модулях проверками версии `Build.VERSION.SDK_INT` или AndroidX-совместимостью: `ContextCompat.registerReceiver(..., ContextCompat.RECEIVER_NOT_EXPORTED)` в `LockStateMonitor` и `AndroidAudioRouteSource`; запрос разрешения на уведомления только на API 33+ (`AndroidPermissionStatus` уже это делает — проверить); точный будильник только с `canScheduleExactAlarms()` на API 31+, а на API 30 всегда `setExactAndAllowWhileIdle` без проверки и без экрана пояснения (`EveningReminderScheduler`, `ReminderAlarms`); слушатель аудиорежима `addOnModeChangedListener` на API 31+, а на API 30 — опрос `AudioManager.getMode()` раз в секунду во время Активной_сессии (`AndroidAudioRouteSource`)
     - `ManifestRulesTest` и `StartDestinationTest` остаются зелёными; `lint` с `NewApi` проходит при minSdk 30
     - Цель: отладочный APK устанавливается и запускается на Android 11
     - _Requirements: 2.1, 2.5, 2.6, 5.8, 12.23, 12.24, 12.26, Д14_
 
-  - [ ] 31.2 Резервная проверка приватного маршрута на API 30–32
+  - [x] 31.2 Резервная проверка приватного маршрута на API 30–32
     - Чистая функция `AudioOutputClassifier.routeFromConnected(connectedOutputs, answers)` в `:core`: `Private`, если есть хотя бы один приватный выход и ни один другой внешний выход (кроме встроенного динамика и слухового динамика телефона) не `NOT_PRIVATE` и не `NEEDS_ANSWER`; встроенный динамик и слуховой динамик телефона никогда не делают маршрут приватным
     - `PrivateAudioRoute`/`AudioRouteMonitor` использует `routeFromConnected` ниже API 33, а `route` (фактический маршрут) — на API 33+
     - Unit-тесты `routeFromConnected`: пустой список, только динамик, наушники + колонка, наушники + неизвестное устройство, смешанные маршруты
     - _Requirements: 8.3, 8.4_
 
-  - [ ] 31.3 Распознавание речи на Android 11–12 и предупреждение в согласии
+  - [x] 31.3 Распознавание речи на Android 11–12 и предупреждение в согласии
     - `OnDeviceSpeechEngine` выбирает распознаватель по версии: API 33+ и API 31–32 при `SpeechRecognizer.isOnDeviceRecognitionAvailable` — `createOnDeviceSpeechRecognizer`; иначе (всегда на API 30) `createSpeechRecognizer` с `EXTRA_PREFER_OFFLINE`
     - `LanguageSupportChecker` вызывает `checkRecognitionSupport` только на API 33+; на API 30–32 возвращает `SUPPORTED`, ошибки обрабатываются перезапуском 7.3/7.5
     - `SpeechDisclosure.requiresCloudDisclosure(sdkInt) = sdkInt < 33` в `:core`; `ConsentScreen` показывает дополнительное предложение-раскрытие на API 30–32 (строки `consent_cloud_speech_disclosure` на uk, ru, en)
