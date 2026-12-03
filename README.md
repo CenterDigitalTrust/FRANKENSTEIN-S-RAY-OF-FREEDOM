@@ -3,6 +3,7 @@
 [![Platform](https://img.shields.io/badge/Android-11--15%20(API%2030--35)-3DDC84?logo=android&logoColor=white)](#build--test)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?logo=kotlin&logoColor=white)](#architecture-the-frankenstein-chimera)
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween%202026-Frankenstein-FF6F00)](#why-frankenstein)
+[![Demo Video](https://img.shields.io/badge/YouTube-Demo%20Video-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=N04tO3cwULI)
 [![APK Release](https://img.shields.io/badge/Release-v0.1.0--kiroween%20APK-0969DA?logo=github&logoColor=white)](https://github.com/CenterDigitalTrust/FRANKENSTEIN-S-RAY-OF-FREEDOM/releases/tag/v0.1.0-kiroween)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -10,6 +11,7 @@
   <img src="docs/preview.jpg" alt="FRANKENSTEIN’S RAY OF FREEDOM preview" width="760" />
 </p>
 
+> **Watch the Redmi 9 Live Demo:** [https://www.youtube.com/watch?v=N04tO3cwULI](https://www.youtube.com/watch?v=N04tO3cwULI)  
 > **Download Android APK (`v0.1.0-kiroween`):** [`Free_Frankenstein.apk`](https://github.com/CenterDigitalTrust/FRANKENSTEIN-S-RAY-OF-FREEDOM/releases/download/v0.1.0-kiroween/Free_Frankenstein.apk) ([Release page](https://github.com/CenterDigitalTrust/FRANKENSTEIN-S-RAY-OF-FREEDOM/releases/tag/v0.1.0-kiroween))
 
 **FRANKENSTEIN’S RAY OF FREEDOM** (`ЛУЧ СВОБОДЫ ФРАНКЕНШТЕЙНА` / `ПРОМІНЬ СВОБОДИ ФРАНКЕНШТЕЙНА`) is a privacy-first, offline-capable Android support companion for people under supervision (parole / probation). Instead of acting as a surveillance tracker, it operates as a calm, non-judgmental mentor that notices environmental and conversational risk cues in real time, whispers short guidance **only** when the audio route is private, escalates crisis signals to human support, and conducts a structured 6-stage evening review backed by hardware cryptography.
