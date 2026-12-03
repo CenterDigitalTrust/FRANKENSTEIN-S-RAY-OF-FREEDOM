@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Спутник</string>
+    <string name="app_name">ЛУЧ СВОБОДЫ ФРАНКЕНШТЕЙНА</string>
 
     <string name="channel_indicator_name">Индикатор датчиков</string>
     <string name="channel_indicator_description">Показывает, что камера или микрофон включены, с кнопками «Пауза» и «Стоп».</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Супутник</string>
+    <string name="app_name">ПРОМІНЬ СВОБОДИ ФРАНКЕНШТЕЙНА</string>
 
     <string name="channel_indicator_name">Індикатор датчиків</string>
     <string name="channel_indicator_description">Показує, що камера або мікрофон увімкнені, з кнопками «Пауза» і «Стоп».</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English (default). Translations: values-uk, values-ru. Texts of the notifications that :app posts itself. -->
 <resources>
-    <string name="app_name">Companion</string>
+    <string name="app_name">FRANKENSTEIN’S RAY OF FREEDOM</string>
 
     <!-- Notification channels (names in Android settings). -->
     <string name="channel_indicator_name">Sensor indicator</string>
