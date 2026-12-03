@@ -15,6 +15,7 @@ android {
         applicationId = "app.companion"
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "app.companion.CompanionTestRunner"
     }
 
     buildFeatures {
@@ -57,6 +58,15 @@ dependencies {
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(testFixtures(project(":core")))
+
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.kotlinx.serialization.json)
 }
 
 tasks.withType<Test>().configureEach {
