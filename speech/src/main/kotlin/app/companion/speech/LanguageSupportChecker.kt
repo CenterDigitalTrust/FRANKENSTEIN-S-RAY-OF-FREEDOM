@@ -1,4 +1,4 @@
-package app.companion.speech
+﻿package app.companion.speech
 
 import android.content.Context
 import android.os.Build
@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
 
 /** Наличие офлайн-распознавателя для языка (7.4). */
 enum class LanguageSupport {
-    /** Модель установлена: распознавание работает без сети. */
+    /** Модель установлена (или проверка недоступна ниже API 33, ошибки обрабатывает движок): распознавание работает. */
     INSTALLED,
 
     /** Модель можно скачать (или скачивание уже идёт), но сейчас её нет. */
@@ -58,9 +58,11 @@ object LanguageSupportRules {
 }
 
 /**
- * Проверяет офлайн-распознавание Выбранного_языка через `SpeechRecognizer.checkRecognitionSupport` (API 33)
+ * Проверяет офлайн-распознавание Выбранного_языка через `SpeechRecognizer.checkRecognitionSupport` (API 33+)
  * по спискам `installedOnDeviceLanguages`, `pendingOnDeviceLanguages`, `supportedOnDeviceLanguages` (7.4).
- * Без ответа за [timeoutMs] мс или при ошибке язык считается неподдерживаемым. Ниже API 33 — см. `legacySupport`.
+ * Без ответа за [timeoutMs] мс или при ошибке язык считается неподдерживаемым.
+ * Ниже API 33 `checkRecognitionSupport` отсутствует, поэтому для допустимого языка возвращается
+ * [LanguageSupport.INSTALLED], а ошибки распознавания обрабатываются перезапуском 7.3/7.5 (7.10, Д14).
  */
 class LanguageSupportChecker(
     context: Context,
@@ -71,31 +73,12 @@ class LanguageSupportChecker(
 
     suspend fun check(language: Language): LanguageSupport {
         val tag = recognizerLocaleTag(language) ?: return LanguageSupport.UNSUPPORTED
-        return withTimeoutOrNull(timeoutMs) { query(tag) } ?: LanguageSupport.UNSUPPORTED
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return LanguageSupport.INSTALLED
+        return withTimeoutOrNull(timeoutMs) { querySupport(tag) } ?: LanguageSupport.UNSUPPORTED
     }
 
-    /** Статус для [SpeechEngine][app.companion.core.speech.SpeechEngine]; `null` — язык установлен. */
+    /** Статус для [SpeechEngine][app.companion.core.speech.SpeechEngine]; `null` — язык поддерживается. */
     suspend fun unavailableStatus(language: Language): SpeechStatus? = LanguageSupportRules.toStatus(check(language))
-
-    private suspend fun query(tag: String): LanguageSupport =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) querySupport(tag) else legacySupport()
-
-    /**
-     * Ниже API 33 `checkRecognitionSupport` нет. На API 31–32 язык считается установленным, если офлайн-распознаватель
-     * есть вообще (ошибки языка обрабатывает движок, 7.3/7.5); на API 30 офлайн-распознавателя нет.
-     */
-    // TODO 31.3: на API 30–32 возвращать «поддерживается» без проверки (7.10), когда AndroidRecognizer
-    //  получит запасной createSpeechRecognizer с EXTRA_PREFER_OFFLINE и раскрытием в согласии.
-    private suspend fun legacySupport(): LanguageSupport {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return LanguageSupport.UNSUPPORTED
-        return suspendCancellableCoroutine { cont ->
-            mainThread.post {
-                if (!cont.isActive) return@post
-                val available = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-                cont.resume(if (available) LanguageSupport.INSTALLED else LanguageSupport.UNSUPPORTED)
-            }
-        }
-    }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private suspend fun querySupport(tag: String): LanguageSupport = suspendCancellableCoroutine { cont ->

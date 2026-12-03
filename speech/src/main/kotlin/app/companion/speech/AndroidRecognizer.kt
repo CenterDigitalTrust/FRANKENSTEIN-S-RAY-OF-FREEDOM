@@ -11,28 +11,28 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 /**
- * [Recognizer] на `SpeechRecognizer.createOnDeviceSpeechRecognizer` (API 31+): аудио и текст не покидают устройство (7.1).
- * Сегментированный сеанс (API 33) не обрывает распознавание на каждой паузе (конфликт 3 дизайна); ниже API 33
- * сеанс заканчивается на паузе и перезапускается движком.
+ * [Recognizer] с выбором реализации по версии Android (7.1, 7.8, 7.9, Д14):
+ * - API 33+ — `createOnDeviceSpeechRecognizer` с сегментированным сеансом (конфликт 3 дизайна);
+ * - API 31–32 — `createOnDeviceSpeechRecognizer`, если `isOnDeviceRecognitionAvailable`, иначе
+ *   `createSpeechRecognizer` с `EXTRA_PREFER_OFFLINE`;
+ * - API 30 — `createSpeechRecognizer` с `EXTRA_PREFER_OFFLINE` (облачный fallback раскрыт в согласии 1.14).
  * Текст результатов передаётся слушателю и больше нигде не сохраняется и не журналируется.
- *
- * На API 30 офлайн-распознавателя нет. Пока раскрытие облачного распознавания не добавлено в согласие (31.3),
- * стандартный распознаватель не создаётся: [start] сообщает [RecognizerErrorKind.LANGUAGE_UNAVAILABLE],
- * и движок показывает, что распознавание для языка недоступно. Аудио при этом не записывается.
  */
 internal class AndroidRecognizer(context: Context) : Recognizer {
-    // TODO 31.3: выбор распознавателя по версии: API 33+ и API 31–32 при isOnDeviceRecognitionAvailable —
-    //  createOnDeviceSpeechRecognizer; иначе (всегда на API 30) createSpeechRecognizer с EXTRA_PREFER_OFFLINE
-    //  и раскрытием в согласии (7.8, 7.9, 1.14).
-    private val recognizer: SpeechRecognizer? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
+    private val recognizer: SpeechRecognizer? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context) ->
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        else -> SpeechRecognizer.createSpeechRecognizer(context)
+    }
 
     private val handler = Handler(Looper.getMainLooper())
 
     override fun start(localeTag: String, listener: RecognizerListener) {
         val sr = recognizer
         if (sr == null) {
-            // Не из start(): движок обрабатывает ошибку как обычный колбэк распознавателя.
             handler.post { listener.onError(RecognizerErrorKind.LANGUAGE_UNAVAILABLE) }
             return
         }
@@ -89,13 +89,14 @@ internal class AndroidRecognizer(context: Context) : Recognizer {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     putExtra(
                         RecognizerIntent.EXTRA_SEGMENTED_SESSION,
                         RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
                     )
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, SEGMENTED_SESSION_MS)
+                } else {
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
             }
     }

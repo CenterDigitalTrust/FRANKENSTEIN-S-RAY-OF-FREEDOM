@@ -1,4 +1,4 @@
-package app.companion.ui.privacy
+﻿package app.companion.ui.privacy
 
 import androidx.annotation.StringRes
 import app.companion.ui.R
@@ -14,10 +14,10 @@ import java.util.Locale
  */
 object PrivacyPolicy {
     /** Менять VERSION и DATE при любой правке privacy_policy.xml на любом языке (25.17, 25.18). */
-    const val VERSION: String = "1.0"
+    const val VERSION: String = "1.1"
 
     /** ISO-дата редакции текста (черновик для хакатона, Д13). */
-    const val DATE: String = "2026-12-01"
+    const val DATE: String = "2026-12-03"
 
     /** Дата редакции как [LocalDate]. */
     val date: LocalDate get() = LocalDate.parse(DATE)

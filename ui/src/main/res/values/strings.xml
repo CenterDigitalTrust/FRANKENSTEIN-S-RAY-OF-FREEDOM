@@ -25,6 +25,7 @@
 
     <string name="consent_section_processed_title">2. What is processed</string>
     <string name="consent_section_processed_body">Camera images and speech around you are analysed on this phone to notice signs of a possibly difficult situation. Faces of other people are blurred, and their speech is not analysed or kept. Your answers in the evening review are also processed on the phone.</string>
+    <string name="consent_cloud_speech_disclosure">On this version of Android (Android 11–12), if offline speech recognition for your chosen language is unavailable, speech recognition may be performed off-device by the system recognition service (typically Google).</string>
 
     <string name="consent_section_stored_title">3. What is stored and for how long</string>
     <string name="consent_section_stored_body">The phone keeps, encrypted: session records (time, level, scenario, prompts), evening reviews and plans for tomorrow, recommendations and settings, including contacts and consents. Images, audio and other people\'s speech are never stored. Records are kept until you delete them. In settings you can set automatic deletion after 7, 30 or 90 days.</string>

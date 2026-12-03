@@ -1,5 +1,6 @@
 package app.companion.ui.consent
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.companion.core.platform.SpeechDisclosure
 import app.companion.ui.R
 import app.companion.ui.privacy.PrivacyPolicy
 import java.util.Locale
@@ -72,6 +74,7 @@ fun ConsentContent(
     onCuratorNotifyChange: (Boolean) -> Unit,
     onOpenPrivacy: () -> Unit,
     onConfirm: () -> Unit,
+    sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val policyDate = remember(locale) { PrivacyPolicy.formattedDate(locale) }
@@ -91,7 +94,15 @@ fun ConsentContent(
             )
             Text(stringResource(R.string.consent_intro), style = MaterialTheme.typography.bodyMedium)
 
-            ConsentSections.forEach { (title, body) -> Section(title, body) }
+            ConsentSections.forEach { (title, body) ->
+                Section(title, body)
+                if (title == R.string.consent_section_processed_title && SpeechDisclosure.requiresCloudDisclosure(sdkInt)) {
+                    Text(
+                        stringResource(R.string.consent_cloud_speech_disclosure),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
 
             Card(Modifier.fillMaxWidth()) {
                 Text(

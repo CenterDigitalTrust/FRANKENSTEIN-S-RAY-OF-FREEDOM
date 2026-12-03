@@ -36,6 +36,7 @@ class StartDestinationTest : FunSpec({
         StartDestination.of(Language.UK, ALL, confirmed(current), current).route shouldBe Routes.HOME
         StartDestination.of(Language.UK, ALL, confirmed("consent-v1"), current).route shouldBe Routes.CONSENT
         StartDestination.of(Language.UK, ALL, confirmed("consent-v2+policy-0.9"), current).route shouldBe Routes.CONSENT
+        StartDestination.of(Language.UK, ALL, confirmed("consent-v2+policy-1.0"), current).route shouldBe Routes.CONSENT
     }
 
     test("valid consent opens the home screen") {

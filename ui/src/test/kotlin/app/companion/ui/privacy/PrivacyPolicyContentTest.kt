@@ -4,6 +4,7 @@ import app.companion.core.consent.ConsentPolicy
 import app.companion.core.consent.ConsentState
 import app.companion.core.consent.InformedConsent
 import app.companion.core.model.Language
+import app.companion.core.platform.SpeechDisclosure
 import app.companion.core.time.Timestamp
 import app.companion.ui.R
 import app.companion.ui.consent.ConsentText
@@ -123,6 +124,8 @@ class PrivacyPolicyContentTest : FunSpec({
                 leaves shouldContain "HTTPS"
                 leaves shouldContain "OpenAI"
                 leaves shouldContain "Google ML Kit"
+                leaves shouldContain "Android 11–12"
+                leaves shouldContain "Google"
                 body(language, PrivacyPolicy.Section.STORED) shouldContain "Android Keystore"
                 val retention = body(language, PrivacyPolicy.Section.RETENTION)
                 for (days in listOf("7", "30", "90")) retention shouldContain days
@@ -161,6 +164,8 @@ class PrivacyPolicyContentTest : FunSpec({
     }
 
     test("consent text version includes the policy version (25.17)") {
+        PrivacyPolicy.VERSION shouldBe "1.1"
+        ConsentText.VERSION shouldBe "consent-v3+policy-1.1"
         ConsentText.VERSION shouldEndWith "policy-${PrivacyPolicy.VERSION}"
     }
 
@@ -169,7 +174,23 @@ class PrivacyPolicyContentTest : FunSpec({
             informed = InformedConsent(Timestamp(1_700_000_000, "Europe/Kyiv"), version, Language.UK),
         )
         ConsentPolicy.isValid(consentFor(ConsentText.VERSION), ConsentText.VERSION) shouldBe true
+        ConsentPolicy.mustShowConsentScreen(consentFor("consent-v2+policy-1.0"), ConsentText.VERSION) shouldBe true
         ConsentPolicy.mustShowConsentScreen(consentFor("consent-v2+policy-0.9"), ConsentText.VERSION) shouldBe true
         ConsentPolicy.mustShowConsentScreen(consentFor("consent-v1"), ConsentText.VERSION) shouldBe true
+    }
+
+    test("cloud speech disclosure string is present on all three languages and gated below API 33 (1.14)") {
+        for ((language, dir) in LANGUAGE_DIRS) {
+            withClue("$dir/strings.xml: consent_cloud_speech_disclosure") {
+                val disclosure = UI_STRINGS.getValue(language)["consent_cloud_speech_disclosure"]
+                disclosure shouldNotBe null
+                disclosure!!.isNotBlank() shouldBe true
+                disclosure shouldContain "Android 11–12"
+                disclosure shouldContain "Google"
+            }
+        }
+        SpeechDisclosure.requiresCloudDisclosure(30) shouldBe true
+        SpeechDisclosure.requiresCloudDisclosure(32) shouldBe true
+        SpeechDisclosure.requiresCloudDisclosure(33) shouldBe false
     }
 })
