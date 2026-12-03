@@ -1998,6 +1998,89 @@
         "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
         "timestamp": 1796160504109
       }
+    ],
+    "31.1 Понизить minSdk до 30 и добавить проверки версий API": [
+      {
+        "executionId": "961ea609-c556-43b7-bcbc-dfe626e2797c",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796210593931
+      },
+      {
+        "executionId": "0b710cc3-d905-4689-8078-b659dd4aea52",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216039148
+      },
+      {
+        "executionId": "0b710cc3-d905-4689-8078-b659dd4aea52",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216047271
+      },
+      {
+        "executionId": "0f457c45-9f7d-491b-a9ba-98c9a320fbe1",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216368986
+      },
+      {
+        "executionId": "11a2565b-7ec6-4735-8bfe-64b18dee5d0a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216437338
+      },
+      {
+        "executionId": "11a2565b-7ec6-4735-8bfe-64b18dee5d0a",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216446231
+      },
+      {
+        "executionId": "ded4934c-fc6e-4d29-83ed-047808bef40b",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796216846387
+      },
+      {
+        "executionId": "fd31c6b8-ca67-4f5e-9b07-eb7552f10ea8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796219391606
+      },
+      {
+        "executionId": "63a1cd39-9b46-4a24-8863-4b2fa5ee22f8",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796221802102
+      },
+      {
+        "executionId": "823c0e29-ca5e-4dcf-88cf-ece5d6a6eedb",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796223351549
+      }
+    ],
+    "31.2 Резервная проверка приватного маршрута на API 30–32": [
+      {
+        "executionId": "1b7646b5-e49f-4cd8-9f66-799733732e25",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796244851084
+      },
+      {
+        "executionId": "1b7646b5-e49f-4cd8-9f66-799733732e25",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796245528576
+      }
+    ],
+    "31.3 Распознавание речи на Android 11–12 и предупреждение в согласии": [
+      {
+        "executionId": "1b7646b5-e49f-4cd8-9f66-799733732e25",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796245529394
+      },
+      {
+        "executionId": "005d6d57-6fe1-4269-b1e7-ad77ebffaa1d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796246762487
+      }
+    ],
+    "30. Общая проверка — все тесты всех модулей": [
+      {
+        "executionId": "005d6d57-6fe1-4269-b1e7-ad77ebffaa1d",
+        "chatSessionId": "sess_12b3d479-1ca8-40c9-87ea-8cb255b68b57",
+        "timestamp": 1796246778734
+      }
     ]
   }
 }
